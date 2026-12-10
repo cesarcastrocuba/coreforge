@@ -1,0 +1,5 @@
+# zizmor configuration. `$/` self-repository references are not yet understood by actionlint, which
+# also runs here, so the local reusable workflow keeps the `./` form.
+rules:
+  self-repository:
+    disable: true

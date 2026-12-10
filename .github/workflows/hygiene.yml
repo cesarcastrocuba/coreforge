@@ -1,0 +1,25 @@
+name: hygiene
+
+# The common tier of the SDLC baseline for CoreForge itself. Other repositories call the same
+# reusable workflow pinned by a released commit (sdlc/templates/hygiene.yml); here it runs from
+# this commit.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hygiene-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/reusable-hygiene.yml
+    with:
+      enforce: true

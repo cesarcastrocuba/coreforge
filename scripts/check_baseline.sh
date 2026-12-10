@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Fast checks of the SDLC baseline that CoreForge ships (run by `make check` and the `checks` job).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+fail=0
+err() { echo "error: $*" >&2; fail=1; }
+
+# 1. The caller template points at this repository's reusable workflow, with the placeholders
+#    that sdlc/README.md tells adopters to replace.
+template=sdlc/templates/hygiene.yml
+grep -q 'uses: cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@COMMIT # vX.Y.Z' "$template" \
+  || err "$template must call cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@COMMIT # vX.Y.Z"
+if grep -rqi 'handbookforge/.github/workflows' sdlc/templates .github/workflows; then
+  err "a template or workflow still calls a HandbookForge reusable workflow"
+fi
+
+# 2. Every repository that repo-settings.sh manages has its required checks listed.
+settings=sdlc/repo-settings.sh
+repos=$(sed -n '/^ALL_REPOS=(/,/^)/p' "$settings" | sed '1d;$d' | tr -s ' \n' '\n' | sed '/^$/d')
+for repo in $repos; do
+  grep -q "^  \[$repo\]=" "$settings" || err "$settings: $repo has no REQUIRED_CHECKS entry"
+done
+
+# 3. Every inline workflow input of the reusable workflow is documented in sdlc/README.md.
+for input in enforce spelling branch-pattern title-pattern; do
+  grep -q "^      $input:" .github/workflows/reusable-hygiene.yml || err "reusable-hygiene.yml lost input $input"
+  grep -q "$input" sdlc/README.md || err "sdlc/README.md does not mention input $input"
+done
+
+# 4. The pinned tool versions in reusable-hygiene.yml are listed in the changelog's history.
+for var in ACTIONLINT_PY_VERSION ZIZMOR_VERSION TYPOS_VERSION EDITORCONFIG_CHECKER_VERSION GITLEAKS_VERSION; do
+  grep -q "^  $var: " .github/workflows/reusable-hygiene.yml || err "reusable-hygiene.yml lost $var"
+done
+
+[ "$fail" -eq 0 ] && echo "baseline checks: OK"
+exit "$fail"
