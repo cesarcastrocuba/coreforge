@@ -7,7 +7,11 @@ Stdlib only. The modules are the shared contract (docs/contract.md):
 - :mod:`coreforge.buildinfo`: ``build-info.json`` and ``SHA256SUMS``;
 - :mod:`coreforge.ci`: short CI reports in the job summary;
 - :mod:`coreforge.release`: version and changelog checks before a tag;
-- :mod:`coreforge.pins`: exact Git pins, remote tags, newest release.
+- :mod:`coreforge.pins`: exact Git pins, remote tags, newest release;
+- :mod:`coreforge.conventions`: branch, title, commit and tag rules for hooks and CI;
+- :mod:`coreforge.reproducible`: ``SOURCE_DATE_EPOCH`` from the commit;
+- :mod:`coreforge.prcomment`: one marked pull request comment, updated in place;
+- :mod:`coreforge.licenses`: license policy for installed Python packages.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

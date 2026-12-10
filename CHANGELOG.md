@@ -5,6 +5,21 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `coreforge.conventions` and `coreforge conventions`: one rule source for branch names, pull
+  request titles, commit messages and release tags, configurable in
+  `[tool.coreforge.conventions]`, with a hint for tool-prefixed branch names; pre-commit hooks
+  `coreforge-commit-msg` and `coreforge-branch` (`.pre-commit-hooks.yaml`).
+- `coreforge.reproducible` and `coreforge source-date-epoch`: `SOURCE_DATE_EPOCH` from the
+  environment or the commit, and a context manager that sets it with `TZ=UTC`.
+- `coreforge.prcomment` and `coreforge pr-comment`: one marked pull request comment per report,
+  updated in place.
+- `coreforge.licenses` and `coreforge licenses`: copyleft-only licenses of installed packages
+  fail, LGPL/MPL and permissive alternatives pass, reviewed exceptions are recorded.
+- Rulesets as code: `sdlc/rulesets/main.json` and `release-tags.json`. `repo-settings.sh` reads
+  them (same bodies as before, checked) and `--report` lists rulesets they do not manage.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added

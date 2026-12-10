@@ -1,0 +1,21 @@
+# Hooks for https://pre-commit.com that run the same convention checks as CI. In a repository:
+#
+#   - repo: https://github.com/cesarcastrocuba/coreforge
+#     rev: <commit>  # vX.Y.Z
+#     hooks:
+#       - id: coreforge-commit-msg
+#       - id: coreforge-branch
+#
+# Install with `pre-commit install --hook-type commit-msg --hook-type pre-push`.
+- id: coreforge-commit-msg
+  name: Conventional Commit message
+  entry: coreforge conventions --commit-msg
+  language: python
+  stages: [commit-msg]
+- id: coreforge-branch
+  name: Branch named <type>/<topic>
+  entry: sh -c 'coreforge conventions --branch "$(git rev-parse --abbrev-ref HEAD)"'
+  language: python
+  stages: [pre-push]
+  pass_filenames: false
+  always_run: true

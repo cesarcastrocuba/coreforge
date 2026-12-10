@@ -29,6 +29,8 @@ them.
 | `sdlc/templates/_typos.toml` | Shared spelling exceptions (commit hashes, RTO, PDF and PNG terms, cited authors). Copy as `_typos.toml` and add the repository's words. |
 | `sdlc/templates/SECURITY.md` | The security policy: private reporting through the Security tab. |
 | `sdlc/repo-settings.sh` | The repository settings, applied by the Owner (cloud agents cannot change settings). |
+| `sdlc/rulesets/*.json` | The rulesets as code, one file per ruleset, matched by name; `repo-settings.sh` adds each repository's required checks to `main`. |
+| `.pre-commit-hooks.yaml` | Local `commit-msg` and `pre-push` hooks with the same convention checks as CI (`coreforge conventions`). |
 
 ## Repository settings
 
@@ -51,7 +53,10 @@ them.
 The owner can bypass nothing: an emergency change goes through a pull request, or the ruleset is
 disabled for the time it takes. Creating release tags stays open, because the release workflows
 create them. `sdlc/repo-settings.sh --report` lists any classic branch protection left on `main`;
-remove it so that the rulesets are the only source of protection.
+remove it so that the rulesets are the only source of protection. The report also lists rulesets
+that no file in `sdlc/rulesets/` manages. A change to a ruleset is a pull request that edits its
+JSON file; the Owner then runs the script again. Downloaded on its own, the script fetches the
+ruleset files from CoreForge's `main`.
 
 ## Rollout
 

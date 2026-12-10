@@ -7,7 +7,7 @@ shares, so each forge keeps only its own product logic.
 | Part | State | Where |
 | --- | --- | --- |
 | SDLC baseline: reusable workflows, caller and policy templates, repository settings | Shipped | [`sdlc/README.md`](sdlc/README.md) |
-| The forge contract and the `coreforge` Python package: result model and exit codes, `doctor` probes, `build-info.json` and `SHA256SUMS`, short CI reports, release and pin checks | 0.2.0 | [`docs/contract.md`](docs/contract.md) |
+| The forge contract and the `coreforge` Python package: result model and exit codes, `doctor` probes, `build-info.json` and `SHA256SUMS`, short CI reports, release and pin checks | 0.3.0 | [`docs/contract.md`](docs/contract.md) |
 
 Product logic stays in each forge: book cross-references and profiles in HandbookForge, document
 types in DocForge, video pipelines in MediaForge.
@@ -47,7 +47,10 @@ raise SystemExit(exit_code(result))
 
 Workflows can use the commands without a forge installed: `coreforge release-check`,
 `coreforge build-info`, `coreforge verify-checksums`, `coreforge check-pins` and
-`coreforge ci-report` (each with `--json`). See [`docs/contract.md`](docs/contract.md).
+`coreforge ci-report`, `coreforge conventions`, `coreforge licenses`, `coreforge pr-comment` and
+`coreforge source-date-epoch` (most with `--json`). See [`docs/contract.md`](docs/contract.md).
+The convention checks also run as [pre-commit](https://pre-commit.com) hooks
+([`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml)).
 
 ## Working here
 

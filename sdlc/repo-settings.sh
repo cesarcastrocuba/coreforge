@@ -11,13 +11,15 @@
 #   - squash merge only, PR title as the commit title, delete the branch after merging;
 #   - Dependabot alerts and security updates, secret scanning with push protection and private
 #     vulnerability reporting;
-#   - ruleset "main": pull request required, no force-push, no deletion, linear history;
-#   - ruleset "release-tags": release tags (v*, toolkit-v*, template-v*) cannot be moved or
+#   - the rulesets in sdlc/rulesets/*.json, matched by name:
+#     "main": pull request required, no force-push, no deletion, linear history;
+#     "release-tags": release tags (v*, toolkit-v*, template-v*) cannot be moved or
 #     deleted; creating them stays allowed for the release workflows.
 #   - required status checks on "main": each repository's own CI gate (REQUIRED_CHECKS below);
 #     the hygiene checks join once a repository switches them to `enforce: true`.
 #
 #   sdlc/repo-settings.sh --report           # show classic branch protection left on "main"
+#                                            # and rulesets that sdlc/rulesets/ does not manage
 set -euo pipefail
 
 OWNER="cesarcastrocuba"
@@ -78,55 +80,44 @@ declare -A REQUIRED_CHECKS=(
   [docforge-enterprise-architecture]="documents"
 )
 
-# Prints the "main" ruleset for one repository, with its required checks.
-main_ruleset() {
-  local repo="$1" checks="" name
-  local -a names=()
-  case "${REQUIRED_CHECKS[$repo]:-}" in
-    "Fast checks") names=("Fast checks") ;;
-    *) read -r -a names <<< "${REQUIRED_CHECKS[$repo]:-}" ;;
-  esac
-  for name in "${names[@]}"; do
-    checks+="${checks:+,}{\"context\": \"$name\"}"
+# The rulesets live as JSON in sdlc/rulesets/ (one file per ruleset, matched by its "name"). The
+# "main" ruleset gets each repository's required checks added here.
+RULESETS_DIR="$(cd "$(dirname "$0")" && pwd)/rulesets"
+# When the script was downloaded on its own, fetch the ruleset files from CoreForge's main.
+if [ ! -d "$RULESETS_DIR" ]; then
+  RULESETS_DIR="$(mktemp -d)"
+  for name in main release-tags; do
+    gh api "repos/$OWNER/coreforge/contents/sdlc/rulesets/$name.json" --jq .content | base64 -d > "$RULESETS_DIR/$name.json"
   done
-  printf '%s' "${MAIN_RULESET%]*}"
-  if [ -n "$checks" ]; then
-    printf ',\n    {"type": "required_status_checks", "parameters": {"strict_required_status_checks_policy": false, "do_not_enforce_on_create": false, "required_status_checks": [%s]}}' "$checks"
-  fi
-  printf '\n  ]\n}'
+fi
+
+# Prints one ruleset file, with a required_status_checks rule for the named checks (if any).
+ruleset_body() {
+  local file="$1"
+  shift
+  python3 - "$file" "$@" <<'PY'
+import json, sys
+body = json.load(open(sys.argv[1]))
+checks = [c for c in sys.argv[2:] if c]
+if checks:
+    body["rules"].append({"type": "required_status_checks", "parameters": {
+        "strict_required_status_checks_policy": False, "do_not_enforce_on_create": False,
+        "required_status_checks": [{"context": c} for c in checks]}})
+print(json.dumps(body, indent=2))
+PY
 }
 
-MAIN_RULESET='{
-  "name": "main",
-  "target": "branch",
-  "enforcement": "active",
-  "conditions": {"ref_name": {"include": ["~DEFAULT_BRANCH"], "exclude": []}},
-  "rules": [
-    {"type": "deletion"},
-    {"type": "non_fast_forward"},
-    {"type": "required_linear_history"},
-    {"type": "pull_request", "parameters": {
-      "required_approving_review_count": 0,
-      "dismiss_stale_reviews_on_push": false,
-      "require_code_owner_review": false,
-      "require_last_push_approval": false,
-      "required_review_thread_resolution": false,
-      "allowed_merge_methods": ["squash"]
-    }}
-  ]
-}'
-
-TAG_RULESET='{
-  "name": "release-tags",
-  "target": "tag",
-  "enforcement": "active",
-  "conditions": {"ref_name": {"include": ["refs/tags/v*", "refs/tags/toolkit-v*", "refs/tags/template-v*"], "exclude": []}},
-  "rules": [
-    {"type": "deletion"},
-    {"type": "non_fast_forward"},
-    {"type": "update"}
-  ]
-}'
+# The required checks of one repository, one per line (a check name may contain spaces).
+required_checks() {
+  case "${REQUIRED_CHECKS[$1]:-}" in
+    "Fast checks") echo "Fast checks" ;;
+    *)
+      # Word splitting is intended: the other entries are space-separated job names.
+      # shellcheck disable=SC2086
+      printf '%s\n' ${REQUIRED_CHECKS[$1]:-}
+      ;;
+  esac
+}
 
 if [ "$REPORT" -eq 1 ]; then
   for repo in "${REPOS[@]}"; do
@@ -137,6 +128,10 @@ if [ "$REPORT" -eq 1 ]; then
     else
       echo "$repo: no classic protection on main"
     fi
+    managed=$(python3 -c 'import json,sys; print("\n".join(json.load(open(f))["name"] for f in sys.argv[1:]))' "$RULESETS_DIR"/*.json)
+    gh api "repos/$OWNER/$repo/rulesets" --jq '.[].name' | while read -r name; do
+      grep -qxF "$name" <<< "$managed" || echo "  ruleset not managed by sdlc/rulesets/: $name"
+    done
   done
   exit 0
 fi
@@ -153,7 +148,14 @@ for repo in "${REPOS[@]}"; do
   run -X PATCH "repos/$OWNER/$repo" \
     -f "security_and_analysis[secret_scanning][status]=enabled" \
     -f "security_and_analysis[secret_scanning_push_protection][status]=enabled"
-  apply_ruleset "$repo" main "$(main_ruleset "$repo")"
-  apply_ruleset "$repo" release-tags "$TAG_RULESET"
+  mapfile -t checks < <(required_checks "$repo")
+  for file in "$RULESETS_DIR"/*.json; do
+    name=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' "$file")
+    if [ "$name" = "main" ]; then
+      apply_ruleset "$repo" "$name" "$(ruleset_body "$file" "${checks[@]}")"
+    else
+      apply_ruleset "$repo" "$name" "$(ruleset_body "$file")"
+    fi
+  done
 done
 echo "Done. Check one repository under Settings > Rules > Rulesets."

@@ -12,7 +12,7 @@ live only in [`docs/decisions.md`](docs/decisions.md).
 | Repository | Public, created by the Owner on 2026-12-10 (`CF-DEC-001`) |
 | SDLC baseline | Common tier moved from HandbookForge and released as `v0.1.0`. The hub, the four books and the three case sites call CoreForge `v0.1.0`; DocForge's repin is in review; the template takes it in its next release; HandbookForge drops its copy after its 0.26.0 |
 | Code and content tiers | Not shipped yet (Ruff, mypy, CodeQL, pip-audit; HTML build on pull requests, Markdown lint); they will ship here as reusable workflows |
-| Shared utilities | `CF-DEC-002`: the forge contract ([`docs/contract.md`](docs/contract.md)) and the `coreforge` package `0.2.0` (result, doctor, buildinfo, ci, release, pins and a small CLI). No forge uses it yet |
+| Shared utilities | `CF-DEC-002`, `CF-DEC-003`: the forge contract ([`docs/contract.md`](docs/contract.md)) and the `coreforge` package (`v0.2.0` released; `0.3.0` adds conventions, reproducible time, pull request reports and licenses). No forge uses it yet; HandbookForge is first |
 
 ## Next actions
 
