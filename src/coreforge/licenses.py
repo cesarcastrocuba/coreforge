@@ -34,10 +34,16 @@ class PackageLicense:
     source: str
 
 
+def _field(dist: importlib.metadata.Distribution, key: str) -> str | None:
+    # ``PackageMetadata.get`` is not in the 3.11 protocol; ``get_all`` is.
+    values = dist.metadata.get_all(key) or []
+    return str(values[0]) if values else None
+
+
 def read_license(dist: importlib.metadata.Distribution) -> PackageLicense:
     meta = dist.metadata
-    name, version = meta.get("Name", "?"), meta.get("Version", "?")
-    expression = meta.get("License-Expression")
+    name, version = _field(dist, "Name") or "?", _field(dist, "Version") or "?"
+    expression = _field(dist, "License-Expression")
     if expression:
         return PackageLicense(name, version, expression.strip(), "License-Expression")
     classifiers = [
@@ -46,7 +52,7 @@ def read_license(dist: importlib.metadata.Distribution) -> PackageLicense:
     classifiers = [c for c in classifiers if c != "OSI Approved"]
     if classifiers:
         return PackageLicense(name, version, " OR ".join(classifiers), "classifier")
-    field = (meta.get("License") or "").strip()
+    field = (_field(dist, "License") or "").strip()
     if field and len(field) <= 100 and "\n" not in field and field.upper() != "UNKNOWN":
         return PackageLicense(name, version, field, "License")
     return PackageLicense(name, version, None, "none")
