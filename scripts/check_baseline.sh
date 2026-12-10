@@ -32,5 +32,11 @@ for var in ACTIONLINT_PY_VERSION ZIZMOR_VERSION TYPOS_VERSION EDITORCONFIG_CHECK
   grep -q "^  $var: " .github/workflows/reusable-hygiene.yml || err "reusable-hygiene.yml lost $var"
 done
 
+# 5. Every ruleset file is JSON with a name, and the names are unique.
+names=$(python3 -c 'import json,sys; print("\n".join(json.load(open(f))["name"] for f in sys.argv[1:]))' sdlc/rulesets/*.json) \
+  || err "a file in sdlc/rulesets/ is not a JSON ruleset with a name"
+[ "$(printf '%s\n' "$names" | sort | uniq -d)" = "" ] || err "two files in sdlc/rulesets/ share a name"
+printf '%s\n' "$names" | grep -qx main || err "sdlc/rulesets/ has no 'main' ruleset"
+
 [ "$fail" -eq 0 ] && echo "baseline checks: OK"
 exit "$fail"

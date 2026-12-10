@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -16,8 +17,12 @@ from pathlib import Path
 from . import __version__
 from .buildinfo import BuildInfo, collect_artifacts, lock_entry, verify_checksums, write_build_info
 from .ci import report
+from .conventions import check_branch, check_commit_message, check_header, check_tag, load_conventions
+from .licenses import check_licenses
 from .pins import check_pins, find_pins
+from .prcomment import upsert_comment
 from .release import release_check
+from .reproducible import source_date_epoch
 from .result import EXIT_ERROR, Result, exit_code, render_text
 
 
@@ -77,6 +82,37 @@ def _ci_report(args: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def _conventions(args: argparse.Namespace) -> int:
+    conventions = load_conventions(Path(args.root)).with_types(args.extra_type)
+    result = Result(command="conventions", product=args.product)
+    for name in args.branch:
+        check_branch(name, conventions, result)
+    for title in args.title:
+        check_header(title, conventions, result)
+    for path in args.commit_msg:
+        check_commit_message(Path(path).read_text(encoding="utf-8"), conventions, result, where=path)
+    for tag in args.tag:
+        check_tag(tag, conventions, result)
+    return _emit(result, args.json)
+
+
+def _licenses(args: argparse.Namespace) -> int:
+    exceptions = dict(item.split("=", 1) for item in args.allow)
+    return _emit(check_licenses(exceptions=exceptions, strict=args.strict, product=args.product), args.json)
+
+
+def _pr_comment(args: argparse.Namespace) -> int:
+    body = Path(args.body_file).read_text(encoding="utf-8")
+    action, comment_id = upsert_comment(args.repo, args.pr, args.key, body)
+    sys.stdout.write(f"{action} comment {comment_id}\n")
+    return 0
+
+
+def _epoch(args: argparse.Namespace) -> int:
+    sys.stdout.write(f"{source_date_epoch(Path(args.repo), args.commit)}\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="coreforge", description=__doc__.splitlines()[0])
     parser.add_argument("--version", action="version", version=f"coreforge {__version__}")
@@ -120,6 +156,34 @@ def build_parser() -> argparse.ArgumentParser:
     common(p)
     p.set_defaults(func=_pins)
 
+    p = sub.add_parser("conventions", help="check branch names, titles, commit messages and tags")
+    p.add_argument("--branch", action="append", default=[])
+    p.add_argument("--title", action="append", default=[], help="a pull request title")
+    p.add_argument("--commit-msg", action="append", default=[], metavar="FILE", help="a commit message file")
+    p.add_argument("--tag", action="append", default=[])
+    p.add_argument("--extra-type", action="append", default=[], help="a type this repository adds")
+    p.add_argument("--root", default=".", help="where pyproject.toml with [tool.coreforge.conventions] is")
+    common(p)
+    p.set_defaults(func=_conventions)
+
+    p = sub.add_parser("licenses", help="check the licenses of the installed Python packages")
+    p.add_argument("--allow", action="append", default=[], metavar="NAME=REASON", help="a reviewed exception")
+    p.add_argument("--strict", action="store_true", help="an unreadable license is an error")
+    common(p)
+    p.set_defaults(func=_licenses)
+
+    p = sub.add_parser("pr-comment", help="create or update one marked pull request comment")
+    p.add_argument("--repo", required=True, help="owner/name")
+    p.add_argument("--pr", required=True, type=int)
+    p.add_argument("--key", required=True, help="which report: the marker is <!-- coreforge:KEY -->")
+    p.add_argument("--body-file", required=True)
+    p.set_defaults(func=_pr_comment)
+
+    p = sub.add_parser("source-date-epoch", help="print SOURCE_DATE_EPOCH, or the commit time")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--commit", default="HEAD")
+    p.set_defaults(func=_epoch)
+
     p = sub.add_parser("ci-report", help="annotations and a job summary from result JSON files")
     p.add_argument("results", nargs="+")
     p.add_argument("--limit", type=int, default=20)
@@ -131,6 +195,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         return int(args.func(args))
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
         sys.stderr.write(f"coreforge {args.command}: {exc}\n")
         return EXIT_ERROR

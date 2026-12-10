@@ -75,6 +75,43 @@ A pin names a full 40-character commit and its release tag in a comment, in any 
 `uses: <owner>/<repo>/...@<sha> # vX.Y.Z`. `check_pins` (and `coreforge check-pins FILES`)
 reports a pin that is not a full commit as an error and one without a tag comment as a warning.
 
+## Conventions (`coreforge.conventions`)
+
+One rule source for branch names (`<type>/<topic>`, at most 60 characters, `dependabot/`
+exempt), pull request titles and commit subjects (Conventional Commits, at most 100
+characters, lower-case scope) and release tags (`vX.Y.Z`). A repository adds types or changes
+limits in `[tool.coreforge.conventions]` of its `pyproject.toml` (`extra-types`, `types`,
+`branch-max`, `header-max`, `tag-prefix`, `allow-prerelease-tags`, `exempt-branches`). A branch
+that starts with a tool's default prefix (`claude/`, `codex/`, `copilot/`...) gets a hint to
+name the kind of change instead.
+
+Locally, the `coreforge-commit-msg` and `coreforge-branch` hooks of
+[`.pre-commit-hooks.yaml`](../.pre-commit-hooks.yaml) run the same checks; in CI,
+`coreforge conventions --branch ... --title ...`. The `conventions` job of
+`reusable-hygiene.yml` uses the same default types and patterns.
+
+## Reproducible time (`coreforge.reproducible`)
+
+`source_date_epoch()` returns `SOURCE_DATE_EPOCH` when set, else the commit's committer time;
+`reproducible_env(epoch)` sets `SOURCE_DATE_EPOCH` and `TZ=UTC` for a build step and restores
+them; `coreforge source-date-epoch` prints it for shell steps. The same value goes to
+`build-info.json`.
+
+## Pull request reports (`coreforge.prcomment`)
+
+`upsert_comment(repo, pr, key, body)` keeps one comment per report, found by the marker
+`<!-- coreforge:<key> -->`, and edits it on every run instead of adding a new one
+(`coreforge pr-comment --repo o/r --pr N --key ci --body-file summary.md`, with
+`GITHUB_TOKEN`).
+
+## Licenses (`coreforge.licenses`)
+
+`check_licenses()` (and `coreforge licenses`) reads each installed distribution's
+`License-Expression`, `License ::` classifiers or short `License` field. A strong copyleft
+license with no alternative (GPL, AGPL) is an error; LGPL, MPL and expressions with a permissive
+alternative pass; an unreadable license is a warning (`--strict`: error). Reviewed exceptions
+are passed as `--allow NAME=REASON` and reported as `info`.
+
 ## Versioning
 
 The result and build-info schemas carry their own version (`/v1`); a breaking change to either
