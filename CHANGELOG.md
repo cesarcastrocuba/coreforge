@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-10
+
 ### Added
 
 - Code tier of the SDLC baseline: `reusable-code.yml` (Ruff with an explicit rule list and
