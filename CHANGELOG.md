@@ -5,6 +5,15 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Content tier of the SDLC baseline: `reusable-content.yml` (documentation lint with
+  markdownlint-cli2 0.24.2, an offline link and anchor check with lychee 0.24.2 verified by
+  SHA-256, Ruff 0.17.7 on helper scripts; an optional preview build with Quarto, system packages
+  and pip requirements, an offline link check of the built HTML and the `content-preview`
+  artifact), the book caller `sdlc/templates/content.yml`, and its section in `sdlc/README.md`.
+  Report-only by default; a failed preview build always fails.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added

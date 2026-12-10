@@ -1,0 +1,39 @@
+name: content
+
+# The content tier of the SDLC baseline, for the template, the books and the case sites.
+# Source: https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md
+# Dependabot keeps the pinned commit current. Set `enforce: true` once the documentation is clean.
+#
+# This is the book version: it also builds the edition preview on every pull request. A case site
+# builds its documents in its own CI, so it keeps only the `with: enforce` line and drops the rest.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  content:
+    permissions:
+      contents: read
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-content.yml@COMMIT # vX.Y.Z
+    with:
+      enforce: false
+      quarto-version: "1.11.9"
+      apt-packages: "qpdf poppler-utils libreoffice-writer unzip"
+      pip-requirements: requirements.txt
+      html-dir: site
+      build-command: |
+        version="$(python -c 'import yaml; print(yaml.safe_load(open("publishing/metadata.yaml"))["version"])')"
+        mkdir -p "$PREVIEW_DIR"
+        toolkit="$(command -v handbookforge || command -v handbook-toolkit)"
+        "$toolkit" build-book --repo "$GITHUB_WORKSPACE" --commit "$(git rev-parse HEAD)" \
+          --output "$PREVIEW_DIR/release" --version "$version-preview" --preview
+        unzip -q "$PREVIEW_DIR/release/book-html.zip" -d "$PREVIEW_DIR/site"

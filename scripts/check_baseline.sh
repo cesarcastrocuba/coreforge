@@ -32,6 +32,17 @@ for var in ACTIONLINT_PY_VERSION ZIZMOR_VERSION TYPOS_VERSION EDITORCONFIG_CHECK
   grep -q "^  $var: " .github/workflows/reusable-hygiene.yml || err "reusable-hygiene.yml lost $var"
 done
 
+# 4b. The content tier: inputs documented, versions pinned, caller template points here.
+for input in enforce markdown-globs scripts build-command quarto-version apt-packages pip-requirements html-dir; do
+  grep -q "^      $input:" .github/workflows/reusable-content.yml || err "reusable-content.yml lost input $input"
+  grep -q "$input" sdlc/README.md || err "sdlc/README.md does not mention input $input"
+done
+for var in MARKDOWNLINT_CLI2_VERSION LYCHEE_VERSION LYCHEE_SHA256 RUFF_VERSION; do
+  grep -q "^  $var: " .github/workflows/reusable-content.yml || err "reusable-content.yml lost $var"
+done
+grep -q 'uses: cesarcastrocuba/coreforge/.github/workflows/reusable-content.yml@COMMIT # vX.Y.Z' sdlc/templates/content.yml \
+  || err "sdlc/templates/content.yml must call reusable-content.yml@COMMIT # vX.Y.Z"
+
 # 5. Every ruleset file is JSON with a name, and the names are unique.
 names=$(python3 -c 'import json,sys; print("\n".join(json.load(open(f))["name"] for f in sys.argv[1:]))' sdlc/rulesets/*.json) \
   || err "a file in sdlc/rulesets/ is not a JSON ruleset with a name"

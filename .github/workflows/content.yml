@@ -1,0 +1,31 @@
+name: content
+
+# Runs the content tier on this repository's documentation, and its preview build on a one-page
+# site, so a change to reusable-content.yml is exercised before it is released.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  content:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/reusable-content.yml
+    with:
+      enforce: false
+      html-dir: site
+      build-command: |
+        mkdir -p "$PREVIEW_DIR/site/docs"
+        printf '%s\n' '<!DOCTYPE html><title>Home</title><a href="docs/page.html#part">Page</a>' \
+          > "$PREVIEW_DIR/site/index.html"
+        printf '%s\n' '<!DOCTYPE html><title>Page</title><h2 id="part">Part</h2><a href="../index.html">Home</a>' \
+          > "$PREVIEW_DIR/site/docs/page.html"
