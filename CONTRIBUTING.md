@@ -3,7 +3,7 @@
 ## Checks
 
 ```bash
-make check    # shellcheck, actionlint (workflows and the caller template), baseline checks
+make check    # shellcheck, actionlint, baseline checks, ruff, mypy, pytest
 make full     # the same today
 ```
 
@@ -11,6 +11,10 @@ The `ci` workflow runs `make check` as the `checks` job, the required check on `
 `hygiene` workflow runs this repository's own reusable workflow at the pull request's commit, in
 blocking mode (`enforce: true`): CoreForge must pass the baseline it ships. Add a real word that
 `typos` flags to `_typos.toml`.
+
+Set up the package once with `python -m venv .venv && .venv/bin/pip install -e ".[dev]"` and run
+`make check PYTHON=.venv/bin/python` (shellcheck and actionlint come from `pip install
+shellcheck-py actionlint-py`).
 
 ## Pull requests
 
