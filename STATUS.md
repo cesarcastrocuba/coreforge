@@ -10,14 +10,13 @@ live only in [`docs/decisions.md`](docs/decisions.md).
 | Item | State |
 | --- | --- |
 | Repository | Public, created by the Owner on 2026-12-10 (`CF-DEC-001`) |
-| SDLC baseline | Common tier moved from HandbookForge; first release `v0.1.0` pending the Owner's approval. Callers still pin HandbookForge `3906b02` until their repin pull requests merge |
+| SDLC baseline | Common tier moved from HandbookForge; first release `v0.1.0` (Owner approval 2026-12-10). Callers still pin HandbookForge `3906b02` until their repin pull requests merge |
 | Code and content tiers | Not shipped yet (Ruff, mypy, CodeQL, pip-audit; HTML build on pull requests, Markdown lint); they will ship here as reusable workflows |
 | Shared utilities | None extracted. A plan goes to the Owner before any code moves |
 
 ## Next actions
 
-1. Owner: merge the first pull request, apply the settings with
-   `bash sdlc/repo-settings.sh coreforge`, approve `v0.1.0`.
+1. Owner: apply the settings with `bash sdlc/repo-settings.sh coreforge`.
 2. Repin the ten callers to `coreforge@v0.1.0` and remove `sdlc/` and `reusable-hygiene.yml` from
    HandbookForge (a "Moved" note stays).
 3. Code and content tiers, then the shared-utility extractions the Owner approves.

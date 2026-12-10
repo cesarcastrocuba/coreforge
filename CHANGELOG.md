@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-10
+
 ### Added
 
 - SDLC baseline, moved from HandbookForge (`sdlc/` and `reusable-hygiene.yml` at HandbookForge
