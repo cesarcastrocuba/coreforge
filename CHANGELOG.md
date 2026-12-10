@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-10
+
 ### Added
 
 - The forge contract (`docs/contract.md`, `CF-DEC-002`) and the stdlib-only Python package
