@@ -7,7 +7,7 @@ shares, so each forge keeps only its own product logic.
 | Part | State | Where |
 | --- | --- | --- |
 | SDLC baseline: reusable workflows, caller and policy templates, repository settings | Shipped | [`sdlc/README.md`](sdlc/README.md) |
-| Shared utilities for the forges (CLI base, doctor, status and release patterns, short CI reports, lock and build metadata) | Planned; nothing extracted yet | [`STATUS.md`](STATUS.md), [`docs/decisions.md`](docs/decisions.md) |
+| The forge contract and the `coreforge` Python package: result model and exit codes, `doctor` probes, `build-info.json` and `SHA256SUMS`, short CI reports, release and pin checks | 0.2.0 | [`docs/contract.md`](docs/contract.md) |
 
 Product logic stays in each forge: book cross-references and profiles in HandbookForge, document
 types in DocForge, video pipelines in MediaForge.
@@ -29,6 +29,25 @@ jobs:
 Copy [`sdlc/templates/hygiene.yml`](sdlc/templates/hygiene.yml) and follow
 [Adopting the baseline in a repository](sdlc/README.md#adopting-the-baseline-in-a-repository).
 The Owner applies the repository settings with [`sdlc/repo-settings.sh`](sdlc/repo-settings.sh).
+
+## Using the shared package
+
+```text
+coreforge @ git+https://github.com/cesarcastrocuba/coreforge@<commit> # vX.Y.Z
+```
+
+```python
+from coreforge.result import Result, render_text, exit_code
+from coreforge.doctor import Requirement, run_doctor
+
+result = run_doctor("handbookforge", [Requirement("quarto", "renders the editions", minimum="1.8")])
+print(render_text(result), end="")
+raise SystemExit(exit_code(result))
+```
+
+Workflows can use the commands without a forge installed: `coreforge release-check`,
+`coreforge build-info`, `coreforge verify-checksums`, `coreforge check-pins` and
+`coreforge ci-report` (each with `--json`). See [`docs/contract.md`](docs/contract.md).
 
 ## Working here
 

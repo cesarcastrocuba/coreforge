@@ -5,6 +5,18 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The forge contract (`docs/contract.md`, `CF-DEC-002`) and the stdlib-only Python package
+  `coreforge` (Python 3.11+): `result` (`Problem`, `Result`, text, JSON
+  `coreforge.result/v1` and GitHub annotations, exit codes 0/1/2), `doctor` (tool probes with
+  minimum versions), `buildinfo` (`build-info.json` `coreforge.build-info/v1` and
+  `SHA256SUMS`, verification), `ci` (job summary and annotations), `release` (semantic
+  version, version files, changelog section, existing tag) and `pins` (exact Git pins, remote
+  tags, newest release), and the `coreforge` command with `release-check`, `build-info`,
+  `verify-checksums`, `check-pins` and `ci-report`.
+- `make check` and the `checks` job also run Ruff, mypy (strict) and pytest on Python 3.11.
+
 ## [0.1.0] - 2026-12-10
 
 ### Added
