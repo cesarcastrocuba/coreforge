@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-10
+
 ### Added
 
 - `coreforge.conventions` and `coreforge conventions`: one rule source for branch names, pull
@@ -19,6 +21,11 @@ use semantic versioning.
   fail, LGPL/MPL and permissive alternatives pass, reviewed exceptions are recorded.
 - Rulesets as code: `sdlc/rulesets/main.json` and `release-tags.json`. `repo-settings.sh` reads
   them (same bodies as before, checked) and `--report` lists rulesets they do not manage.
+
+### Fixed
+
+- `coreforge.licenses` reads metadata with `get_all`, which the Python 3.11 metadata protocol
+  types.
 
 ## [0.2.0] - 2026-12-10
 
