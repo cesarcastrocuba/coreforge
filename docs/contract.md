@@ -52,7 +52,8 @@ Each forge's CLI offers these, with `--json`:
 | `upgrade` | Move a repository to a newer forge release | `find_pins`, `resolve_tag`/`latest_tag`; the forge rewrites the pin line to the new commit with its `# vX.Y.Z` comment and runs its checks, in a pull request |
 
 Release workflows call `coreforge release-check` and `coreforge build-info` directly, so a
-repository needs no forge installed to release.
+repository needs no forge installed to release; `reusable-release.yml` does both and creates the
+tag and the GitHub release.
 
 ## Build metadata (`coreforge.buildinfo`)
 

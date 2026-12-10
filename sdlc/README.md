@@ -24,7 +24,9 @@ them.
 | File | Use |
 | --- | --- |
 | `.github/workflows/reusable-hygiene.yml` | The common tier, called with `uses:` and pinned by commit. `enforce: false` reports findings as warnings; `enforce: true` fails the job. |
-| `sdlc/templates/hygiene.yml` | The caller workflow to copy into a repository; replace `COMMIT` and `vX.Y.Z`. |
+| `.github/workflows/reusable-code.yml` | The code tier: Ruff with an explicit rule list (and optionally `ruff format --check`), mypy on chosen paths, pip-audit on the installed packages and `coreforge licenses`; report-only unless `enforce: true`. The repository's own tests stay in its CI. |
+| `.github/workflows/reusable-release.yml` | The release step: `coreforge release-check` (version files, changelog section, new tag), optional release files with `build-info.json` and `SHA256SUMS`, then the tag and the GitHub release. Dry run by default; never moves a tag. |
+| `sdlc/templates/hygiene.yml`, `code.yml`, `release.yml` | The caller workflows to copy into a repository; replace `COMMIT` and `vX.Y.Z`. |
 | `sdlc/templates/dependabot-actions.yml` | Dependabot for content repositories (actions only). Code repositories add their package ecosystem. |
 | `sdlc/templates/_typos.toml` | Shared spelling exceptions (commit hashes, RTO, PDF and PNG terms, cited authors). Copy as `_typos.toml` and add the repository's words. |
 | `sdlc/templates/SECURITY.md` | The security policy: private reporting through the Security tab. |
@@ -64,8 +66,10 @@ ruleset files from CoreForge's `main`.
    `--dry-run`.
 2. Common tier in report-only mode: one pull request per repository adds `hygiene.yml`,
    Dependabot, `SECURITY.md` and `_typos.toml`.
-3. Code tier: Ruff (one formatting pull request per repository, listed in
-   `.git-blame-ignore-revs`), mypy on new and public modules first, CodeQL and pip-audit.
+3. Code tier: `code.yml` in report-only mode with Ruff `E4,E7,E9,F` first (then `B,I`), mypy on
+   new and public modules first, pip-audit and licenses; CodeQL through GitHub's default setup
+   (`repo-settings.sh` turns it on for the code repositories); a formatting pull request per
+   repository, listed in `.git-blame-ignore-revs`, before `ruff-format: true`.
 4. Content tier: HTML build on pull requests, spelling and Markdown lint.
 5. Each repository switches to `enforce: true` once it is clean, and the Owner marks the checks
    as required in the `main` ruleset.
@@ -79,6 +83,12 @@ ruleset files from CoreForge's `main`.
    adds its `pip` or `uv` entry.
 3. Copy `sdlc/templates/SECURITY.md` and `sdlc/templates/_typos.toml` to the repository root.
 4. Mention the `hygiene` check in the repository's `CONTRIBUTING.md` or `README.md`.
+5. A code repository also copies `sdlc/templates/code.yml` and sets `install`, `ruff-paths` and
+   `mypy-paths` for its layout (for example `install: python -m pip install -r
+   requirements-dev.txt -e .`).
+6. A repository that releases with `workflow_dispatch` can replace its release script with
+   `sdlc/templates/release.yml`, listing its `version-files`; a build job that uploads an
+   artifact passes it as `artifact-name` so the release attaches it with its checksums.
 
 ## From report-only to blocking
 

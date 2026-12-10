@@ -1,0 +1,30 @@
+name: code
+
+# The code tier of the SDLC baseline, for repositories with Python code.
+# Source: https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md
+# Dependabot keeps the pinned commit current. Set `enforce: true` once the repository is clean.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: code-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    permissions:
+      contents: read
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-code.yml@COMMIT # vX.Y.Z
+    with:
+      enforce: false
+      install: python -m pip install -e .
+      ruff-select: E4,E7,E9,F
+      ruff-paths: src tests
+      ruff-format: false
+      mypy-paths: ""

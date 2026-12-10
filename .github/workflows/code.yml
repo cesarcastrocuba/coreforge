@@ -1,0 +1,26 @@
+name: code
+
+# The code tier of the SDLC baseline for CoreForge itself, from this commit, in blocking mode.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: code-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/reusable-code.yml
+    with:
+      enforce: true
+      install: python -m pip install -e ".[dev]"
+      ruff-select: E4,E7,E9,F,B,I,UP
+      ruff-format: true
+      mypy-paths: src
