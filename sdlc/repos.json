@@ -49,12 +49,12 @@
     },
     "forges": {
       "coreforge": {
-        "version": "v0.11.0",
-        "sha": "a8d5c9485108c8bdeadc16af3aa26fd62b7f601f"
+        "version": "v0.12.1",
+        "sha": "abc4600ef57a4b1514db5261de22c5851882282d"
       },
       "designforge": {
-        "version": "v0.4.1",
-        "sha": "cdae3d0b947494f027c8ebcd860365548dbcf1a9"
+        "version": "v0.4.3",
+        "sha": "34f8668dcd908e254d0ff8c628d46a74e2111c13"
       },
       "diagramforge": {
         "version": "v0.1.0",
@@ -65,8 +65,8 @@
         "sha": "52ee561d52eee1e980edf594a85e5c70136d146d"
       },
       "handbookforge": {
-        "version": "v0.28.0",
-        "sha": "9ec58577d2e50b8f16ab7bc3be057c94fa4bb76a"
+        "version": "v0.29.0",
+        "sha": "9e67809b886d79bec42c304ca088a111cf36b52f"
       }
     }
   },

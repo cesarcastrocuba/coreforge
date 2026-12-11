@@ -46,5 +46,5 @@ or this table drift.
 | Python supported | 3.14 or later |
 | Python in CI | 3.14 |
 | Runner | ubuntu-24.04 |
-| DesignForge | v0.4.1 |
+| DesignForge | v0.4.3 |
 <!-- coreforge:stack:end -->
