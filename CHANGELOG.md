@@ -5,6 +5,14 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-11
+
+### Fixed
+
+- `stack-check` reads a forge pin's version from the comment line right above it when that line
+  names the pin's commit (`# HandbookForge v0.28.0 (9ec5857)`), the form the book template and
+  `handbookforge upgrade` write, instead of reporting `stack-forge-unversioned`.
+
 ## [0.12.0] - 2026-12-11
 
 ### Added

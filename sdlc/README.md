@@ -112,7 +112,8 @@ versions the project uses, and each repository entry says what it uses (`uses`):
 | `forges` | `{version, sha}` per forge release | every pin of a forge: reusable workflows, `pyproject.toml`, `requirements*.txt`, `docforge.lock` |
 | `uses` (per repository) | `python`, `quarto`, `uv` and the forges it pins | what the checkout really uses, both ways |
 
-Every action and forge pin carries a `# vX.Y.Z` comment, and each is pinned to one commit across
+Every action and forge pin carries a `# vX.Y.Z` comment (for a forge pin, on its line or on
+the comment line right above it that names its commit), and each is pinned to one commit across
 the repository (a repository cannot mix two CoreForge releases in its workflows and its
 `pyproject.toml`). A forge's pins of itself (the template's pin of HandbookForge) are not checked.
 

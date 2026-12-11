@@ -48,6 +48,7 @@ _GIT_PIN = re.compile(
     r"github\.com/(?P<owner>[A-Za-z0-9_.-]+)/(?P<repo>[A-Za-z0-9_.-]+?)(?:\.git)?@(?P<sha>[0-9a-f]{40})"
 )
 _COMMENT_VERSION = re.compile(r"#.*?\b(v\d+(?:\.\d+)+)\b")
+_PREVIOUS_VERSION = re.compile(r"\b(v\d+(?:\.\d+)+)\b")
 _LOCK_REF = re.compile(r"^\s*ref\s*=\s*([0-9a-f]{40})\s*$")
 _LOCK_SOURCE = re.compile(r"github\.com/[A-Za-z0-9_.-]+/([A-Za-z0-9_.-]+?)(?:\.git)?\s*$")
 _LOCK_TAG = re.compile(r"\btag\s+(v\d+(?:\.\d+)+)\b")
@@ -159,6 +160,11 @@ def _forge_pins(root: Path, owner: str | None, forges: set[str], self_name: str 
                 if forge not in forges or forge == self_name or (owner and match.group("owner") != owner):
                     continue
                 comment = _COMMENT_VERSION.search(line[match.end() :])
+                if comment is None and number > 1:
+                    # A comment line right above the pin may name it: "# HandbookForge v0.28.0 (9ec5857)."
+                    above = lines[number - 2].strip()
+                    if above.startswith("#") and match.group("sha")[:7] in above:
+                        comment = _PREVIOUS_VERSION.search(above)
                 pins.append((forge, match.group("sha"), comment.group(1) if comment else None, name, number))
     return pins
 
