@@ -5,6 +5,13 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `coreforge-docsite`: `[[links]]` in `site.toml` add navbar links to other sites (title, url,
+  optional icon), drawn after the pages and before Source. Every forge site uses it to link the
+  Forge Platform home (Forge Platform `PLAT-DEC-006`, Owner choice 2026-12-11: the link goes in
+  the header of every site). This site has it already.
+
 ### Changed
 
 - The extraction clean-up table moved to the Forge Platform roadmap (`PLAT-DEC-001`,

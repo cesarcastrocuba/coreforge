@@ -141,3 +141,27 @@ def test_cli_builds_this_repository_site(tmp_path):
         [sys.executable, "-m", "coreforge.docsite", "--help"], capture_output=True, text=True, check=False
     )
     assert result.returncode == 0
+
+
+def test_links_to_other_sites_come_after_the_pages(tmp_path):
+    repo = _repo(tmp_path / "repo")
+    config = repo / "site.toml"
+    config.write_text(
+        config.read_text(encoding="utf-8")
+        + '[[links]]\ntitle = "Forge Platform"\nurl = "https://e.org/platform/"\nicon = "signpost-split"\n',
+        encoding="utf-8",
+    )
+    site = docsite.load_site(config)
+    assert site.links == [docsite.NavLink("Forge Platform", "https://e.org/platform/", "signpost-split")]
+    html = docsite._page_html(site, site.pages[0], "<p>x</p>", "d", icons={"signpost-split": "<svg s/>"})
+    link = '<li><a class="site-link" href="https://e.org/platform/"><svg s/><span>Forge Platform</span></a></li>'
+    assert link in html
+    assert html.index('href="contract.html"') < html.index(link) < html.index('class="site-source"')
+
+
+def test_a_link_without_url_is_refused(tmp_path):
+    repo = _repo(tmp_path / "repo")
+    config = repo / "site.toml"
+    config.write_text(config.read_text(encoding="utf-8") + '[[links]]\ntitle = "Nowhere"\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="links"):
+        docsite.load_site(config)

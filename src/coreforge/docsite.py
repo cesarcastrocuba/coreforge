@@ -28,6 +28,10 @@ plain built-in stylesheet is used. Needs the ``site`` extra (Python-Markdown); t
     source = "docs/contract.md"
     title = "Contract"
     menu = "Reference"                     # optional: pages with the same menu share a dropdown
+    [[links]]                              # optional: links to other sites, after the pages
+    title = "Forge Platform"
+    url = "https://cesarcastrocuba.github.io/forge-platform/"
+    icon = "signpost-split"                # optional, like a page's icon
 
 Links between listed Markdown files point to their pages; any other relative link points to the
 file on GitHub. GitHub alerts (``> [!NOTE]``) become ``div.callout.callout-note``. Raw HTML in the
@@ -50,7 +54,7 @@ import shutil
 import sys
 import tomllib
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from html import escape
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
@@ -83,6 +87,15 @@ class Page:
     menu: str = ""
 
 
+@dataclass(frozen=True)
+class NavLink:
+    """A navbar link to another site (``[[links]]``), drawn after the pages and before Source."""
+
+    title: str
+    url: str
+    icon: str = ""
+
+
 @dataclass
 class Site:
     title: str
@@ -94,6 +107,7 @@ class Site:
     branch: str = "main"
     footer: str = ""
     lead: str = ""
+    links: list[NavLink] = field(default_factory=list)
 
 
 def _output_name(source: str, first: bool) -> str:
@@ -128,6 +142,12 @@ def load_site(config: Path) -> Site:
                 menu=str(entry.get("menu") or ""),
             )
         )
+    links = []
+    for entry in data.get("links") or []:
+        title, url = entry.get("title"), entry.get("url")
+        if not isinstance(title, str) or not title.strip() or not isinstance(url, str) or not url.strip():
+            raise ValueError(f"{config}: each [[links]] entry needs a 'title' and a 'url'")
+        links.append(NavLink(title=title, url=url, icon=str(entry.get("icon") or "")))
     outputs = [p.output for p in pages]
     if len(set(outputs)) != len(outputs):
         raise ValueError(f"{config}: two pages write the same file")
@@ -141,6 +161,7 @@ def load_site(config: Path) -> Site:
         branch=str(data.get("branch") or "main"),
         footer=str(data.get("footer") or ""),
         lead=str(data.get("lead") or ""),
+        links=links,
     )
 
 
@@ -215,7 +236,7 @@ def _first_paragraph(html: str) -> str:
 
 
 def _nav(site: Site, page: Page, icons: dict[str, str]) -> str:
-    """The navbar list: pages in order, pages that share a ``menu`` in one dropdown, then Source."""
+    """The navbar list: pages in order, pages that share a ``menu`` in one dropdown, links, then Source."""
 
     def link(target: Page) -> str:
         current = ' aria-current="page"' if target.output == page.output else ""
@@ -246,6 +267,11 @@ def _nav(site: Site, page: Page, icons: dict[str, str]) -> str:
         out.append(
             f'<li class="site-menu"><details><summary>{icon}<span>{escape(entry)}</span>{chevron}</summary>'
             f"<ul>{items}</ul></details></li>"
+        )
+    for other in site.links:
+        out.append(
+            f'<li><a class="site-link" href="{escape(other.url, quote=True)}">{icons.get(other.icon, "")}'
+            f"<span>{escape(other.title)}</span></a></li>"
         )
     out.append(
         f'<li><a class="site-source" href="{escape(site.repository, quote=True)}">{icons.get("github", "")}'
