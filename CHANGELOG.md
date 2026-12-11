@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-11
+
 ### Added
 
 - The repository registry `sdlc/repos.json` (`coreforge.repos/v1`, `CF-DEC-006`): every
