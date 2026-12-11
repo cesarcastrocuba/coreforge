@@ -18,7 +18,7 @@ on:
       python-version:
         description: Python version to install the project with.
         type: string
-        default: "3.12"
+        default: "3.14"
       install:
         description: Shell command that installs the project and its runtime dependencies.
         type: string
@@ -54,7 +54,7 @@ on:
       minimum-python:
         description: The lowest Python the package supports (the registry's stack, python.minimum).
         type: string
-        default: "3.11"
+        default: "3.14"
       minimum-python-command:
         description: >-
           Shell command run after `install` on `minimum-python`, such as the fast tests; empty skips
@@ -69,7 +69,7 @@ env:
   MYPY_VERSION: "2.4.1"
   PIP_AUDIT_VERSION: "2.10.1"
   # The CoreForge release that provides `coreforge licenses` (moved with each CoreForge release).
-  COREFORGE_REF: "fad3bc60ec54097377669f7ece5c247245ac105f" # v0.10.0
+  COREFORGE_REF: "a8d5c9485108c8bdeadc16af3aa26fd62b7f601f" # v0.11.0
 
 jobs:
   code:

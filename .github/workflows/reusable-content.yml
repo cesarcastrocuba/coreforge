@@ -76,7 +76,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       # Pinned version with install scripts off; a single global tool has no lockfile.
       - name: Install markdownlint-cli2, lychee and Ruff
         run: | # zizmor: ignore[adhoc-packages]
@@ -152,7 +152,7 @@ jobs:
             exit 0
           fi
           status=0
-          ruff check --select E4,E7,E9,F --target-version py311 --output-format github "${dirs[@]}" || status=$?
+          ruff check --select E4,E7,E9,F --target-version py314 --output-format github "${dirs[@]}" || status=$?
           echo "- ruff (${dirs[*]}): exit code ${status} (0 = no findings)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
 
@@ -172,7 +172,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Install Quarto
         if: inputs.quarto-version != ''
         uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0

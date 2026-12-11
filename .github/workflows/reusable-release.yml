@@ -53,7 +53,7 @@ on:
 permissions: {}
 
 env:
-  COREFORGE_REF: "fad3bc60ec54097377669f7ece5c247245ac105f" # v0.10.0
+  COREFORGE_REF: "a8d5c9485108c8bdeadc16af3aa26fd62b7f601f" # v0.11.0
 
 jobs:
   release:
@@ -83,7 +83,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Install coreforge
         run: python -m pip install "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${COREFORGE_REF}"
       - name: Check the commit, the version files, the changelog and the tag

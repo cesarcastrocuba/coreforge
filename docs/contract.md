@@ -10,7 +10,7 @@ model and helpers from `coreforge` instead of writing its own.
 
 ## Installing
 
-`coreforge` is a stdlib-only Python package (3.11 or later), installed from Git at a released
+`coreforge` is a stdlib-only Python package (3.14 or later), installed from Git at a released
 commit, like the forges themselves:
 
 ```text

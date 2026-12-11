@@ -43,8 +43,8 @@ or this table drift.
 
 | Component | Version |
 | --- | --- |
-| Python supported | 3.11 or later |
-| Python in CI | 3.12 |
+| Python supported | 3.14 or later |
+| Python in CI | 3.14 |
 | Runner | ubuntu-24.04 |
 | DesignForge | v0.4.1 |
 <!-- coreforge:stack:end -->
