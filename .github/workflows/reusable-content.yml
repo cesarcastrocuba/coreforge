@@ -1,0 +1,218 @@
+name: reusable-content
+
+# The content tier of the SDLC baseline (sdlc/README.md), for the template, the books and the
+# DocForge case sites. A caller pins this file by commit; copy sdlc/templates/content.yml.
+#
+# Jobs:
+#   - docs: Markdown lint (markdownlint-cli2) and an offline link check (lychee --offline) of the
+#     repository documentation, and Ruff on helper scripts. With `enforce: false` findings are
+#     warnings and in the job summary; with `enforce: true` they fail the job.
+#   - build: runs the caller's `build-command` (for a book, the edition preview) after installing
+#     what it asks for, checks the links inside the built HTML offline, and uploads the preview.
+#     A failed build always fails the job, because a build that breaks on a pull request would
+#     otherwise first break at release time. Leave `build-command` empty to skip it.
+# Tool versions are pinned here; bump them in one pull request and record it in CHANGELOG.md.
+
+on:
+  workflow_call:
+    inputs:
+      enforce:
+        description: Fail the docs job when a check finds something (false = report only).
+        type: boolean
+        default: false
+      markdown-globs:
+        description: Space-separated globs of the Markdown files to lint and link-check.
+        type: string
+        default: "*.md docs/**/*.md"
+      scripts:
+        description: Space-separated directories of helper scripts for Ruff (missing ones are skipped).
+        type: string
+        default: "scripts .github/scripts"
+      build-command:
+        description: Shell command that builds the preview into $PREVIEW_DIR; empty skips the build job.
+        type: string
+        default: ""
+      quarto-version:
+        description: Quarto version to install before the build; empty installs none.
+        type: string
+        default: ""
+      apt-packages:
+        description: Space-separated Ubuntu packages to install before the build.
+        type: string
+        default: ""
+      pip-requirements:
+        description: Requirements file to install with pip before the build; empty installs none.
+        type: string
+        default: ""
+      html-dir:
+        description: Directory inside $PREVIEW_DIR whose HTML is link-checked offline; empty skips it.
+        type: string
+        default: ""
+
+permissions: {}
+
+env:
+  MARKDOWNLINT_CLI2_VERSION: "0.24.2"
+  LYCHEE_VERSION: "lychee-v0.24.2"
+  LYCHEE_SHA256: "1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a"
+  RUFF_VERSION: "0.17.7"
+
+jobs:
+  docs:
+    name: Documentation lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      # Pinned version with install scripts off; a single global tool has no lockfile.
+      - name: Install markdownlint-cli2, lychee and Ruff
+        run: | # zizmor: ignore[adhoc-packages]
+          npm install --global --ignore-scripts "markdownlint-cli2@${MARKDOWNLINT_CLI2_VERSION}"
+          curl -sSfL -o "$RUNNER_TEMP/lychee.tgz" \
+            "https://github.com/lycheeverse/lychee/releases/download/${LYCHEE_VERSION}/lychee-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${LYCHEE_SHA256}  $RUNNER_TEMP/lychee.tgz" | sha256sum --check --strict
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/lychee.tgz" -C "$RUNNER_TEMP" --strip-components=1 \
+            lychee-x86_64-unknown-linux-gnu/lychee
+          mv "$RUNNER_TEMP/lychee" "$RUNNER_TEMP/bin/lychee"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          python -m pip install "ruff==${RUFF_VERSION}"
+      - name: markdownlint (repository documentation)
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+          GLOBS: ${{ inputs.markdown-globs }}
+        run: |
+          # The repository's own .markdownlint-cli2.jsonc wins; otherwise the baseline defaults:
+          # long lines, inline HTML, a first line that is not a heading and table pipe style are
+          # allowed, and repeated headings only clash between siblings.
+          config=()
+          if ! ls .markdownlint-cli2.* .markdownlint.* > /dev/null 2>&1; then
+            printf '%s\n' '{"config": {"default": true, "MD013": false, "MD033": false, "MD041": false,' \
+              '"MD060": false, "MD024": {"siblings_only": true}}, "gitignore": true}' \
+              > "$RUNNER_TEMP/markdownlint.jsonc"
+            config=(--config "$RUNNER_TEMP/markdownlint.jsonc")
+          fi
+          read -r -a globs <<< "$GLOBS"
+          status=0
+          markdownlint-cli2 "${config[@]}" "${globs[@]}" > "$RUNNER_TEMP/mdl.out" 2>&1 || status=$?
+          sed -nE 's/^([^ :]+):([0-9]+)(:[0-9]+)? (.*)$/::warning file=\1,line=\2::\4/p' "$RUNNER_TEMP/mdl.out"
+          count=$(grep -cE '^[^ :]+:[0-9]+' "$RUNNER_TEMP/mdl.out" || true)
+          echo "- markdownlint: ${count} finding(s)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then cat "$RUNNER_TEMP/mdl.out"; exit "$status"; fi
+      - name: lychee --offline (relative links and anchors in the documentation)
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+          GLOBS: ${{ inputs.markdown-globs }}
+        run: |
+          read -r -a globs <<< "$GLOBS"
+          status=0
+          lychee --offline --include-fragments --no-progress --format markdown \
+            --output "$RUNNER_TEMP/lychee.md" "${globs[@]}" || status=$?
+          cat "$RUNNER_TEMP/lychee.md"
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::lychee found broken relative links or anchors; see the job summary."
+            cat "$RUNNER_TEMP/lychee.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- lychee (offline): no broken links" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: Ruff (helper scripts)
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+          SCRIPTS: ${{ inputs.scripts }}
+        run: |
+          read -r -a candidates <<< "$SCRIPTS"
+          dirs=()
+          for dir in "${candidates[@]}"; do [ -d "$dir" ] && dirs+=("$dir"); done
+          if [ ${#dirs[@]} -eq 0 ]; then
+            echo "- ruff: no script directories" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          status=0
+          ruff check --select E4,E7,E9,F --target-version py311 --output-format github "${dirs[@]}" || status=$?
+          echo "- ruff (${dirs[*]}): exit code ${status} (0 = no findings)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+
+  build:
+    name: Preview build
+    if: inputs.build-command != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Choose the preview directory
+        run: echo "PREVIEW_DIR=$RUNNER_TEMP/content-preview" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Quarto
+        if: inputs.quarto-version != ''
+        uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0
+        with:
+          version: ${{ inputs.quarto-version }}
+      - name: Install system packages
+        if: inputs.apt-packages != ''
+        env:
+          PACKAGES: ${{ inputs.apt-packages }}
+        run: |
+          read -r -a packages <<< "$PACKAGES"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+      - name: Install Python requirements
+        if: inputs.pip-requirements != ''
+        env:
+          REQUIREMENTS: ${{ inputs.pip-requirements }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r "$REQUIREMENTS"
+      - name: Build the preview
+        env:
+          BUILD_COMMAND: ${{ inputs.build-command }}
+        run: |
+          bash -euo pipefail -c "$BUILD_COMMAND"
+          test -d "$PREVIEW_DIR" || { echo "::error::the build command did not create \$PREVIEW_DIR"; exit 1; }
+          echo "- build: OK ($(find "$PREVIEW_DIR" -type f | wc -l) files)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install lychee
+        if: inputs.html-dir != ''
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/lychee.tgz" \
+            "https://github.com/lycheeverse/lychee/releases/download/${LYCHEE_VERSION}/lychee-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${LYCHEE_SHA256}  $RUNNER_TEMP/lychee.tgz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/lychee.tgz" -C "$RUNNER_TEMP" --strip-components=1 \
+            lychee-x86_64-unknown-linux-gnu/lychee
+      - name: lychee --offline (links inside the built HTML)
+        if: inputs.html-dir != ''
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+          HTML_DIR: ${{ inputs.html-dir }}
+        run: |
+          status=0
+          "$RUNNER_TEMP/lychee" --offline --include-fragments --no-progress --format markdown \
+            --root-dir "$PREVIEW_DIR/$HTML_DIR" --output "$RUNNER_TEMP/lychee-html.md" \
+            "$PREVIEW_DIR/$HTML_DIR" || status=$?
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::lychee found broken links inside the built HTML; see the job summary."
+            cat "$RUNNER_TEMP/lychee-html.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- lychee (built HTML, offline): no broken links" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: Upload the preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: content-preview
+          path: ${{ env.PREVIEW_DIR }}
+          if-no-files-found: error
+          retention-days: 14

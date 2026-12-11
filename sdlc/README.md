@@ -17,7 +17,7 @@ them.
 | --- | --- | --- |
 | Common | all | Branch name and Conventional Commit title, workflow lint (actionlint), workflow security (zizmor), secret scan of the history (gitleaks), spelling (typos), `.editorconfig`; Dependabot; actions pinned by commit; `SECURITY.md`; repository settings below |
 | Code | CoreForge, HandbookForge, hub, DocForge, MediaForge | Ruff lint and format, gradual type checks (mypy), coverage reported with a floor, CodeQL, dependency audit (pip-audit) |
-| Content | template, books, case sites | Build of the HTML edition on every pull request, English spelling with a project word list, Markdown lint of repository documentation, Ruff on helper scripts; the weekly external link check comes from the HandbookForge link-check work |
+| Content | template, books, case sites | `reusable-content.yml`: build of the edition preview on every pull request (books) with an offline link check of the built HTML, Markdown lint and an offline link and anchor check of the repository documentation, Ruff on helper scripts; spelling comes from the common tier; the weekly external link check comes from the HandbookForge link-check work |
 
 ## What CoreForge provides
 
@@ -27,6 +27,8 @@ them.
 | `.github/workflows/reusable-code.yml` | The code tier: Ruff with an explicit rule list (and optionally `ruff format --check`), mypy on chosen paths, pip-audit on the installed packages and `coreforge licenses`; report-only unless `enforce: true`. The repository's own tests stay in its CI. |
 | `.github/workflows/reusable-release.yml` | The release step: `coreforge release-check` (version files, changelog section, new tag), optional release files with `build-info.json` and `SHA256SUMS`, then the tag and the GitHub release. Dry run by default; never moves a tag. |
 | `sdlc/templates/hygiene.yml`, `code.yml`, `release.yml` | The caller workflows to copy into a repository; replace `COMMIT` and `vX.Y.Z`. |
+| `.github/workflows/reusable-content.yml` | The content tier (see [Content tier](#content-tier)), called the same way. |
+| `sdlc/templates/content.yml` | Its caller for a book; a case site keeps only `enforce`. |
 | `sdlc/templates/dependabot-actions.yml` | Dependabot for content repositories (actions only). Code repositories add their package ecosystem. |
 | `sdlc/templates/_typos.toml` | Shared spelling exceptions (commit hashes, RTO, PDF and PNG terms, cited authors). Copy as `_typos.toml` and add the repository's words. |
 | `sdlc/templates/SECURITY.md` | The security policy: private reporting through the Security tab. |
@@ -59,6 +61,27 @@ remove it so that the rulesets are the only source of protection. The report als
 that no file in `sdlc/rulesets/` manages. A change to a ruleset is a pull request that edits its
 JSON file; the Owner then runs the script again. Downloaded on its own, the script fetches the
 ruleset files from CoreForge's `main`.
+
+## Content tier
+
+`reusable-content.yml` has two jobs:
+
+- **Documentation lint** (always): `markdownlint-cli2` on `markdown-globs` (default
+  `*.md docs/**/*.md`), `lychee --offline --include-fragments` on the same files (relative links
+  and anchors; no network), and Ruff (`E4,E7,E9,F`) on the directories in `scripts` (default
+  `scripts .github/scripts`, missing ones skipped). A repository's own `.markdownlint-cli2.*` or
+  `.markdownlint.*` wins; otherwise the defaults allow long lines, inline HTML, a first line that
+  is not a heading and any table pipe style, and repeated headings only clash between siblings.
+  With `enforce: false` the findings are warnings and counts in the job summary.
+- **Preview build** (when `build-command` is set): installs `quarto-version`, `apt-packages` and
+  `pip-requirements`, runs `build-command`, which must write into `$PREVIEW_DIR`, checks the links
+  inside `$PREVIEW_DIR/<html-dir>` offline, and uploads `content-preview` for 14 days. A failed
+  build fails the job whatever `enforce` says, so a broken edition shows on the pull request and
+  not at release time.
+
+Books use the template as it is; it builds the edition with `build-book --preview` and checks
+the HTML edition. The case sites build their documents in their own `documents` job and call the
+content tier for the documentation lint only.
 
 ## Rollout
 

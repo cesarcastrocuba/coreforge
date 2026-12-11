@@ -34,6 +34,17 @@ for var in ACTIONLINT_PY_VERSION ZIZMOR_VERSION TYPOS_VERSION EDITORCONFIG_CHECK
   grep -q "^  $var: " .github/workflows/reusable-hygiene.yml || err "reusable-hygiene.yml lost $var"
 done
 
+# 4b. The content tier: inputs documented, versions pinned, caller template points here.
+for input in enforce markdown-globs scripts build-command quarto-version apt-packages pip-requirements html-dir; do
+  grep -q "^      $input:" .github/workflows/reusable-content.yml || err "reusable-content.yml lost input $input"
+  grep -q "$input" sdlc/README.md || err "sdlc/README.md does not mention input $input"
+done
+for var in MARKDOWNLINT_CLI2_VERSION LYCHEE_VERSION LYCHEE_SHA256 RUFF_VERSION; do
+  grep -q "^  $var: " .github/workflows/reusable-content.yml || err "reusable-content.yml lost $var"
+done
+grep -q 'uses: cesarcastrocuba/coreforge/.github/workflows/reusable-content.yml@COMMIT # vX.Y.Z' sdlc/templates/content.yml \
+  || err "sdlc/templates/content.yml must call reusable-content.yml@COMMIT # vX.Y.Z"
+
 # 5. The reusable workflows that install coreforge pin the same released commit.
 refs=$(grep -h '^  COREFORGE_REF: "[0-9a-f]\{40\}" # v[0-9]*\.[0-9]*\.[0-9]*$' .github/workflows/reusable-*.yml | sort -u)
 [ "$(printf '%s\n' "$refs" | grep -c .)" -eq 1 ] \
