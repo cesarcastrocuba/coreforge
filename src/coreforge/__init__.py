@@ -14,4 +14,4 @@ Stdlib only. The modules are the shared contract (docs/contract.md):
 - :mod:`coreforge.licenses`: license policy for installed Python packages.
 """
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
