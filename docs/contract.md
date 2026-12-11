@@ -132,6 +132,23 @@ in DesignForge, which supports several selectable themes.
 
 Redirect pages (`http-equiv="refresh"`, Quarto aliases) get no metadata and no sitemap entry.
 
+### Documentation sites (`coreforge.docsite`)
+
+Each forge publishes its own documentation site from the Markdown already in the repository. A
+`site.toml` lists the pages (the first becomes `index.html`); `coreforge-docsite site.toml
+--theme-dir THEME --out _site` renders them into one page template with a navigation bar, turns
+links between listed files into page links and any other relative link into a GitHub link, turns
+GitHub alerts (`> [!NOTE]`) into callouts, and writes `llms.txt`, `robots.txt`, the sitemap
+(dates from each source's last commit) and the head metadata with `coreforge.site`.
+
+The look is not here: a *site theme* is a folder with `site.css` and the files it loads (fonts,
+`favicon.svg`), plus an optional `theme.json` whose `credit` goes in the footer. DesignForge exports
+one per theme; without one, a plain stylesheet is used. The template's classes (`site-header`,
+`site-wrap`, `site-brand`, `site-nav`, `site-source`, `site-main`, `site-footer`, `site-skip`,
+`callout`, `callout-<kind>`, `callout-title`) are the contract between the two. The generator needs
+Python-Markdown, so it ships as the optional `site` extra (`coreforge[site]`); the rest of the
+package stays stdlib-only. CoreForge's own site is `site.toml` at the repository root.
+
 ## Versioning
 
 The result and build-info schemas carry their own version (`/v1`); a breaking change to either

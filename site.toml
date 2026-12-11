@@ -1,0 +1,40 @@
+# The CoreForge documentation site, built by coreforge.docsite with a DesignForge site theme
+# (.github/workflows/pages.yml) and published at the url below.
+title = "CoreForge"
+description = "The common base of the forges: the SDLC baseline every repository runs, and the stdlib-only coreforge package of shared helpers."
+url = "https://cesarcastrocuba.github.io/coreforge/"
+repository = "https://github.com/cesarcastrocuba/coreforge"
+footer = "CoreForge · MIT License"
+
+[[pages]]
+source = "README.md"
+title = "Overview"
+
+[[pages]]
+source = "sdlc/README.md"
+title = "SDLC baseline"
+output = "sdlc.html"
+
+[[pages]]
+source = "docs/contract.md"
+title = "Forge contract"
+
+[[pages]]
+source = "docs/decisions.md"
+title = "Decisions"
+
+[[pages]]
+source = "STATUS.md"
+title = "Status"
+
+[[pages]]
+source = "CHANGELOG.md"
+title = "Changelog"
+
+[[pages]]
+source = "CONTRIBUTING.md"
+title = "Contributing"
+
+[[pages]]
+source = "SECURITY.md"
+title = "Security"

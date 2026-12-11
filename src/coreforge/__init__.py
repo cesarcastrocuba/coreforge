@@ -1,6 +1,6 @@
 """CoreForge: the common base of HandbookForge, DocForge and MediaForge.
 
-Stdlib only. The modules are the shared contract (docs/contract.md):
+Stdlib only (``coreforge.docsite`` needs the optional ``site`` extra). The modules are the shared contract (docs/contract.md):
 
 - :mod:`coreforge.result`: ``Problem`` and ``Result``, text/JSON/annotation output, exit codes;
 - :mod:`coreforge.doctor`: tool probes for ``doctor`` commands;
@@ -14,7 +14,8 @@ Stdlib only. The modules are the shared contract (docs/contract.md):
 - :mod:`coreforge.licenses`: license policy for installed Python packages;
 - :mod:`coreforge.site`: ``llms.txt``, ``robots.txt``, sitemap dates and head metadata of static sites;
 - :mod:`coreforge.sitecheck`: a deployed site serves every page and asset;
-- :mod:`coreforge.contrast`: WCAG colour contrast.
+- :mod:`coreforge.contrast`: WCAG colour contrast;
+- :mod:`coreforge.docsite`: a forge's documentation site (optional ``site`` extra, Python-Markdown).
 """
 
 __version__ = "0.6.0"
