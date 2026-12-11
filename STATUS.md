@@ -20,28 +20,15 @@ live only in [`docs/decisions.md`](docs/decisions.md).
 
 ## Extraction clean-up
 
-Every extraction ends by deleting the original in the forge it left (`CF-DEC-005`, DiagramForge
-`DG-DEC-001`). A row is closed only when the copy is gone from `main` and the forge pins the
-released package instead.
-
-| Original copy | Moved to | Deleted by | State |
-| --- | --- | --- | --- |
-| DocForge `src/docforge/diagrams/` and its engine tests | DiagramForge `0.1.0` | DocForge PR 53 | Done (2026-12-11) |
-| HandbookForge theme: `design/tokens.json`, token schema, fonts, `render_data/html`, `portal.css`, DOCX and Typst references, favicon | DesignForge `0.2.0` | HandbookForge PR 24 | Done (2026-12-11) |
-| HandbookForge's generators of DesignForge assets (`generate_reference_docx.py`, `subset_web_fonts.py`) | DesignForge | DesignForge and HandbookForge PRs | Pending |
-| HandbookForge web utilities: `llms.txt`, sitemap and head metadata in `book_seo.py`/`portal_seo.py`, `site_check.py`, contrast | CoreForge `0.7.0` (`site`, `sitecheck`, `contrast`) | HandbookForge PR 25; `handbookforge.site_check` stays as a forwarder until template and hub call `coreforge site-check`; contrast arrives through DesignForge `0.3.0` | Done (2026-12-11; the forwarder goes with the template and hub switch) |
-| DocForge look and web duplicates: copied TTF fonts, `llms_txt` in `design/portal.py`, `contrast_ratio`, the web look taken from HandbookForge | DesignForge `0.2.0` and CoreForge `0.7.0` | DocForge PR 54 | Done (2026-12-11) |
-| DesignForge's own `contrast_ratio` | CoreForge `0.7.0` `contrast` | DesignForge PR 5, released in `0.3.0` | Done (2026-12-11) |
-| Handbook site chrome that DocForge borrows from HandbookForge (`site_chrome`, `reading_site.mark_table_scrollers`, portal `metadata.html`, `portal_markup.icon`, `stars.source_item`) | DesignForge `0.3.0` `sitechrome` (`DF-DEC-002`) | HandbookForge PR 26; DocForge PR 55 (DocForge no longer installs HandbookForge) | Done (2026-12-11) |
-| The books' three `scripts/render_diagrams.py` copies (Solutions, Software, Enterprise) | One shared renderer (DiagramForge phase D3) | One PR per book | Pending |
-
-DiagramForge's packaged tokens (`tokens/*.json`) are not a copy to delete: they are its standalone
-default when no host answers.
+The extraction clean-up table (`CF-DEC-005`: every extraction deletes the original in the forge it
+left) moved to the Forge Platform roadmap, which spans every repository (`PLAT-DEC-001`,
+`PLAT-DEC-002`): <https://cesarcastrocuba.github.io/forge-platform/roadmap.html#extraction-clean-up>.
+Row updates go to `docs/roadmap.md` in `cesarcastrocuba/forge-platform`.
 
 ## Next actions
 
-1. Merge the `ci/sdlc-enforce` pull requests, publish template `1.20.1`, then the Owner runs
-   `sdlc/repo-settings.sh` so the rulesets require the baseline jobs.
+1. The Owner re-runs `sdlc/repo-settings.sh` from `main` so the rulesets also require
+   "code / Minimum Python" (added to the registry's code tier by `CF-DEC-008`).
 2. HandbookForge builds `doctor`, `status`, `release` and `upgrade` on `coreforge`; then DocForge
    adopts it; MediaForge starts on it, with the baseline in blocking mode from its first pull
    request.
