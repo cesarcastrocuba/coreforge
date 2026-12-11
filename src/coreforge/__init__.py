@@ -18,4 +18,4 @@ Stdlib only (``coreforge.docsite`` needs the optional ``site`` extra). The modul
 - :mod:`coreforge.docsite`: a forge's documentation site (optional ``site`` extra, Python-Markdown).
 """
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
