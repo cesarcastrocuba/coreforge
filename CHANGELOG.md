@@ -5,6 +5,13 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- `repo-settings.sh` requires the blocking SDLC baseline jobs on `main` next to each repository's
+  own CI gate: the four `hygiene` jobs everywhere, the two `content` jobs in CoreForge, the
+  template, the books and the case sites, and `code / Code checks` in the code repositories.
+  `REQUIRED_CHECKS` entries are now separated by `;` because these names contain spaces.
+
 ## [0.6.0] - 2026-12-11
 
 ### Added

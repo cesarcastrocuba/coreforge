@@ -129,8 +129,11 @@ content tier for the documentation lint only.
    fingerprint.
 3. When the summary shows zero for every tool, set `enforce: true` in `hygiene.yml` in its own
    pull request.
-4. After it is merged, the Owner adds the `hygiene` jobs to the required checks of the `main`
-   ruleset.
+4. After it is merged, the Owner runs `sdlc/repo-settings.sh <repository>`: `REQUIRED_CHECKS`
+   lists the baseline jobs (`hygiene / ...`, `content / ...`, `code / Code checks`) next to the
+   repository's own CI gate, so the `main` ruleset requires them. The same steps apply to the
+   content and code tiers. Since 2026-12-11 every repository of the project runs its tiers in
+   blocking mode and requires them.
 
 ## Branches, commits and pull requests
 
