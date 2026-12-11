@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-11
+
 ### Added
 
 - Content tier of the SDLC baseline: `reusable-content.yml` (documentation lint with
