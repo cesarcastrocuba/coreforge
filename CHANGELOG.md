@@ -9,7 +9,6 @@ use semantic versioning.
 
 - `STATUS.md` tracks the extraction clean-up: each original copy left in a forge, where it moved
   and the pull request that deletes it.
-
 - The CoreForge documentation site, <https://cesarcastrocuba.github.io/coreforge/>: the `pages`
   workflow builds `site.toml` with `coreforge-docsite` and the DesignForge `0.2.0` site theme
   (`requirements-site.txt`), deploys it from `main` and checks the deployed pages with
