@@ -170,6 +170,16 @@ catalog (`catalog-*` codes). A portal or a site footer that links every product 
 `coreforge repos --sites` or `Registry.sites()` instead of keeping its own list. The guide is in
 [`sdlc/README.md`](../sdlc/README.md#the-repository-registry).
 
+## Technical stack (`coreforge.stack`)
+
+`check_stack(root, registry, repo=)` compares a checkout with the registry's `stack`
+(`CF-DEC-007`; the repository's own `stack` overrides it, see `expected_stack`). Problems:
+`stack-requires-python`, `stack-python`, `stack-runner`, `stack-quarto`, `stack-quarto-unpinned`,
+`stack-action-old`, `stack-action-unversioned`, `stack-action-mixed`. `data.found` holds
+`requires_python`, `python`, `quarto`, `runners` and `actions` (action to versions), and
+`data.expected` the stack it was checked against. CLI: `coreforge stack-check --repo NAME
+[--registry sdlc/repos.json] [--root .] [--json] [--github]`.
+
 ## Versioning
 
 The result and build-info schemas carry their own version (`/v1`); a breaking change to either

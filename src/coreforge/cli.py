@@ -26,6 +26,7 @@ from .repos import check_catalog, check_registry, parse_registry
 from .reproducible import source_date_epoch
 from .result import EXIT_ERROR, Result, exit_code, render_text
 from .sitecheck import SiteCheckError, check_site
+from .stack import check_stack
 
 
 def _emit(result: Result, as_json: bool) -> int:
@@ -155,6 +156,16 @@ def _repos(args: argparse.Namespace) -> int:
     return 0
 
 
+def _stack_check(args: argparse.Namespace) -> int:
+    registry = json.loads(Path(args.registry).read_text(encoding="utf-8"))
+    result = check_stack(Path(args.root), registry, repo=args.repo)
+    if args.github:
+        from .result import github_annotations
+
+        sys.stdout.write(github_annotations(result))
+    return _emit(result, args.json)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="coreforge", description=__doc__.splitlines()[0])
     parser.add_argument("--version", action="version", version=f"coreforge {__version__}")
@@ -246,6 +257,14 @@ def build_parser() -> argparse.ArgumentParser:
     show.add_argument("--codeql", action="store_true", help="print the repositories that get CodeQL")
     common(p)
     p.set_defaults(func=_repos)
+
+    p = sub.add_parser("stack-check", help="compare a checkout's Python, Quarto, runner and actions with the stack")
+    p.add_argument("--registry", default="sdlc/repos.json", help="the registry with the stack section")
+    p.add_argument("--repo", help="the repository's registry name, for its own stack overrides")
+    p.add_argument("--root", default=".", help="the checkout to read (default .)")
+    p.add_argument("--github", action="store_true", help="also print GitHub annotations")
+    common(p)
+    p.set_defaults(func=_stack_check)
 
     p = sub.add_parser("ci-report", help="annotations and a job summary from result JSON files")
     p.add_argument("results", nargs="+")
