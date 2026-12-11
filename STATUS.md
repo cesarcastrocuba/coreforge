@@ -28,7 +28,7 @@ released package instead.
 | HandbookForge theme: `design.py`, `design/tokens.json`, fonts, `render_data/html`, `render_data/portal`, DOCX and Typst references, favicon | DesignForge `0.2.0` | HandbookForge adoption PR | Pending |
 | HandbookForge web utilities: `llms.txt`, sitemap and head metadata in `book_seo.py`/`portal_seo.py`, `site_check.py`, contrast | CoreForge `0.7.0` (`site`, `sitecheck`, `contrast`) | HandbookForge adoption PR | Pending |
 | DocForge look and web duplicates: copied TTF fonts, `llms_txt` in `design/portal.py`, `contrast_ratio`, the web look taken from HandbookForge | DesignForge `0.2.0` and CoreForge `0.7.0` | DocForge adoption PR (DocForge then stops installing HandbookForge for its look) | Pending |
-| DesignForge's own `contrast_ratio` | CoreForge `0.7.0` `contrast` | DesignForge PR | Pending |
+| DesignForge's own `contrast_ratio` | CoreForge `0.7.0` `contrast` | DesignForge PR 5 | Open |
 | The books' three `scripts/render_diagrams.py` copies (Solutions, Software, Enterprise) | One shared renderer (DiagramForge phase D3) | One PR per book | Pending |
 
 DiagramForge's packaged tokens (`tokens/*.json`) are not a copy to delete: they are its standalone
