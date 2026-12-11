@@ -5,6 +5,11 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The registry marks `handbook-security-architecture` `active`: its CI runs on the shared stack, so
+  `repo-settings.sh` requires its checks and the daily `stack-audit` covers it.
+
 ## [0.13.0] - 2026-12-11
 
 ### Added
