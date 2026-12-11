@@ -16,6 +16,25 @@ live only in [`docs/decisions.md`](docs/decisions.md).
 | Shared utilities | `CF-DEC-002`, `CF-DEC-003`: the forge contract ([`docs/contract.md`](docs/contract.md)) and the `coreforge` package (conventions, reproducible time, pull request reports, licenses since `0.3.0`; static-site helpers `site`, `sitecheck`, `contrast` and the `docsite` generator since `0.7.0`, `CF-DEC-005`). The code and release workflows use it; HandbookForge is the first forge to build on it. The visual theme goes to DesignForge |
 | Documentation site | `pages` workflow: `coreforge-docsite` with the DesignForge `0.2.0` site theme, deployed from `main` to <https://cesarcastrocuba.github.io/coreforge/> |
 
+## Extraction clean-up
+
+Every extraction ends by deleting the original in the forge it left (`CF-DEC-005`, DiagramForge
+`DG-DEC-001`). A row is closed only when the copy is gone from `main` and the forge pins the
+released package instead.
+
+| Original copy | Moved to | Deleted by | State |
+| --- | --- | --- | --- |
+| DocForge `src/docforge/diagrams/` and its engine tests | DiagramForge `0.1.0` | DocForge PR 53 | Open |
+| HandbookForge theme: `design/tokens.json`, token schema, fonts, `render_data/html`, `portal.css`, DOCX and Typst references, favicon | DesignForge `0.2.0` | HandbookForge PR 24 | Open |
+| HandbookForge's generators of DesignForge assets (`generate_reference_docx.py`, `subset_web_fonts.py`) | DesignForge | DesignForge and HandbookForge PRs | Pending |
+| HandbookForge web utilities: `llms.txt`, sitemap and head metadata in `book_seo.py`/`portal_seo.py`, `site_check.py`, contrast | CoreForge `0.7.0` (`site`, `sitecheck`, `contrast`) | HandbookForge adoption PR | Pending |
+| DocForge look and web duplicates: copied TTF fonts, `llms_txt` in `design/portal.py`, `contrast_ratio`, the web look taken from HandbookForge | DesignForge `0.2.0` and CoreForge `0.7.0` | DocForge adoption PR (DocForge then stops installing HandbookForge for its look) | Pending |
+| DesignForge's own `contrast_ratio` | CoreForge `0.7.0` `contrast` | DesignForge PR 5 | Open |
+| The books' three `scripts/render_diagrams.py` copies (Solutions, Software, Enterprise) | One shared renderer (DiagramForge phase D3) | One PR per book | Pending |
+
+DiagramForge's packaged tokens (`tokens/*.json`) are not a copy to delete: they are its standalone
+default when no host answers.
+
 ## Next actions
 
 1. Merge the `ci/sdlc-enforce` pull requests, publish template `1.20.1`, then the Owner runs
