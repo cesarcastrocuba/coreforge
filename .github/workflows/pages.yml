@@ -31,7 +31,10 @@ jobs:
       - name: Install the docs-site generator and the DesignForge site theme
         run: |
           python -m pip install --upgrade pip
-          python -m pip install ".[site]" -r requirements-site.txt
+          # This checkout is the generator under test, so DesignForge must not pull its own
+          # CoreForge pin over it: install DesignForge's other dependency by hand.
+          python -m pip install ".[site]" "jsonschema>=4.10,<5"
+          python -m pip install --no-deps -r requirements-site.txt
       - name: Export the DesignForge site theme
         run: |
           python -m designforge.sitetheme export _theme
