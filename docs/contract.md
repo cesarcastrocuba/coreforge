@@ -159,6 +159,17 @@ The generator needs Python-Markdown, so it ships as the optional `site` extra (`
 the rest of the package stays stdlib-only. CoreForge's own site is `site.toml` at the repository
 root.
 
+## Repository registry (`coreforge.repos`)
+
+`load_registry(path)` reads `sdlc/repos.json` (`coreforge.repos/v1`, `CF-DEC-006`) into a
+`Registry` of `Repo` entries (`name`, `kind`, `title`, `status`, `site`, `checks`, `tiers`,
+`codeql`, `catalog`). `required_checks(name)` gives what the `main` ruleset requires (none while
+`pending`), `sites()` the active repositories with a site, `check_registry(data)` the problems
+(`repos-*` codes) and `check_catalog(registry, books)` the drift between the registry and the hub
+catalog (`catalog-*` codes). A portal or a site footer that links every product reads
+`coreforge repos --sites` or `Registry.sites()` instead of keeping its own list. The guide is in
+[`sdlc/README.md`](../sdlc/README.md#the-repository-registry).
+
 ## Versioning
 
 The result and build-info schemas carry their own version (`/v1`); a breaking change to either

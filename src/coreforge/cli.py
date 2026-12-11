@@ -22,6 +22,7 @@ from .licenses import check_licenses
 from .pins import check_pins, find_pins
 from .prcomment import upsert_comment
 from .release import release_check
+from .repos import check_catalog, check_registry, parse_registry
 from .reproducible import source_date_epoch
 from .result import EXIT_ERROR, Result, exit_code, render_text
 from .sitecheck import SiteCheckError, check_site
@@ -130,6 +131,30 @@ def _site_check(args: argparse.Namespace) -> int:
     return _emit(result, args.json)
 
 
+def _repos(args: argparse.Namespace) -> int:
+    path = Path(args.file)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    result = check_registry(data, file=str(path))
+    registry = parse_registry(data)
+    if args.catalog and result.ok:
+        catalog = json.loads(Path(args.catalog).read_text(encoding="utf-8"))
+        result.problems.extend(check_catalog(registry, catalog.get("books", []), file=args.catalog).problems)
+    if not result.ok or args.json:
+        return _emit(result, args.json)
+    repos = [repo for repo in registry.repos if args.kind is None or repo.kind == args.kind]
+    if args.active:
+        repos = [repo for repo in repos if repo.active]
+    if args.checks:
+        sys.stdout.writelines(f"{check}\n" for check in registry.required_checks(args.checks))
+    elif args.sites:
+        sys.stdout.writelines(f"{repo.name}\t{repo.title}\t{repo.site}\n" for repo in repos if repo.site)
+    elif args.codeql:
+        sys.stdout.writelines(f"{repo.name}\n" for repo in repos if registry.codeql(repo.name))
+    else:
+        sys.stdout.writelines(f"{repo.name}\n" for repo in repos)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="coreforge", description=__doc__.splitlines()[0])
     parser.add_argument("--version", action="version", version=f"coreforge {__version__}")
@@ -209,6 +234,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--timeout", type=float, default=20.0, help="seconds per request (default 20)")
     common(p)
     p.set_defaults(func=_site_check)
+
+    p = sub.add_parser("repos", help="check the repository registry and list its repositories")
+    p.add_argument("--file", default="sdlc/repos.json", help="the registry (default sdlc/repos.json)")
+    p.add_argument("--catalog", help="also check a hub catalog.json against the registry")
+    p.add_argument("--kind", help="only repositories of this kind")
+    p.add_argument("--active", action="store_true", help="leave out pending repositories")
+    show = p.add_mutually_exclusive_group()
+    show.add_argument("--checks", metavar="REPO", help="print the checks the main ruleset of REPO requires")
+    show.add_argument("--sites", action="store_true", help="print name, title and site of each site")
+    show.add_argument("--codeql", action="store_true", help="print the repositories that get CodeQL")
+    common(p)
+    p.set_defaults(func=_repos)
 
     p = sub.add_parser("ci-report", help="annotations and a job summary from result JSON files")
     p.add_argument("results", nargs="+")

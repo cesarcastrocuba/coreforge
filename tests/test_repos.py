@@ -1,0 +1,179 @@
+import json
+import subprocess
+from pathlib import Path
+
+from coreforge.cli import main
+from coreforge.repos import check_catalog, check_registry, load_registry, parse_registry
+
+ROOT = Path(__file__).resolve().parent.parent
+REGISTRY = ROOT / "sdlc" / "repos.json"
+SETTINGS = ROOT / "sdlc" / "repo-settings.sh"
+
+HYGIENE = [
+    "hygiene / Workflow lint",
+    "hygiene / Secret scan",
+    "hygiene / Spelling and editorconfig",
+    "hygiene / Branch and title conventions",
+]
+CONTENT = ["content / Documentation lint", "content / Preview build"]
+CODE = ["code / Code checks"]
+# What repo-settings.sh required before the registry existed: the registry must not change it.
+BEFORE = {
+    "coreforge": ["checks", *HYGIENE, *CONTENT, *CODE],
+    "handbookforge": ["checks", "quickstart", "template-install", "publication-build", *HYGIENE, *CODE],
+    "handbooks-hub": ["checks", "portal-preview", *HYGIENE, *CODE],
+    "handbooks-template": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-sample-01": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-solutions-architecture": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-software-architecture": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-enterprise-architecture": ["Fast checks", *HYGIENE, *CONTENT],
+    "docforge": ["tests", "sensitive-data", *HYGIENE, *CODE],
+    "docforge-solutions-architecture": ["documents", *HYGIENE, *CONTENT],
+    "docforge-software-architecture": ["documents", *HYGIENE, *CONTENT],
+    "docforge-enterprise-architecture": ["documents", *HYGIENE, *CONTENT],
+    "designforge": ["checks", *HYGIENE, *CODE],
+    "diagramforge": ["checks", *HYGIENE, *CODE],
+    "mediaforge": ["checks", *HYGIENE, *CODE],
+}
+PENDING = ["handbook-security-architecture", "handbook-secure-software-delivery", "handbook-detection-response"]
+
+
+def _data() -> dict:
+    return json.loads(REGISTRY.read_text(encoding="utf-8"))
+
+
+def test_shipped_registry_is_valid():
+    result = check_registry(_data())
+    assert result.ok, [p.message for p in result.problems]
+    assert set(load_registry(REGISTRY).names()) == set(BEFORE) | set(PENDING)
+
+
+def test_required_checks_did_not_change():
+    registry = load_registry(REGISTRY)
+    for name, checks in BEFORE.items():
+        assert registry.required_checks(name) == checks, name
+
+
+def test_pending_repositories_require_nothing_yet():
+    registry = load_registry(REGISTRY)
+    for name in PENDING:
+        assert registry.get(name).status == "pending"
+        assert registry.required_checks(name) == []
+        assert not registry.codeql(name)
+
+
+def test_codeql_on_code_repositories_only():
+    registry = load_registry(REGISTRY)
+    assert {r.name for r in registry.repos if registry.codeql(r.name)} == {
+        "coreforge",
+        "handbookforge",
+        "docforge",
+        "designforge",
+        "diagramforge",
+        "mediaforge",
+        "handbooks-hub",
+    }
+
+
+def test_repo_settings_reads_the_same_registry():
+    """The script's own reader (plain python3, no coreforge) gives the same answers."""
+    registry = load_registry(REGISTRY)
+    script = SETTINGS.read_text(encoding="utf-8")
+    start = script.index("registry() {")
+    end = script.index("\n}\n", start) + 3
+    function = script[start:end]
+    for repo in registry.repos:
+        out = subprocess.run(
+            [
+                "bash",
+                "-c",
+                f'{function}\nREGISTRY="$1"; registry checks "$2"; registry codeql "$2"',
+                "x",
+                str(REGISTRY),
+                repo.name,
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.splitlines()
+        assert out[:-1] == registry.required_checks(repo.name), repo.name
+        assert out[-1] == ("yes" if registry.codeql(repo.name) else "no"), repo.name
+    names = subprocess.run(
+        ["bash", "-c", f'{function}\nREGISTRY="$1"; registry repos', "x", str(REGISTRY)],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.split()
+    assert names == registry.names()
+
+
+def test_registry_problems():
+    data = _data()
+    data["repos"] = [
+        *data["repos"][:2],
+        dict(data["repos"][0]),
+        {"name": "x", "kind": "robot", "title": "X", "status": "later", "site": "http://x", "checks": []},
+        {"name": "z", "kind": "book", "title": "Z", "site": None, "checks": []},
+        {"name": "y", "kind": "forge", "title": "Y", "catalog": "y-book", "checks": ["c"], "tiers": ["lint"]},
+    ]
+    codes = {p.code for p in check_registry(data).problems}
+    assert codes == {
+        "repos-duplicate",
+        "repos-kind-unknown",
+        "repos-status",
+        "repos-site",
+        "repos-checks",
+        "repos-catalog",
+        "repos-tier-unknown",
+    }
+
+
+def _book(slug: str, repo: str, site: str) -> dict:
+    url = f"https://github.com/cesarcastrocuba/{repo}/releases/tag/v1.0.0"
+    return {"slug": slug, "reading_url": site, "latest_release": {"url": url}}
+
+
+def test_catalog_agrees_with_registry():
+    registry = load_registry(REGISTRY)
+    books = [_book(r.catalog, r.name, r.site or "") for r in registry.repos if r.catalog]
+    assert check_catalog(registry, books).ok
+
+
+def test_catalog_drift_is_reported():
+    registry = parse_registry(
+        {
+            "owner": "cesarcastrocuba",
+            "kinds": {"book": {}},
+            "repos": [
+                {
+                    "name": "handbook-a",
+                    "kind": "book",
+                    "title": "A",
+                    "catalog": "a",
+                    "site": "https://e/a/",
+                    "checks": ["c"],
+                },
+                {
+                    "name": "handbook-b",
+                    "kind": "book",
+                    "title": "B",
+                    "catalog": "b",
+                    "site": "https://e/b/",
+                    "checks": ["c"],
+                },
+            ],
+        }
+    )
+    books = [_book("a", "handbook-z", "https://e/other/"), _book("c", "handbook-c", "https://e/c/")]
+    codes = sorted(p.code for p in check_catalog(registry, books).problems)
+    assert codes == ["catalog-missing", "catalog-repository", "catalog-site", "catalog-unregistered"]
+
+
+def test_cli_lists_and_checks(capsys, tmp_path):
+    assert main(["repos", "--file", str(REGISTRY), "--checks", "docforge"]) == 0
+    assert capsys.readouterr().out.splitlines() == BEFORE["docforge"]
+    assert main(["repos", "--file", str(REGISTRY), "--kind", "book", "--active"]) == 0
+    assert "handbook-detection-response" not in capsys.readouterr().out
+    bad = tmp_path / "repos.json"
+    bad.write_text(json.dumps({"schema": "other", "owner": "o", "kinds": {}, "tiers": {}, "repos": []}))
+    assert main(["repos", "--file", str(bad)]) == 1
