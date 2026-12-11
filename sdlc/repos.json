@@ -1,6 +1,25 @@
 {
   "schema": "coreforge.repos/v1",
   "owner": "cesarcastrocuba",
+  "stack": {
+    "python": {
+      "minimum": "3.11",
+      "ci": "3.12"
+    },
+    "quarto": "1.11.9",
+    "runner": "ubuntu-24.04",
+    "actions": {
+      "actions/checkout": "v7.0.1",
+      "actions/configure-pages": "v6.0.0",
+      "actions/deploy-pages": "v5.0.1",
+      "actions/download-artifact": "v8.0.2",
+      "actions/setup-python": "v7.1.0",
+      "actions/upload-artifact": "v7.0.2",
+      "actions/upload-pages-artifact": "v5.0.0",
+      "astral-sh/setup-uv": "v6.8.0",
+      "quarto-dev/quarto-actions/setup": "v2.2.0"
+    }
+  },
   "tiers": {
     "hygiene": [
       "hygiene / Workflow lint",

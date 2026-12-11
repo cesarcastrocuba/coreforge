@@ -5,6 +5,17 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The technical stack in the registry (`CF-DEC-007`): `stack` in `sdlc/repos.json` names the
+  minimum Python (3.11), the CI Python (3.12), Quarto 1.11.9, the runner (`ubuntu-24.04`) and the
+  lowest version of each GitHub Action; a repository entry may override part of it.
+  `coreforge.stack` and `coreforge stack-check` compare a checkout with it (`stack-*` problems)
+  and report the versions it uses in `data.found`.
+- `reusable-code.yml`: inputs `minimum-python` (default 3.11) and `minimum-python-command`; when
+  the command is set, the "Minimum Python" job installs the project on that Python and runs it.
+  The caller template sets it to the tests.
+
 ## [0.9.0] - 2026-12-11
 
 ### Added

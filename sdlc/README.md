@@ -96,6 +96,27 @@ and site of every published site, for a portal or a footer that links all produc
 same file with plain `python3`, so it runs without CoreForge installed; downloaded on its own, it
 fetches the registry from CoreForge's `main`.
 
+## The technical stack
+
+The registry's `stack` section (`CF-DEC-007`) is the one place that says which versions the
+project uses:
+
+| Key | Value | Checked in |
+| --- | --- | --- |
+| `python.minimum` | `3.11` | `requires-python = ">=3.11"` in `pyproject.toml`; the code tier's "Minimum Python" job |
+| `python.ci` | `3.12` | every literal `python-version:` in the workflows (or the minimum, for the minimum-version job) |
+| `quarto` | `1.11.9` | `quarto-actions/setup` must name `version:`; every `quarto-version:` and `QUARTO_VERSION` literal |
+| `runner` | `ubuntu-24.04` | every literal `runs-on:` (a `${{ matrix.os }}` matrix is left alone) |
+| `actions` | lowest version per action | every `uses: owner/action@<sha> # vX.Y.Z`; each action pinned to one commit across the repository |
+
+A repository entry may override part of it with its own `stack` (for example a newer `python.ci`
+while it tries it). `coreforge stack-check --repo NAME` reads the checkout (`pyproject.toml` and
+every `.github/workflows/*.yml`, nested ones included, such as a template's) and reports
+`stack-*` problems; with `--json` its `data.found` lists the versions the repository uses, which
+Forge Platform's site shows for every product. Changing a version is one pull request to the
+registry, then one per repository that the check names. Dependabot may raise an action above the
+listed version; the check only refuses versions below it.
+
 ## Content tier
 
 `reusable-content.yml` has two jobs:
@@ -152,7 +173,8 @@ same order, faster.
 3. Copy `sdlc/templates/SECURITY.md` and `sdlc/templates/_typos.toml` to the repository root.
 4. Mention the `hygiene` check in the repository's `CONTRIBUTING.md` or `README.md`.
 5. A code repository also copies `sdlc/templates/code.yml` and sets `install`, `ruff-paths` and
-   `mypy-paths` for its layout (for example `install: python -m pip install -r
+   `mypy-paths` and `minimum-python-command` (the tests, or a fast subset, run on the stack's
+   minimum Python) for its layout (for example `install: python -m pip install -r
    requirements-dev.txt -e .`).
 6. A repository that releases with `workflow_dispatch` can replace its release script with
    `sdlc/templates/release.yml`, listing its `version-files`; a build job that uploads an
