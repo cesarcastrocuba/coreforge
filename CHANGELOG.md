@@ -5,12 +5,14 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-11
+
 ### Added
 
 - `STATUS.md` tracks the extraction clean-up: each original copy left in a forge, where it moved
   and the pull request that deletes it.
 - The CoreForge documentation site, <https://cesarcastrocuba.github.io/coreforge/>: the `pages`
-  workflow builds `site.toml` with `coreforge-docsite` and the DesignForge `0.2.0` site theme
+  workflow builds `site.toml` with `coreforge-docsite` and the DesignForge `0.4.0` site theme
   (`requirements-site.txt`), deploys it from `main` and checks the deployed pages with
   `coreforge site-check`.
 - `repo-settings.sh` knows MediaForge: it is in the default repository list, its `main` ruleset
@@ -22,6 +24,20 @@ use semantic versioning.
 - `find_pins` and `coreforge check-pins` stop a pin's commit at a quote or a comma, so a pin
   inside a TOML string (`"pkg @ git+https://...@<sha>", # vX.Y.Z` in `pyproject.toml`) is exact
   and keeps its tag comment instead of being reported as `pin-not-exact`.
+
+### Changed
+
+- `coreforge-docsite` draws the forges' common header and footer (DesignForge `DF-DEC-003`):
+  - Header: the brand on the left; links on the right, each with an optional icon (`icon`).
+    Pages that share a `menu` go in one `<details>` dropdown. The repository link comes last,
+    with the GitHub icon.
+  - Footer: a bold `lead` line, then the licence line, the source link, `llms.txt` and the theme
+    credit.
+  - The icons come from the site theme's `theme.json` (`icons`). `copy_theme` now returns them as
+    a third value.
+  - New classes: `site-bar`, `site-menu`, `site-chevron`, `site-footer-lead`, `site-footer-links`.
+    The navigation is now a list.
+- The CoreForge site uses icons, a "Project" menu and a footer lead.
 
 ## [0.7.0] - 2026-12-11
 

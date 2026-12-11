@@ -4,37 +4,47 @@ title = "CoreForge"
 description = "The common base of the forges: the SDLC baseline every repository runs, and the stdlib-only coreforge package of shared helpers."
 url = "https://cesarcastrocuba.github.io/coreforge/"
 repository = "https://github.com/cesarcastrocuba/coreforge"
-footer = "CoreForge · MIT License"
+lead = "CoreForge · the common base of the forges"
+footer = "Code: MIT License"
 
 [[pages]]
 source = "README.md"
 title = "Overview"
+icon = "house"
 
 [[pages]]
 source = "sdlc/README.md"
 title = "SDLC baseline"
+icon = "shield-check"
 output = "sdlc.html"
 
 [[pages]]
 source = "docs/contract.md"
 title = "Forge contract"
+icon = "file-earmark-text"
 
 [[pages]]
 source = "docs/decisions.md"
 title = "Decisions"
+menu = "Project"
+icon = "journal-text"
 
 [[pages]]
 source = "STATUS.md"
 title = "Status"
+menu = "Project"
 
 [[pages]]
 source = "CHANGELOG.md"
 title = "Changelog"
+menu = "Project"
 
 [[pages]]
 source = "CONTRIBUTING.md"
 title = "Contributing"
+menu = "Project"
 
 [[pages]]
 source = "SECURITY.md"
 title = "Security"
+menu = "Project"

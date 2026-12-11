@@ -59,7 +59,10 @@ def test_build_without_theme(tmp_path):
     assert 'href="https://github.com/o/tool/tree/main/sdlc/templates/"' in index
     assert '<div class="callout callout-warning"' in index and "<strong>release</strong>" in index
     assert "<table>" in index
-    assert '<a href="index.html" aria-current="page">Overview</a>' in index
+    assert '<a href="index.html" aria-current="page"><span>Overview</span></a>' in index
+    assert '<a class="site-source" href="https://github.com/o/tool"><span>Source</span></a>' in index
+    assert '<p class="site-footer-links">Code: MIT · <a href="https://github.com/o/tool">Source</a>' in index
+    assert "site-footer-lead" not in index and "site-menu" not in index
     assert '<meta name="description" content="The tool does one thing.' in index
     assert '"@type":"WebSite"' in index and 'property="og:url"' in index
     assert 'rel="icon"' not in index
@@ -85,7 +88,8 @@ def test_build_with_a_site_theme(tmp_path):
     (theme / "favicon.svg").write_text("<svg/>", encoding="utf-8")
     (theme / "fonts" / "a.woff2").write_bytes(b"wOF2")
     (theme / ".hidden").write_text("x", encoding="utf-8")
-    (theme / "theme.json").write_text(json.dumps({"credit": "Theme: Handbook"}), encoding="utf-8")
+    icons = {"house": "<svg h/>", "github": "<svg g/>", "chevron-down": "<svg c/>"}
+    (theme / "theme.json").write_text(json.dumps({"credit": "Theme: Handbook", "icons": icons}), encoding="utf-8")
     out = tmp_path / "out"
     docsite.build_site(docsite.load_site(repo / "site.toml"), out, theme_dir=theme)
     assert (out / "site.css").read_text(encoding="utf-8") == "body{color:red}"
@@ -93,9 +97,35 @@ def test_build_with_a_site_theme(tmp_path):
     assert not (out / ".hidden").exists() and not (out / "theme.json").exists()
     index = (out / "index.html").read_text(encoding="utf-8")
     assert 'rel="icon" href="favicon.svg"' in index
-    assert "Theme: Handbook" in index
+    assert '<a href="llms.txt">llms.txt</a> · Theme: Handbook</p>' in index
+    assert "<svg g/><span>Source</span>" in index
     with pytest.raises(ValueError, match="site.css"):
         docsite.build_site(docsite.load_site(repo / "site.toml"), out, theme_dir=tmp_path / "repo")
+
+
+def test_icons_menus_and_footer_lead(tmp_path):
+    repo = _repo(tmp_path / "repo")
+    (repo / "docs" / "more.md").write_text("# More\n", encoding="utf-8")
+    config = repo / "site.toml"
+    config.write_text(
+        config.read_text(encoding="utf-8")
+        .replace('footer = "Code: MIT"', 'footer = "Code: MIT"\nlead = "Tool <one>"')
+        .replace('title = "Overview"', 'title = "Overview"\nicon = "house"')
+        .replace('title = "Contract"', 'title = "Contract"\nmenu = "Reference"\nicon = "book"')
+        + '[[pages]]\nsource = "docs/more.md"\ntitle = "More"\nmenu = "Reference"\n',
+        encoding="utf-8",
+    )
+    site = docsite.load_site(config)
+    assert [(p.icon, p.menu) for p in site.pages] == [("house", ""), ("book", "Reference"), ("", "Reference")]
+    icons = {"house": "<svg h/>", "book": "<svg b/>", "chevron-down": "<svg c/>"}
+    html = docsite._page_html(site, site.pages[2], "<p>x</p>", "d", icons=icons)
+    assert '<a href="index.html"><svg h/><span>Overview</span></a>' in html
+    assert (
+        '<li class="site-menu"><details><summary><svg b/><span>Reference</span><svg class="site-chevron" c/>'
+        '</summary><ul><li><a href="contract.html"><svg b/><span>Contract</span></a></li>'
+        '<li><a href="more.html" aria-current="page"><span>More</span></a></li></ul></details></li>'
+    ) in html
+    assert '<p class="site-footer-lead">Tool &lt;one&gt;</p>' in html
 
 
 def test_cli_builds_this_repository_site(tmp_path):

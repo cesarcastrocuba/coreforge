@@ -18,21 +18,27 @@ plain built-in stylesheet is used. Needs the ``site`` extra (Python-Markdown); t
     description = "One line about the product."
     url = "https://cesarcastrocuba.github.io/coreforge/"
     repository = "https://github.com/cesarcastrocuba/coreforge"
-    footer = "Code: MIT"                    # optional
+    lead = "CoreForge — the common base."  # optional: the footer's first line
+    footer = "Code: MIT"                    # optional: the footer's licence line
     [[pages]]
     source = "README.md"                   # the first page becomes index.html
     title = "Overview"
+    icon = "house"                         # optional: a navbar icon the site theme provides
     [[pages]]
     source = "docs/contract.md"
     title = "Contract"
+    menu = "Reference"                     # optional: pages with the same menu share a dropdown
 
 Links between listed Markdown files point to their pages; any other relative link points to the
 file on GitHub. GitHub alerts (``> [!NOTE]``) become ``div.callout.callout-note``. Raw HTML in the
 Markdown is kept, so a forge can generate showcase pages before the build.
 
 The page template uses these classes, which a site theme styles: ``site-header``, ``site-wrap``,
-``site-brand``, ``site-nav`` (``aria-current="page"`` on the current link), ``site-source``,
-``site-main``, ``site-footer``, ``site-skip``, ``callout``, ``callout-<kind>``, ``callout-title``.
+``site-bar``, ``site-brand``, ``site-nav`` (a list; ``aria-current="page"`` on the current link),
+``site-menu`` (a ``<details>`` dropdown), ``site-chevron``, ``site-source``, ``site-main``,
+``site-footer``, ``site-footer-lead``, ``site-footer-links``, ``site-skip``, ``callout``,
+``callout-<kind>``, ``callout-title``. A theme's ``theme.json`` may carry ``icons`` (name to inline
+SVG): pages name one with ``icon``, the repository link uses ``github`` and menus ``chevron-down``.
 """
 
 from __future__ import annotations
@@ -73,6 +79,8 @@ class Page:
     title: str
     output: str
     description: str = ""
+    icon: str = ""
+    menu: str = ""
 
 
 @dataclass
@@ -85,6 +93,7 @@ class Site:
     root: Path
     branch: str = "main"
     footer: str = ""
+    lead: str = ""
 
 
 def _output_name(source: str, first: bool) -> str:
@@ -115,6 +124,8 @@ def load_site(config: Path) -> Site:
                 title=str(entry.get("title") or PurePosixPath(source).stem),
                 output=str(entry.get("output") or _output_name(source, index == 0)),
                 description=str(entry.get("description") or ""),
+                icon=str(entry.get("icon") or ""),
+                menu=str(entry.get("menu") or ""),
             )
         )
     outputs = [p.output for p in pages]
@@ -129,6 +140,7 @@ def load_site(config: Path) -> Site:
         root=config.parent,
         branch=str(data.get("branch") or "main"),
         footer=str(data.get("footer") or ""),
+        lead=str(data.get("lead") or ""),
     )
 
 
@@ -202,15 +214,64 @@ def _first_paragraph(html: str) -> str:
     return text[:200].rsplit(" ", 1)[0] + "…" if len(text) > 200 else text
 
 
-def _page_html(site: Site, page: Page, body: str, description: str, credit: str = "", favicon: bool = False) -> str:
-    icon = '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n' if favicon else ""
-    current = ' aria-current="page"'
-    nav = "".join(
-        f'<a href="{p.output}"{current if p.output == page.output else ""}>{escape(p.title)}</a>' for p in site.pages
+def _nav(site: Site, page: Page, icons: dict[str, str]) -> str:
+    """The navbar list: pages in order, pages that share a ``menu`` in one dropdown, then Source."""
+
+    def link(target: Page) -> str:
+        current = ' aria-current="page"' if target.output == page.output else ""
+        return (
+            f'<a href="{escape(target.output, quote=True)}"{current}>{icons.get(target.icon, "")}'
+            f"<span>{escape(target.title)}</span></a>"
+        )
+
+    entries: list[Page | str] = []
+    menus: dict[str, list[Page]] = {}
+    for target in site.pages:
+        if not target.menu:
+            entries.append(target)
+        elif target.menu not in menus:
+            menus[target.menu] = [target]
+            entries.append(target.menu)
+        else:
+            menus[target.menu].append(target)
+    chevron = icons.get("chevron-down", "").replace("<svg ", '<svg class="site-chevron" ', 1)
+    out = []
+    for entry in entries:
+        if isinstance(entry, Page):
+            out.append(f"<li>{link(entry)}</li>")
+            continue
+        pages = menus[entry]
+        icon = icons.get(pages[0].icon, "")
+        items = "".join(f"<li>{link(p)}</li>" for p in pages)
+        out.append(
+            f'<li class="site-menu"><details><summary>{icon}<span>{escape(entry)}</span>{chevron}</summary>'
+            f"<ul>{items}</ul></details></li>"
+        )
+    out.append(
+        f'<li><a class="site-source" href="{escape(site.repository, quote=True)}">{icons.get("github", "")}'
+        "<span>Source</span></a></li>"
     )
+    return "".join(out)
+
+
+def _page_html(
+    site: Site,
+    page: Page,
+    body: str,
+    description: str,
+    credit: str = "",
+    favicon: bool = False,
+    icons: dict[str, str] | None = None,
+) -> str:
+    icon = '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n' if favicon else ""
+    nav = _nav(site, page, icons or {})
     title = site.title if page.output == "index.html" else f"{page.title} · {site.title}"
     canonical = page_url(site.url, page.output)
-    footer = escape(site.footer) if site.footer else ""
+    lead = f'<p class="site-footer-lead">{escape(site.lead)}</p>\n' if site.lead else ""
+    links = [escape(site.footer)] if site.footer else []
+    links += [f'<a href="{escape(site.repository, quote=True)}">Source</a>', '<a href="llms.txt">llms.txt</a>']
+    if credit:
+        links.append(escape(credit))
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -225,16 +286,15 @@ def _page_html(site: Site, page: Page, body: str, description: str, credit: str 
 </head>
 <body>
 <a class="site-skip" href="#content">Skip to content</a>
-<header class="site-header"><div class="site-wrap">
+<header class="site-header"><div class="site-wrap site-bar">
 <a class="site-brand" href="index.html">{escape(site.title)}</a>
-<nav class="site-nav" aria-label="Pages">{nav}</nav>
-<a class="site-source" href="{escape(site.repository, quote=True)}">Source</a>
+<nav class="site-nav" aria-label="Site"><ul>{nav}</ul></nav>
 </div></header>
 <main id="content" class="site-wrap site-main">
 {body}
 </main>
 <footer class="site-footer"><div class="site-wrap">
-<p>{footer}{" · " if footer else ""}<a href="llms.txt">llms.txt</a>{credit}</p>
+{lead}<p class="site-footer-links">{" · ".join(links)}</p>
 </div></footer>
 </body>
 </html>
@@ -243,8 +303,9 @@ def _page_html(site: Site, page: Page, body: str, description: str, credit: str 
 
 DEFAULT_CSS = """body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#1d2a2c;background:#fff}
 .site-wrap{max-width:60rem;margin:0 auto;padding:0 1rem}.site-header{border-bottom:1px solid #ddd}
-.site-header .site-wrap{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;min-height:3.5rem}
-.site-brand{font-weight:700}.site-nav{display:flex;gap:.75rem;flex-wrap:wrap;flex:1}
+.site-bar{display:flex;gap:1rem;align-items:center;flex-wrap:wrap;min-height:3.5rem}
+.site-brand{font-weight:700}.site-nav{margin-left:auto}.site-nav>ul{display:flex;gap:.75rem;flex-wrap:wrap;list-style:none;margin:0;padding:0}
+.site-menu ul{list-style:none;padding-left:1rem}
 .site-nav a[aria-current=page]{font-weight:700}.site-skip{position:absolute;left:-999px}
 .site-skip:focus{left:1rem}table{border-collapse:collapse}td,th{border:1px solid #ddd;padding:.3rem .5rem}
 .callout{border-left:4px solid #0065b3;padding:.25rem 1rem;margin:1rem 0;background:#f4f8fc}
@@ -253,13 +314,14 @@ DEFAULT_CSS = """body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#1d2a2c
 """The stylesheet used when no site theme is given: readable, not branded."""
 
 
-def copy_theme(theme_dir: Path, out: Path) -> tuple[list[Path], str]:
-    """Copy a site theme's files into the site; return them and the theme's credit line."""
+def copy_theme(theme_dir: Path, out: Path) -> tuple[list[Path], str, dict[str, str]]:
+    """Copy a site theme's files into the site; return them, the credit line and the icons."""
 
     if not (theme_dir / "site.css").is_file():
         raise ValueError(f"site theme {theme_dir} has no site.css")
     written = []
     credit = ""
+    icons: dict[str, str] = {}
     for path in sorted(theme_dir.rglob("*")):
         relative = path.relative_to(theme_dir).as_posix()
         if not path.is_file() or hidden_site_paths([relative]):
@@ -267,12 +329,13 @@ def copy_theme(theme_dir: Path, out: Path) -> tuple[list[Path], str]:
         if relative == "theme.json":
             data = json.loads(path.read_text(encoding="utf-8"))
             credit = str(data.get("credit") or "")
+            icons = {str(k): str(v) for k, v in (data.get("icons") or {}).items()}
             continue
         target = out / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
         written.append(target)
-    return written, credit
+    return written, credit, icons
 
 
 def build_site(
@@ -287,20 +350,20 @@ def build_site(
     out.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
     credit = ""
+    icons: dict[str, str] = {}
     if theme_dir is not None:
-        copied, credit = copy_theme(theme_dir, out)
+        copied, credit, icons = copy_theme(theme_dir, out)
         written += copied
     else:
         (out / "site.css").write_text(DEFAULT_CSS, encoding="utf-8")
         written.append(out / "site.css")
-    credit_html = f" · {escape(credit)}" if credit else ""
 
     links = []
     for page in site.pages:
         text = (site.root / page.source).read_text(encoding="utf-8")
         body = render_markdown(text, page, site)
         description = page.description or _first_paragraph(body) or site.description
-        html = _page_html(site, page, body, description, credit_html, (out / "favicon.svg").is_file())
+        html = _page_html(site, page, body, description, credit, (out / "favicon.svg").is_file(), icons)
         url = page_url(site.url, page.output)
         if page.output == "index.html":
             ld = [website_ld(site.title, site.url, site.description)]

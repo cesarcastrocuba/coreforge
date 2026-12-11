@@ -142,12 +142,22 @@ GitHub alerts (`> [!NOTE]`) into callouts, and writes `llms.txt`, `robots.txt`, 
 (dates from each source's last commit) and the head metadata with `coreforge.site`.
 
 The look is not here: a *site theme* is a folder with `site.css` and the files it loads (fonts,
-`favicon.svg`), plus an optional `theme.json` whose `credit` goes in the footer. DesignForge exports
-one per theme; without one, a plain stylesheet is used. The template's classes (`site-header`,
-`site-wrap`, `site-brand`, `site-nav`, `site-source`, `site-main`, `site-footer`, `site-skip`,
-`callout`, `callout-<kind>`, `callout-title`) are the contract between the two. The generator needs
-Python-Markdown, so it ships as the optional `site` extra (`coreforge[site]`); the rest of the
-package stays stdlib-only. CoreForge's own site is `site.toml` at the repository root.
+`favicon.svg`), plus an optional `theme.json` whose `credit` goes in the footer and whose `icons`
+(name to inline SVG) draw the navbar icons. DesignForge exports one per theme; without one, a plain
+stylesheet is used. The template's classes (`site-header`, `site-wrap`, `site-bar`, `site-brand`,
+`site-nav`, `site-menu`, `site-chevron`, `site-source`, `site-main`, `site-footer`,
+`site-footer-lead`, `site-footer-links`, `site-skip`, `callout`, `callout-<kind>`, `callout-title`)
+are the contract between the two. Every forge site has the same header and footer as the Quarto
+sites (DesignForge `DF-DEC-003`):
+
+- In `site.toml`, a page can name a navbar `icon` from the theme. Pages that share a `menu` go in
+  one dropdown. The repository link comes last, with the `github` icon.
+- The footer has a bold `lead` line naming the site, then the `footer` licence line, the source
+  link, `llms.txt` and the theme credit.
+
+The generator needs Python-Markdown, so it ships as the optional `site` extra (`coreforge[site]`);
+the rest of the package stays stdlib-only. CoreForge's own site is `site.toml` at the repository
+root.
 
 ## Versioning
 
