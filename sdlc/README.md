@@ -15,7 +15,7 @@ them.
 
 | Tier | Repositories | Checks |
 | --- | --- | --- |
-| Common | all | Branch name and Conventional Commit title, workflow lint (actionlint), workflow security (zizmor), secret scan of the history (gitleaks), spelling (typos), `.editorconfig`; Dependabot; actions pinned by commit; `SECURITY.md`; repository settings below |
+| Common | all | Branch name and Conventional Commit title, workflow lint (actionlint), workflow security (zizmor), the technical stack (`coreforge stack-check`), secret scan of the history (gitleaks), spelling (typos), `.editorconfig`; Dependabot; actions pinned by commit; `SECURITY.md`; repository settings below |
 | Code | CoreForge, HandbookForge, hub, DocForge, MediaForge | Ruff lint and format, gradual type checks (mypy), coverage reported with a floor, CodeQL, dependency audit (pip-audit) |
 | Content | template, books, case sites | `reusable-content.yml`: build of the edition preview on every pull request (books) with an offline link check of the built HTML, Markdown lint and an offline link and anchor check of the repository documentation, Ruff on helper scripts; spelling comes from the common tier; `external-links: true` on the weekly scheduled run adds the external link check |
 
@@ -110,7 +110,9 @@ project uses:
 | `actions` | lowest version per action | every `uses: owner/action@<sha> # vX.Y.Z`; each action pinned to one commit across the repository |
 
 A repository entry may override part of it with its own `stack` (for example a newer `python.ci`
-while it tries it). `coreforge stack-check --repo NAME` reads the checkout (`pyproject.toml` and
+while it tries it). The common tier's "Workflow lint" job runs the check on every pull request,
+against the registry of the CoreForge release it pins (input `stack`, default `true`; a finding
+fails the job when `enforce: true`). `coreforge stack-check --repo NAME` reads the checkout (`pyproject.toml` and
 every `.github/workflows/*.yml`, nested ones included, such as a template's) and reports
 `stack-*` problems; with `--json` its `data.found` lists the versions the repository uses, which
 Forge Platform's site shows for every product. Changing a version is one pull request to the

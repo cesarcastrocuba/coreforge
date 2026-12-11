@@ -5,6 +5,19 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `reusable-hygiene.yml`: the "Workflow lint" job runs `coreforge stack-check` against the
+  registry of the CoreForge release it pins (input `stack`, default `true`). A caller with
+  `enforce: true` whose Python, Quarto, runner or action versions differ from the stack now fails
+  that job: align the repository (every active repository matched on 2026-12-11) or set
+  `stack: false` while it moves.
+
+### Changed
+
+- `reusable-code.yml` and `reusable-release.yml` install CoreForge `0.10.0` (was `0.3.0`); the
+  three reusable workflows pin one `COREFORGE_REF`.
+
 ## [0.10.0] - 2026-12-11
 
 ### Added
