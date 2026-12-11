@@ -13,7 +13,7 @@ live only in [`docs/decisions.md`](docs/decisions.md).
 | SDLC baseline | Common tier released in `v0.1.0`; every repository of the project calls it (HandbookForge and the template at `v0.3.0`, the others at `v0.1.0`, same job definitions) |
 | Code and content tiers | Code tier: `reusable-code.yml` (`0.4.0`) in CoreForge, the hub, HandbookForge and DocForge; CodeQL by default setup through `repo-settings.sh`. Content tier: `reusable-content.yml` (`0.6.0`, with the weekly external link check) in CoreForge, the template (`1.20.0`), the four books and the three case sites |
 | Blocking mode | `CF-DEC-004`: every tier runs with `enforce: true` in every repository once its `ci/sdlc-enforce` pull request is merged (template `1.20.1`), and `repo-settings.sh` requires the baseline jobs in each `main` ruleset after the Owner runs it |
-| Shared utilities | `CF-DEC-002`, `CF-DEC-003`: the forge contract ([`docs/contract.md`](docs/contract.md)) and the `coreforge` package (conventions, reproducible time, pull request reports, licenses since `0.3.0`; static-site helpers `site`, `sitecheck`, `contrast` unreleased, `CF-DEC-005`). The code and release workflows use it; HandbookForge is the first forge to build on it. The visual theme goes to DesignForge |
+| Shared utilities | `CF-DEC-002`, `CF-DEC-003`: the forge contract ([`docs/contract.md`](docs/contract.md)) and the `coreforge` package (conventions, reproducible time, pull request reports, licenses since `0.3.0`; static-site helpers `site`, `sitecheck`, `contrast` and the `docsite` generator since `0.7.0`, `CF-DEC-005`). The code and release workflows use it; HandbookForge is the first forge to build on it. The visual theme goes to DesignForge |
 
 ## Next actions
 

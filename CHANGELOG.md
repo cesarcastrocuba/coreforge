@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-11
+
 ### Added
 
 - `coreforge.site` (`CF-DEC-005`): `llms_txt`, `robots_txt`, `stamp_sitemap` (canonical folder
