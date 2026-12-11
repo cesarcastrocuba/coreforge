@@ -57,8 +57,8 @@
         "sha": "7505bc728612150aff81294f961d63687ad6f9a3"
       },
       "diagramforge": {
-        "version": "v0.1.0",
-        "sha": "0b2ab9bf2c87d4fdff8c37afe553ca6ebf0b2a85"
+        "version": "v0.2.0",
+        "sha": "1cbc147766254a0700a958f50db1794a3c73bf20"
       },
       "docforge": {
         "version": "v0.5.3",
@@ -172,7 +172,8 @@
         "python",
         "quarto",
         "coreforge",
-        "designforge"
+        "designforge",
+        "diagramforge"
       ]
     },
     {
