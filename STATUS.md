@@ -24,12 +24,13 @@ released package instead.
 
 | Original copy | Moved to | Deleted by | State |
 | --- | --- | --- | --- |
-| DocForge `src/docforge/diagrams/` and its engine tests | DiagramForge `0.1.0` | DocForge PR 53 | Open |
-| HandbookForge theme: `design/tokens.json`, token schema, fonts, `render_data/html`, `portal.css`, DOCX and Typst references, favicon | DesignForge `0.2.0` | HandbookForge PR 24 | Open |
+| DocForge `src/docforge/diagrams/` and its engine tests | DiagramForge `0.1.0` | DocForge PR 53 | Done (2026-12-11) |
+| HandbookForge theme: `design/tokens.json`, token schema, fonts, `render_data/html`, `portal.css`, DOCX and Typst references, favicon | DesignForge `0.2.0` | HandbookForge PR 24 | Done (2026-12-11) |
 | HandbookForge's generators of DesignForge assets (`generate_reference_docx.py`, `subset_web_fonts.py`) | DesignForge | DesignForge and HandbookForge PRs | Pending |
-| HandbookForge web utilities: `llms.txt`, sitemap and head metadata in `book_seo.py`/`portal_seo.py`, `site_check.py`, contrast | CoreForge `0.7.0` (`site`, `sitecheck`, `contrast`) | HandbookForge adoption PR | Pending |
-| DocForge look and web duplicates: copied TTF fonts, `llms_txt` in `design/portal.py`, `contrast_ratio`, the web look taken from HandbookForge | DesignForge `0.2.0` and CoreForge `0.7.0` | DocForge adoption PR (DocForge then stops installing HandbookForge for its look) | Pending |
-| DesignForge's own `contrast_ratio` | CoreForge `0.7.0` `contrast` | DesignForge PR 5 | Open |
+| HandbookForge web utilities: `llms.txt`, sitemap and head metadata in `book_seo.py`/`portal_seo.py`, `site_check.py`, contrast | CoreForge `0.7.0` (`site`, `sitecheck`, `contrast`) | HandbookForge PR 25; `handbookforge.site_check` stays as a forwarder until template and hub call `coreforge site-check`; contrast arrives through DesignForge `0.3.0` | Open |
+| DocForge look and web duplicates: copied TTF fonts, `llms_txt` in `design/portal.py`, `contrast_ratio`, the web look taken from HandbookForge | DesignForge `0.2.0` and CoreForge `0.7.0` | DocForge PR 54 | Open |
+| DesignForge's own `contrast_ratio` | CoreForge `0.7.0` `contrast` | DesignForge PR 5 (merged; closes with the DesignForge `0.3.0` release) | Open |
+| Handbook site chrome that DocForge borrows from HandbookForge (`site_chrome`, `reading_site.mark_table_scrollers`, portal `metadata.html`, `portal_markup.icon`, `stars.source_item`) | DesignForge (proposed) | DesignForge, HandbookForge and DocForge PRs; DocForge then stops installing HandbookForge | Pending Owner decision |
 | The books' three `scripts/render_diagrams.py` copies (Solutions, Software, Enterprise) | One shared renderer (DiagramForge phase D3) | One PR per book | Pending |
 
 DiagramForge's packaged tokens (`tokens/*.json`) are not a copy to delete: they are its standalone
