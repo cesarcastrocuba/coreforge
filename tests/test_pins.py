@@ -23,6 +23,13 @@ def test_find_and_check_pins():
     assert [p.line for p in only] == [4]
 
 
+def test_pin_inside_a_toml_string():
+    text = f'dependencies = [\n  "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@{SHA}", # v0.7.0\n]\n'
+    pins = find_pins("pyproject.toml", text)
+    assert [(p.ref, p.tag, p.exact) for p in pins] == [(SHA, "v0.7.0", True)]
+    assert check_pins(pins).ok
+
+
 LS_REMOTE = "\n".join(
     [
         "1" * 40 + "\trefs/tags/v0.1.0",

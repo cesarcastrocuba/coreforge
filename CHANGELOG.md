@@ -14,6 +14,12 @@ use semantic versioning.
   (`requirements-site.txt`), deploys it from `main` and checks the deployed pages with
   `coreforge site-check`.
 
+### Fixed
+
+- `find_pins` and `coreforge check-pins` stop a pin's commit at a quote or a comma, so a pin
+  inside a TOML string (`"pkg @ git+https://...@<sha>", # vX.Y.Z` in `pyproject.toml`) is exact
+  and keeps its tag comment instead of being reported as `pin-not-exact`.
+
 ## [0.7.0] - 2026-12-11
 
 ### Added
