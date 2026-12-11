@@ -13,6 +13,15 @@ use semantic versioning.
   workflow builds `site.toml` with `coreforge-docsite` and the DesignForge `0.4.0` site theme
   (`requirements-site.txt`), deploys it from `main` and checks the deployed pages with
   `coreforge site-check`.
+- `repo-settings.sh` knows MediaForge: it is in the default repository list, its `main` ruleset
+  requires `checks`, the four `hygiene` jobs and `code / Code checks`, and it is a code repository,
+  so the script turns on CodeQL default setup there.
+
+### Fixed
+
+- `find_pins` and `coreforge check-pins` stop a pin's commit at a quote or a comma, so a pin
+  inside a TOML string (`"pkg @ git+https://...@<sha>", # vX.Y.Z` in `pyproject.toml`) is exact
+  and keeps its tag comment instead of being reported as `pin-not-exact`.
 
 ### Changed
 

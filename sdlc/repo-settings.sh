@@ -28,7 +28,7 @@ ALL_REPOS=(
   coreforge handbookforge handbooks-hub handbooks-template handbook-sample-01
   handbook-solutions-architecture handbook-software-architecture handbook-enterprise-architecture
   docforge docforge-solutions-architecture docforge-software-architecture
-  docforge-enterprise-architecture designforge diagramforge
+  docforge-enterprise-architecture designforge diagramforge mediaforge
 )
 
 DRY_RUN=0
@@ -87,6 +87,7 @@ declare -A REQUIRED_CHECKS=(
   [docforge-enterprise-architecture]="documents;$HYGIENE;$CONTENT"
   [designforge]="checks;$HYGIENE;$CODE"
   [diagramforge]="checks;$HYGIENE;$CODE"
+  [mediaforge]="checks;$HYGIENE;$CODE"
 )
 
 # The rulesets live as JSON in sdlc/rulesets/ (one file per ruleset, matched by its "name"). The
@@ -102,7 +103,7 @@ fi
 
 # Code repositories get CodeQL "default setup" (free on public repositories): GitHub picks the
 # languages and runs it on pull requests and weekly, with no workflow to maintain.
-CODE_REPOS=" coreforge handbookforge handbooks-hub docforge "
+CODE_REPOS=" coreforge handbookforge handbooks-hub docforge mediaforge "
 
 # Turns on CodeQL default setup and reports what GitHub answered. A failure here is reported and
 # counted, never fatal: the rulesets below must still be applied. GitHub configures default setup
