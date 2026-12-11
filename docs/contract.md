@@ -151,7 +151,9 @@ are the contract between the two. Every forge site has the same header and foote
 sites (DesignForge `DF-DEC-003`):
 
 - In `site.toml`, a page can name a navbar `icon` from the theme. Pages that share a `menu` go in
-  one dropdown. The repository link comes last, with the `github` icon.
+  one dropdown. `[[links]]` entries (title, url, optional icon) add links to other sites after the
+  pages; every forge site lists the Forge Platform home there (Forge Platform `PLAT-DEC-006`). The
+  repository link comes last, with the `github` icon.
 - The footer has a bold `lead` line naming the site, then the `footer` licence line, the source
   link, `llms.txt` and the theme credit.
 

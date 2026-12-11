@@ -7,6 +7,12 @@ repository = "https://github.com/cesarcastrocuba/coreforge"
 lead = "CoreForge · the common base of the forges"
 footer = "Code: MIT License"
 
+# The platform home, in the header of every forge site (Forge Platform PLAT-DEC-006).
+[[links]]
+title = "Forge Platform"
+url = "https://cesarcastrocuba.github.io/forge-platform/"
+icon = "signpost-split"
+
 [[pages]]
 source = "README.md"
 title = "Overview"
