@@ -24,6 +24,7 @@ from .prcomment import upsert_comment
 from .release import release_check
 from .reproducible import source_date_epoch
 from .result import EXIT_ERROR, Result, exit_code, render_text
+from .sitecheck import SiteCheckError, check_site
 
 
 def _emit(result: Result, as_json: bool) -> int:
@@ -113,6 +114,22 @@ def _epoch(args: argparse.Namespace) -> int:
     return 0
 
 
+def _site_check(args: argparse.Namespace) -> int:
+    try:
+        result = check_site(
+            args.url,
+            ["", *args.page],
+            attempts=args.attempts,
+            wait=args.wait,
+            timeout=args.timeout,
+            product=args.product,
+        )
+    except SiteCheckError as exc:
+        sys.stderr.write(f"coreforge site-check: {exc}\n")
+        return EXIT_ERROR
+    return _emit(result, args.json)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="coreforge", description=__doc__.splitlines()[0])
     parser.add_argument("--version", action="version", version=f"coreforge {__version__}")
@@ -183,6 +200,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--repo", default=".")
     p.add_argument("--commit", default="HEAD")
     p.set_defaults(func=_epoch)
+
+    p = sub.add_parser("site-check", help="check that a deployed site serves its pages and their assets")
+    p.add_argument("url", help="base URL of the deployed site (HTTPS)")
+    p.add_argument("--page", action="append", default=[], help="a page path besides the home page")
+    p.add_argument("--attempts", type=int, default=5, help="tries before failing (default 5)")
+    p.add_argument("--wait", type=float, default=10.0, help="seconds between tries (default 10)")
+    p.add_argument("--timeout", type=float, default=20.0, help="seconds per request (default 20)")
+    common(p)
+    p.set_defaults(func=_site_check)
 
     p = sub.add_parser("ci-report", help="annotations and a job summary from result JSON files")
     p.add_argument("results", nargs="+")

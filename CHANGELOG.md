@@ -7,6 +7,20 @@ use semantic versioning.
 
 ### Added
 
+- `coreforge.site` (`CF-DEC-005`): `llms_txt`, `robots_txt`, `stamp_sitemap` (canonical folder
+  URLs, every published page, `lastmod` from a callback), `add_head_metadata` with
+  `website_ld`, `breadcrumb_ld` and `json_ld_script`, and `hidden_site_paths`. Stdlib only, no
+  look: the theme goes to DesignForge.
+- `coreforge.sitecheck` and the `coreforge site-check URL --page P` command: a deployed site
+  serves every page and the stylesheets, scripts and images it loads (`site-page-missing`,
+  `site-asset-missing`), with retries.
+- `coreforge.contrast`: WCAG 2.2 `contrast_ratio` and `check_contrast` (`contrast-low`).
+- `coreforge.docsite` and the `coreforge-docsite` command (optional `site` extra, Python-Markdown):
+  a forge's documentation site from the Markdown listed in `site.toml`, with link rewriting,
+  GitHub alerts as callouts, `llms.txt`, sitemap and head metadata; the look comes from a site
+  theme folder (DesignForge exports one). CoreForge's own `site.toml`.
+- Documentation: `CF-DEC-005`, the "Static sites" section and adoption step of
+  `docs/contract.md`, `README.md` and `STATUS.md`.
 - `repo-settings.sh` knows DesignForge: it is in the default repository list and its `main` ruleset
   requires `checks`, the four `hygiene` jobs and `code / Code checks`.
 

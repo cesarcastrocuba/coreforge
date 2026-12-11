@@ -47,8 +47,9 @@ raise SystemExit(exit_code(result))
 
 Workflows can use the commands without a forge installed: `coreforge release-check`,
 `coreforge build-info`, `coreforge verify-checksums`, `coreforge check-pins` and
-`coreforge ci-report`, `coreforge conventions`, `coreforge licenses`, `coreforge pr-comment` and
-`coreforge source-date-epoch` (most with `--json`). See [`docs/contract.md`](docs/contract.md).
+`coreforge ci-report`, `coreforge conventions`, `coreforge licenses`, `coreforge pr-comment`,
+`coreforge site-check` and `coreforge source-date-epoch`, and `coreforge-docsite` (with the `site`
+extra) for the documentation sites (most with `--json`). See [`docs/contract.md`](docs/contract.md).
 The convention checks also run as [pre-commit](https://pre-commit.com) hooks
 ([`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml)).
 
