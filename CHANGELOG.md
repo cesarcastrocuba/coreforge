@@ -5,6 +5,11 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `repo-settings.sh` knows DesignForge: it is in the default repository list and its `main` ruleset
+  requires `checks`, the four `hygiene` jobs and `code / Code checks`.
+
 ### Fixed
 
 - `repo-settings.sh` reports the CodeQL default setup step: it prints the state GitHub reads back
