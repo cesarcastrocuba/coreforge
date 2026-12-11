@@ -358,10 +358,16 @@
       "name": "handbook-security-architecture",
       "kind": "book",
       "title": "Security Architecture Handbook",
-      "status": "pending",
+      "status": "active",
       "site": null,
       "checks": [
         "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
       ]
     },
     {

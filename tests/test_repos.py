@@ -36,8 +36,12 @@ BEFORE = {
     "diagramforge": ["checks", *HYGIENE, *CODE],
     "mediaforge": ["checks", *HYGIENE, *CODE],
 }
-NEW = {"forge-platform": ["checks", *HYGIENE, *CONTENT]}
-PENDING = ["handbook-security-architecture", "handbook-secure-software-delivery", "handbook-detection-response"]
+NEW = {
+    "forge-platform": ["checks", *HYGIENE, *CONTENT],
+    # Active since 2026-12-11, once its CI ran green on the shared stack.
+    "handbook-security-architecture": ["Fast checks", *HYGIENE, *CONTENT],
+}
+PENDING = ["handbook-secure-software-delivery", "handbook-detection-response"]
 
 
 def _data() -> dict:
