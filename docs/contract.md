@@ -113,6 +113,25 @@ license with no alternative (GPL, AGPL) is an error; LGPL, MPL and expressions w
 alternative pass; an unreadable license is a warning (`--strict`: error). Reviewed exceptions
 are passed as `--allow NAME=REASON` and reported as `info`.
 
+## Static sites (`coreforge.site`, `coreforge.sitecheck`, `coreforge.contrast`)
+
+Decision: `CF-DEC-005`. Every site of the project (the hub portal, the book reading sites, the
+DocForge site, the case sites and later MediaForge pages) writes the same files the same way. The
+look of a site (tokens, styles, scripts, fonts, layouts and look templates) is not here: it lives
+in DesignForge, which supports several selectable themes.
+
+| Helper | What it does |
+| --- | --- |
+| `llms_txt(title, summary, sections, details=, empty=)` | An [llms.txt](https://llmstxt.org/) index: H1 title, one-line summary, H2 sections of `Link(text, url, note)`; an `Optional` section holds links a reader may skip |
+| `robots_txt(site_url)` | Allow every crawler and name `sitemap.xml` |
+| `stamp_sitemap(site, site_url=, lastmod=)` | Canonical folder URLs (`docs/` instead of `docs/index.html`), every published page listed, one `lastmod` per URL from the forge's callback (a commit date, never the build clock); idempotent |
+| `add_head_metadata(markup, canonical=, og_type=, json_ld=)` | Adds the canonical link, `og:url`, `og:type` and JSON-LD a page lacks, never replacing what is there; `website_ld`, `breadcrumb_ld` and `json_ld_script` build the payloads |
+| `hidden_site_paths(names)` | Paths a static host does not publish (a component starting with `.`) |
+| `check_site(url, pages)` / `coreforge site-check URL --page P` | After a deployment, every page and every stylesheet, script and image it loads from its own origin answers 200; retries while the host catches up. Problems `site-page-missing`, `site-asset-missing` |
+| `contrast_ratio(fg, bg)`, `check_contrast(pairs)` | WCAG 2.2 contrast; `contrast-low` for a pair below its minimum (4.5 text, 3.0 large text and graphics) |
+
+Redirect pages (`http-equiv="refresh"`, Quarto aliases) get no metadata and no sitemap entry.
+
 ## Versioning
 
 The result and build-info schemas carry their own version (`/v1`); a breaking change to either
@@ -127,5 +146,9 @@ adapt.
 2. DocForge maps its `Problem`/`Result` and its `doctor`, `status` and lock helpers onto these
    modules, keeping its tables and pydantic models where its MCP API needs them.
 3. MediaForge starts on them.
-4. The release workflows of every repository move to a reusable `reusable-release.yml` in
+4. HandbookForge (`portal_seo`, `book_seo`, `portal.llms_text`, `site_check`) and DocForge
+   (`design/portal.llms_txt`, `robots_txt`, the token contrast check) replace their own copies
+   with `coreforge.site`, `coreforge.sitecheck` and `coreforge.contrast`; the deploy workflows
+   call `coreforge site-check`.
+5. The release workflows of every repository move to a reusable `reusable-release.yml` in
    CoreForge that runs `release-check`, `build-info` and the tag.

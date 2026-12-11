@@ -11,7 +11,10 @@ Stdlib only. The modules are the shared contract (docs/contract.md):
 - :mod:`coreforge.conventions`: branch, title, commit and tag rules for hooks and CI;
 - :mod:`coreforge.reproducible`: ``SOURCE_DATE_EPOCH`` from the commit;
 - :mod:`coreforge.prcomment`: one marked pull request comment, updated in place;
-- :mod:`coreforge.licenses`: license policy for installed Python packages.
+- :mod:`coreforge.licenses`: license policy for installed Python packages;
+- :mod:`coreforge.site`: ``llms.txt``, ``robots.txt``, sitemap dates and head metadata of static sites;
+- :mod:`coreforge.sitecheck`: a deployed site serves every page and asset;
+- :mod:`coreforge.contrast`: WCAG colour contrast.
 """
 
 __version__ = "0.6.0"

@@ -5,6 +5,19 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `coreforge.site` (`CF-DEC-005`): `llms_txt`, `robots_txt`, `stamp_sitemap` (canonical folder
+  URLs, every published page, `lastmod` from a callback), `add_head_metadata` with
+  `website_ld`, `breadcrumb_ld` and `json_ld_script`, and `hidden_site_paths`. Stdlib only, no
+  look: the theme goes to DesignForge.
+- `coreforge.sitecheck` and the `coreforge site-check URL --page P` command: a deployed site
+  serves every page and the stylesheets, scripts and images it loads (`site-page-missing`,
+  `site-asset-missing`), with retries.
+- `coreforge.contrast`: WCAG 2.2 `contrast_ratio` and `check_contrast` (`contrast-low`).
+- Documentation: `CF-DEC-005`, the "Static sites" section and adoption step of
+  `docs/contract.md`, `README.md` and `STATUS.md`.
+
 ### Changed
 
 - `repo-settings.sh` requires the blocking SDLC baseline jobs on `main` next to each repository's
