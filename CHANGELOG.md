@@ -13,6 +13,9 @@ use semantic versioning.
   workflow builds `site.toml` with `coreforge-docsite` and the DesignForge `0.2.0` site theme
   (`requirements-site.txt`), deploys it from `main` and checks the deployed pages with
   `coreforge site-check`.
+- `repo-settings.sh` knows MediaForge: it is in the default repository list, its `main` ruleset
+  requires `checks`, the four `hygiene` jobs and `code / Code checks`, and it is a code repository,
+  so the script turns on CodeQL default setup there.
 
 ## [0.7.0] - 2026-12-11
 
