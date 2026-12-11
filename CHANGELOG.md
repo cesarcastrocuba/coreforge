@@ -7,6 +7,9 @@ use semantic versioning.
 
 ### Changed
 
+- The registry's forge releases move to CoreForge v0.13.0 and DesignForge v0.5.0 (which no longer
+  pins a CoreForge commit, DesignForge `DF-DEC-004`); the reusable workflows' fallback
+  `COREFORGE_REF` and the documentation site follow.
 - The registry marks `handbook-security-architecture` `active`: its CI runs on the shared stack, so
   `repo-settings.sh` requires its checks and the daily `stack-audit` covers it.
 
