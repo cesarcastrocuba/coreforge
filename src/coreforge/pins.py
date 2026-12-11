@@ -24,9 +24,11 @@ from .result import Result, Severity
 
 SHA = re.compile(r"^[0-9a-f]{40}$")
 # ``owner/repo`` followed by ``@ref`` in a git URL or a ``uses:`` line, then an optional tag comment.
+# The ref stops at a quote or a comma, so a pin inside a TOML string (``pyproject.toml``) reads
+# the same as one in ``requirements.txt``.
 _PIN = re.compile(
     r"(?:git\+https://github\.com/|uses:\s*)(?P<repo>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+?)(?:\.git)?"
-    r"(?:/[^@\s]*)?@(?P<ref>[^\s#]+)(?:\s*#\s*(?P<tag>v\d+\.\d+\.\d+\S*))?"
+    r"(?:/[^@\s]*)?@(?P<ref>[^\s#\"',]+)[\"',]*(?:\s*#\s*(?P<tag>v\d+\.\d+\.\d+\S*))?"
 )
 
 
