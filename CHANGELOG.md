@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-11
+
 ### Added
 
 - `reusable-hygiene.yml`: the "Workflow lint" job runs `coreforge stack-check` against the
