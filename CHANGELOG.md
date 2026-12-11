@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-11
+
 ### Added
 
 - `STATUS.md` tracks the extraction clean-up: each original copy left in a forge, where it moved
