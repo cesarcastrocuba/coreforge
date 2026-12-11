@@ -25,7 +25,8 @@ on:
       stack:
         description: >-
           Check the repository against the technical stack in CoreForge's registry (coreforge
-          stack-check: Python, Quarto, runner, action versions).
+          stack-check: Python, Quarto, uv, runner, actions, forge pins and the generated stack
+          block of CONTRIBUTING.md), at the CoreForge commit the repository pins.
         type: boolean
         default: true
       title-pattern:
@@ -41,8 +42,8 @@ env:
   TYPOS_VERSION: "1.53.0"
   EDITORCONFIG_CHECKER_VERSION: "3.11.1"
   GITLEAKS_VERSION: "v8.30.1"
-  # The CoreForge release whose `coreforge stack-check` and sdlc/repos.json (the stack) the
-  # "Workflow lint" job uses (moved with each CoreForge release).
+  # Fallback for "Workflow lint" when the caller's pin of this workflow cannot be read: the
+  # CoreForge release whose `coreforge stack-check` and sdlc/repos.json (the stack) it uses.
   COREFORGE_REF: "fad3bc60ec54097377669f7ece5c247245ac105f" # v0.10.0
 
 jobs:
@@ -81,17 +82,30 @@ jobs:
           zizmor --offline --format github .github/workflows || status=$?
           echo "- zizmor: exit code ${status} (0 = no findings)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
-      - name: coreforge stack-check (Python, Quarto, runner and action versions)
+      - name: coreforge stack-check (Python, Quarto, uv, runner, actions, forge pins and docs)
         if: inputs.stack
         env:
           ENFORCE: ${{ inputs.enforce }}
         run: |
-          python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" \
-            "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${COREFORGE_REF}"
-          curl -fsSL -o "$RUNNER_TEMP/repos.json" \
-            "https://raw.githubusercontent.com/cesarcastrocuba/coreforge/${COREFORGE_REF}/sdlc/repos.json"
+          # Check with the CoreForge release this repository pins for this workflow, so the stack
+          # it is held to moves when the repository moves its pin (COREFORGE_REF is the fallback).
+          ref=$(grep -rhoE 'cesarcastrocuba/coreforge/\.github/workflows/reusable-hygiene\.yml@[0-9a-f]{40}' \
+            .github/workflows | head -n 1 | cut -d@ -f2 || true)
+          if [ "${GITHUB_REPOSITORY}" = "cesarcastrocuba/coreforge" ]; then
+            python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" .
+            cp sdlc/repos.json "$RUNNER_TEMP/repos.json"
+            # CoreForge owns the stack: a Dependabot bump here must update the registry too.
+            exact=--exact
+          else
+            ref=${ref:-$COREFORGE_REF}
+            python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" \
+              "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${ref}"
+            curl -fsSL -o "$RUNNER_TEMP/repos.json" \
+              "https://raw.githubusercontent.com/cesarcastrocuba/coreforge/${ref}/sdlc/repos.json"
+          fi
           status=0
-          PYTHONPATH="$RUNNER_TEMP/coreforge" python -m coreforge stack-check \
+          # shellcheck disable=SC2086 # $exact is empty or one flag
+          PYTHONPATH="$RUNNER_TEMP/coreforge" python -m coreforge stack-check ${exact:-} \
             --registry "$RUNNER_TEMP/repos.json" --repo "${GITHUB_REPOSITORY#*/}" --github || status=$?
           echo "- stack-check: exit code ${status} (0 = matches the stack)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi

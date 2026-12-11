@@ -7,17 +7,67 @@
       "ci": "3.12"
     },
     "quarto": "1.11.9",
+    "uv": "0.13.14",
     "runner": "ubuntu-24.04",
     "actions": {
-      "actions/checkout": "v7.0.1",
-      "actions/configure-pages": "v6.0.0",
-      "actions/deploy-pages": "v5.0.1",
-      "actions/download-artifact": "v8.0.2",
-      "actions/setup-python": "v7.1.0",
-      "actions/upload-artifact": "v7.0.2",
-      "actions/upload-pages-artifact": "v5.0.0",
-      "astral-sh/setup-uv": "v6.8.0",
-      "quarto-dev/quarto-actions/setup": "v2.2.0"
+      "actions/checkout": {
+        "version": "v7.0.1",
+        "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+      },
+      "actions/configure-pages": {
+        "version": "v6.0.0",
+        "sha": "45bfe0192ca1faeb007ade9deae92b16b8254a0d"
+      },
+      "actions/deploy-pages": {
+        "version": "v5.0.1",
+        "sha": "368f82528645a54fb793d4d04e342629a3f51346"
+      },
+      "actions/download-artifact": {
+        "version": "v8.0.2",
+        "sha": "9000827ccba6bdab643e8b6fd33ac0654aef8333"
+      },
+      "actions/setup-python": {
+        "version": "v7.1.0",
+        "sha": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"
+      },
+      "actions/upload-artifact": {
+        "version": "v7.0.2",
+        "sha": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+      },
+      "actions/upload-pages-artifact": {
+        "version": "v5.0.0",
+        "sha": "fc324d3547104276b827a68afc52ff2a11cc49c9"
+      },
+      "astral-sh/setup-uv": {
+        "version": "v6.8.0",
+        "sha": "d0cc045d04ccac9d8b7881df0226f9e82c39688e"
+      },
+      "quarto-dev/quarto-actions/setup": {
+        "version": "v2.2.0",
+        "sha": "8a96df13519ee81fd526f2dfca5962811136661b"
+      }
+    },
+    "forges": {
+      "coreforge": {
+        "version": "v0.11.0",
+        "sha": "a8d5c9485108c8bdeadc16af3aa26fd62b7f601f"
+      },
+      "designforge": {
+        "version": "v0.4.1",
+        "sha": "cdae3d0b947494f027c8ebcd860365548dbcf1a9"
+      },
+      "diagramforge": {
+        "version": "v0.1.0",
+        "sha": "0b2ab9bf2c87d4fdff8c37afe553ca6ebf0b2a85"
+      },
+      "docforge": {
+        "version": "v0.5.3",
+        "sha": "52ee561d52eee1e980edf594a85e5c70136d146d"
+      },
+      "handbookforge": {
+        "version": "v0.28.0",
+        "sha": "9ec58577d2e50b8f16ab7bc3be057c94fa4bb76a"
+      }
     }
   },
   "tiers": {
@@ -32,7 +82,8 @@
       "content / Preview build"
     ],
     "code": [
-      "code / Code checks"
+      "code / Code checks",
+      "code / Minimum Python"
     ]
   },
   "kinds": {
@@ -95,6 +146,10 @@
       "checks": [
         "checks"
       ],
+      "uses": [
+        "python",
+        "designforge"
+      ],
       "tiers": [
         "hygiene",
         "content",
@@ -112,6 +167,12 @@
         "quickstart",
         "template-install",
         "publication-build"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "designforge"
       ]
     },
     {
@@ -123,6 +184,14 @@
       "checks": [
         "tests",
         "sensitive-data"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "uv",
+        "coreforge",
+        "designforge",
+        "diagramforge"
       ]
     },
     {
@@ -133,6 +202,10 @@
       "site": "https://cesarcastrocuba.github.io/designforge/",
       "checks": [
         "checks"
+      ],
+      "uses": [
+        "python",
+        "coreforge"
       ]
     },
     {
@@ -143,6 +216,11 @@
       "site": "https://cesarcastrocuba.github.io/diagramforge/",
       "checks": [
         "checks"
+      ],
+      "uses": [
+        "python",
+        "coreforge",
+        "designforge"
       ]
     },
     {
@@ -153,6 +231,11 @@
       "site": "https://cesarcastrocuba.github.io/mediaforge/",
       "checks": [
         "checks"
+      ],
+      "uses": [
+        "python",
+        "coreforge",
+        "designforge"
       ]
     },
     {
@@ -163,6 +246,12 @@
       "site": "https://cesarcastrocuba.github.io/forge-platform/",
       "checks": [
         "checks"
+      ],
+      "uses": [
+        "python",
+        "coreforge",
+        "designforge",
+        "diagramforge"
       ]
     },
     {
@@ -174,6 +263,12 @@
       "checks": [
         "checks",
         "portal-preview"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
       ]
     },
     {
@@ -184,6 +279,12 @@
       "site": null,
       "checks": [
         "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
       ]
     },
     {
@@ -194,6 +295,12 @@
       "site": "https://cesarcastrocuba.github.io/handbook-sample-01/",
       "checks": [
         "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
       ]
     },
     {
@@ -205,6 +312,12 @@
       "site": "https://cesarcastrocuba.github.io/handbook-solutions-architecture/",
       "checks": [
         "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
       ]
     },
     {
@@ -216,6 +329,12 @@
       "site": "https://cesarcastrocuba.github.io/handbook-software-architecture/",
       "checks": [
         "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
       ]
     },
     {
@@ -227,6 +346,12 @@
       "site": "https://cesarcastrocuba.github.io/handbook-enterprise-architecture/",
       "checks": [
         "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
       ]
     },
     {
@@ -267,6 +392,12 @@
       "site": "https://cesarcastrocuba.github.io/docforge-solutions-architecture/",
       "checks": [
         "documents"
+      ],
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
       ]
     },
     {
@@ -277,6 +408,12 @@
       "site": "https://cesarcastrocuba.github.io/docforge-software-architecture/",
       "checks": [
         "documents"
+      ],
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
       ]
     },
     {
@@ -287,6 +424,12 @@
       "site": "https://cesarcastrocuba.github.io/docforge-enterprise-architecture/",
       "checks": [
         "documents"
+      ],
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
       ]
     }
   ]

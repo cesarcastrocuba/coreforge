@@ -98,26 +98,47 @@ fetches the registry from CoreForge's `main`.
 
 ## The technical stack
 
-The registry's `stack` section (`CF-DEC-007`) is the one place that says which versions the
-project uses:
+The registry's `stack` section (`CF-DEC-007`, `CF-DEC-008`) is the one place that says which
+versions the project uses, and each repository entry says what it uses (`uses`):
 
 | Key | Value | Checked in |
 | --- | --- | --- |
 | `python.minimum` | `3.11` | `requires-python = ">=3.11"` in `pyproject.toml`; the code tier's "Minimum Python" job |
 | `python.ci` | `3.12` | every literal `python-version:` in the workflows (or the minimum, for the minimum-version job) |
 | `quarto` | `1.11.9` | `quarto-actions/setup` must name `version:`; every `quarto-version:` and `QUARTO_VERSION` literal |
+| `uv` | `0.13.14` | `setup-uv` must name `version:` |
 | `runner` | `ubuntu-24.04` | every literal `runs-on:` (a `${{ matrix.os }}` matrix is left alone) |
-| `actions` | lowest version per action | every `uses: owner/action@<sha> # vX.Y.Z`; each action pinned to one commit across the repository |
+| `actions` | `{version, sha}` per action | every `uses: owner/action@<sha> # vX.Y.Z` |
+| `forges` | `{version, sha}` per forge release | every pin of a forge: reusable workflows, `pyproject.toml`, `requirements*.txt`, `docforge.lock` |
+| `uses` (per repository) | `python`, `quarto`, `uv` and the forges it pins | what the checkout really uses, both ways |
 
-A repository entry may override part of it with its own `stack` (for example a newer `python.ci`
-while it tries it). The common tier's "Workflow lint" job runs the check on every pull request,
-against the registry of the CoreForge release it pins (input `stack`, default `true`; a finding
-fails the job when `enforce: true`). `coreforge stack-check --repo NAME` reads the checkout (`pyproject.toml` and
-every `.github/workflows/*.yml`, nested ones included, such as a template's) and reports
-`stack-*` problems; with `--json` its `data.found` lists the versions the repository uses, which
-Forge Platform's site shows for every product. Changing a version is one pull request to the
-registry, then one per repository that the check names. Dependabot may raise an action above the
-listed version; the check only refuses versions below it.
+Every action and forge pin carries a `# vX.Y.Z` comment, and each is pinned to one commit across
+the repository (a repository cannot mix two CoreForge releases in its workflows and its
+`pyproject.toml`). A forge's pins of itself (the template's pin of HandbookForge) are not checked.
+
+**Generated documentation.** `coreforge stack-docs --write` writes the versions the repository
+uses into its `CONTRIBUTING.md`, between `<!-- coreforge:stack:begin -->` and
+`<!-- coreforge:stack:end -->` (Python, Quarto, uv, runner and forge releases; actions stay in the
+registry and the audit). The check fails when that block is missing or stale, so the documented
+versions are the versions in use.
+
+**Two levels of checking.**
+
+- *Every pull request* (blocking): the common tier's "Workflow lint" job runs `coreforge
+  stack-check` with the CoreForge commit the repository pins for `reusable-hygiene.yml` (its
+  `sdlc/repos.json` and its code). Python, Quarto, uv and the runner are exact; an action or forge
+  is never older than the registry and has the registry's commit when it has the registry's
+  version. In CoreForge itself the check is exact, so a Dependabot bump must update the registry.
+- *Every day and on each registry change* (`stack-audit.yml`): `coreforge stack-audit` clones
+  every active repository and checks it **exactly** against the registry on `main`, and fails
+  when a forge has a newer release than the registry pins. Its job summary is one table of
+  versions for every product; `stack-audit.json` has the details.
+
+**Moving a version.** One pull request to the registry (CoreForge's Dependabot raises actions;
+a forge release updates `forges`), then the audit names every repository to align, and one
+alignment pull request per repository moves its pins and refreshes its block with `coreforge
+stack-docs --write`. Callers' Dependabot leaves forge pins alone (`ignore: cesarcastrocuba/*` in
+the template) because they move with those alignment pull requests.
 
 ## Content tier
 

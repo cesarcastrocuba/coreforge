@@ -26,7 +26,7 @@ from .repos import check_catalog, check_registry, parse_registry
 from .reproducible import source_date_epoch
 from .result import EXIT_ERROR, Result, exit_code, render_text
 from .sitecheck import SiteCheckError, check_site
-from .stack import check_stack
+from .stack import audit_markdown, audit_stack, check_stack, latest_release, write_stack_docs
 
 
 def _emit(result: Result, as_json: bool) -> int:
@@ -158,7 +158,51 @@ def _repos(args: argparse.Namespace) -> int:
 
 def _stack_check(args: argparse.Namespace) -> int:
     registry = json.loads(Path(args.registry).read_text(encoding="utf-8"))
-    result = check_stack(Path(args.root), registry, repo=args.repo)
+    result = check_stack(Path(args.root), registry, repo=args.repo, exact=args.exact)
+    if args.github:
+        from .result import github_annotations
+
+        sys.stdout.write(github_annotations(result))
+    return _emit(result, args.json)
+
+
+def _stack_docs(args: argparse.Namespace) -> int:
+    registry = json.loads(Path(args.registry).read_text(encoding="utf-8"))
+    if args.write:
+        changed = write_stack_docs(Path(args.root), registry, repo=args.repo)
+        print(f"CONTRIBUTING.md {'updated' if changed else 'already current'}")
+        return 0
+    result = check_stack(Path(args.root), registry, repo=args.repo, docs=True)
+    result.problems = [item for item in result.problems if item.code.startswith("stack-docs")]
+    result.command = "stack-docs"
+    return _emit(result, args.json)
+
+
+def _stack_audit(args: argparse.Namespace) -> int:
+    import subprocess
+    import tempfile
+
+    raw = json.loads(Path(args.registry).read_text(encoding="utf-8"))
+    registry = parse_registry(raw)
+    names = args.repo or [repo.name for repo in registry.repos if repo.active]
+    base = args.base.rstrip("/")
+    with tempfile.TemporaryDirectory() as tmp:
+        checkouts = {}
+        for name in names:
+            target = Path(tmp) / name
+            subprocess.run(
+                ["git", "clone", "--quiet", "--depth", "1", f"{base}/{registry.owner}/{name}.git", str(target)],
+                check=True,
+            )
+            checkouts[name] = target
+        latest = {}
+        if not args.no_tags:
+            for forge in raw.get("stack", {}).get("forges", {}):
+                latest[forge] = latest_release(f"{base}/{registry.owner}/{forge}.git")
+        result = audit_stack(raw, checkouts, latest=latest)
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as handle:
+            handle.write("## Technical stack audit\n\n" + audit_markdown(result))
     if args.github:
         from .result import github_annotations
 
@@ -262,9 +306,28 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--registry", default="sdlc/repos.json", help="the registry with the stack section")
     p.add_argument("--repo", help="the repository's registry name, for its own stack overrides")
     p.add_argument("--root", default=".", help="the checkout to read (default .)")
+    p.add_argument("--exact", action="store_true", help="every action and forge exactly as the registry pins it")
     p.add_argument("--github", action="store_true", help="also print GitHub annotations")
     common(p)
     p.set_defaults(func=_stack_check)
+
+    p = sub.add_parser("stack-docs", help="check or write the generated stack block of CONTRIBUTING.md")
+    p.add_argument("--registry", default="sdlc/repos.json", help="the registry with the stack section")
+    p.add_argument("--repo", help="the repository's registry name")
+    p.add_argument("--root", default=".", help="the checkout to read (default .)")
+    p.add_argument("--write", action="store_true", help="write or refresh the block")
+    common(p)
+    p.set_defaults(func=_stack_docs)
+
+    p = sub.add_parser("stack-audit", help="clone every active repository and check it exactly against the stack")
+    p.add_argument("--registry", default="sdlc/repos.json", help="the registry with the stack section")
+    p.add_argument("--repo", action="append", help="only this repository (repeatable)")
+    p.add_argument("--base", default="https://github.com", help="git host to clone from")
+    p.add_argument("--no-tags", action="store_true", help="do not compare the registry with the latest tags")
+    p.add_argument("--summary", help="append a Markdown table to this file (e.g. $GITHUB_STEP_SUMMARY)")
+    p.add_argument("--github", action="store_true", help="also print GitHub annotations")
+    common(p)
+    p.set_defaults(func=_stack_audit)
 
     p = sub.add_parser("ci-report", help="annotations and a job summary from result JSON files")
     p.add_argument("results", nargs="+")
