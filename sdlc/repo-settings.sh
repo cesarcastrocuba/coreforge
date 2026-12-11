@@ -28,7 +28,7 @@ ALL_REPOS=(
   coreforge handbookforge handbooks-hub handbooks-template handbook-sample-01
   handbook-solutions-architecture handbook-software-architecture handbook-enterprise-architecture
   docforge docforge-solutions-architecture docforge-software-architecture
-  docforge-enterprise-architecture designforge
+  docforge-enterprise-architecture designforge diagramforge
 )
 
 DRY_RUN=0
@@ -86,6 +86,7 @@ declare -A REQUIRED_CHECKS=(
   [docforge-software-architecture]="documents;$HYGIENE;$CONTENT"
   [docforge-enterprise-architecture]="documents;$HYGIENE;$CONTENT"
   [designforge]="checks;$HYGIENE;$CODE"
+  [diagramforge]="checks;$HYGIENE;$CODE"
 )
 
 # The rulesets live as JSON in sdlc/rulesets/ (one file per ruleset, matched by its "name"). The
