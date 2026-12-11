@@ -16,8 +16,8 @@
 #     "release-tags": release tags (v*, toolkit-v*, template-v*) cannot be moved or
 #     deleted; creating them stays allowed for the release workflows.
 #   - CodeQL default setup on the code repositories (CODE_REPOS below);
-#   - required status checks on "main": each repository's own CI gate (REQUIRED_CHECKS below);
-#     the hygiene checks join once a repository switches them to `enforce: true`.
+#   - required status checks on "main": each repository's own CI gate and the blocking SDLC
+#     baseline jobs (hygiene, and content or code) it runs (REQUIRED_CHECKS below).
 #
 #   sdlc/repo-settings.sh --report           # show classic branch protection left on "main"
 #                                            # and rulesets that sdlc/rulesets/ does not manage
@@ -65,20 +65,26 @@ apply_ruleset() {
   fi
 }
 
-# The check names each repository's CI reports on pull requests (job names, or job display names).
+# The check names each repository's CI reports on pull requests (job names, or job display names),
+# separated by ";" because a name may contain spaces. The SDLC baseline jobs of a reusable workflow
+# report as "<caller job> / <job name>"; a job that is skipped (the preview build of a repository
+# that has none, the conventions job on a push) counts as passed.
+HYGIENE="hygiene / Workflow lint;hygiene / Secret scan;hygiene / Spelling and editorconfig;hygiene / Branch and title conventions"
+CONTENT="content / Documentation lint;content / Preview build"
+CODE="code / Code checks"
 declare -A REQUIRED_CHECKS=(
-  [coreforge]="checks"
-  [handbookforge]="checks quickstart template-install publication-build"
-  [handbooks-hub]="checks portal-preview"
-  [handbooks-template]="Fast checks"
-  [handbook-sample-01]="Fast checks"
-  [handbook-solutions-architecture]="Fast checks"
-  [handbook-software-architecture]="Fast checks"
-  [handbook-enterprise-architecture]="Fast checks"
-  [docforge]="tests sensitive-data"
-  [docforge-solutions-architecture]="documents"
-  [docforge-software-architecture]="documents"
-  [docforge-enterprise-architecture]="documents"
+  [coreforge]="checks;$HYGIENE;$CONTENT;$CODE"
+  [handbookforge]="checks;quickstart;template-install;publication-build;$HYGIENE;$CODE"
+  [handbooks-hub]="checks;portal-preview;$HYGIENE;$CODE"
+  [handbooks-template]="Fast checks;$HYGIENE;$CONTENT"
+  [handbook-sample-01]="Fast checks;$HYGIENE;$CONTENT"
+  [handbook-solutions-architecture]="Fast checks;$HYGIENE;$CONTENT"
+  [handbook-software-architecture]="Fast checks;$HYGIENE;$CONTENT"
+  [handbook-enterprise-architecture]="Fast checks;$HYGIENE;$CONTENT"
+  [docforge]="tests;sensitive-data;$HYGIENE;$CODE"
+  [docforge-solutions-architecture]="documents;$HYGIENE;$CONTENT"
+  [docforge-software-architecture]="documents;$HYGIENE;$CONTENT"
+  [docforge-enterprise-architecture]="documents;$HYGIENE;$CONTENT"
 )
 
 # The rulesets live as JSON in sdlc/rulesets/ (one file per ruleset, matched by its "name"). The
@@ -114,14 +120,7 @@ PY
 
 # The required checks of one repository, one per line (a check name may contain spaces).
 required_checks() {
-  case "${REQUIRED_CHECKS[$1]:-}" in
-    "Fast checks") echo "Fast checks" ;;
-    *)
-      # Word splitting is intended: the other entries are space-separated job names.
-      # shellcheck disable=SC2086
-      printf '%s\n' ${REQUIRED_CHECKS[$1]:-}
-      ;;
-  esac
+  tr ';' '\n' <<< "${REQUIRED_CHECKS[$1]:-}"
 }
 
 if [ "$REPORT" -eq 1 ]; then
