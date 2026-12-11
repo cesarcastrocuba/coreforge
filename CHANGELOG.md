@@ -5,6 +5,13 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The registry's forge releases move to CoreForge v0.12.1, DesignForge v0.4.3 and HandbookForge
+  v0.29.0, the releases every product aligned to; the reusable workflows' fallback
+  `COREFORGE_REF` moves to v0.12.1 and the documentation site to DesignForge v0.4.3. Dependabot
+  leaves this repository's own forge pins to the alignment pull requests.
+
 ## [0.12.1] - 2026-12-11
 
 ### Fixed
