@@ -25,7 +25,8 @@ released package instead.
 | Original copy | Moved to | Deleted by | State |
 | --- | --- | --- | --- |
 | DocForge `src/docforge/diagrams/` and its engine tests | DiagramForge `0.1.0` | DocForge PR 53 | Open |
-| HandbookForge theme: `design.py`, `design/tokens.json`, fonts, `render_data/html`, `render_data/portal`, DOCX and Typst references, favicon | DesignForge `0.2.0` | HandbookForge adoption PR | Pending |
+| HandbookForge theme: `design/tokens.json`, token schema, fonts, `render_data/html`, `portal.css`, DOCX and Typst references, favicon | DesignForge `0.2.0` | HandbookForge PR 24 | Open |
+| HandbookForge's generators of DesignForge assets (`generate_reference_docx.py`, `subset_web_fonts.py`) | DesignForge | DesignForge and HandbookForge PRs | Pending |
 | HandbookForge web utilities: `llms.txt`, sitemap and head metadata in `book_seo.py`/`portal_seo.py`, `site_check.py`, contrast | CoreForge `0.7.0` (`site`, `sitecheck`, `contrast`) | HandbookForge adoption PR | Pending |
 | DocForge look and web duplicates: copied TTF fonts, `llms_txt` in `design/portal.py`, `contrast_ratio`, the web look taken from HandbookForge | DesignForge `0.2.0` and CoreForge `0.7.0` | DocForge adoption PR (DocForge then stops installing HandbookForge for its look) | Pending |
 | DesignForge's own `contrast_ratio` | CoreForge `0.7.0` `contrast` | DesignForge PR 5 | Open |
