@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-11
+
 ### Added
 
 - The technical stack in the registry (`CF-DEC-007`): `stack` in `sdlc/repos.json` names the
