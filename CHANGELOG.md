@@ -7,8 +7,8 @@ use semantic versioning.
 
 ### Added
 
-- `repo-settings.sh` knows DesignForge: it is in the default repository list and its `main` ruleset
-  requires `checks`, the four `hygiene` jobs and `code / Code checks`.
+- `repo-settings.sh` knows DesignForge and DiagramForge: both are in the default repository list
+  and their `main` ruleset requires `checks`, the four `hygiene` jobs and `code / Code checks`.
 
 ### Fixed
 
