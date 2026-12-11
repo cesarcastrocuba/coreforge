@@ -1,0 +1,226 @@
+"""``coreforge``: the shared helpers as commands, for release and CI workflows.
+
+Forges keep their own CLIs (argparse in HandbookForge, Typer in DocForge) and import the
+modules; these commands exist so that workflows in any repository can run the same checks
+without a forge installed.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import subprocess
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+
+from . import __version__
+from .buildinfo import BuildInfo, collect_artifacts, lock_entry, verify_checksums, write_build_info
+from .ci import report
+from .conventions import check_branch, check_commit_message, check_header, check_tag, load_conventions
+from .licenses import check_licenses
+from .pins import check_pins, find_pins
+from .prcomment import upsert_comment
+from .release import release_check
+from .reproducible import source_date_epoch
+from .result import EXIT_ERROR, Result, exit_code, render_text
+from .sitecheck import SiteCheckError, check_site
+
+
+def _emit(result: Result, as_json: bool) -> int:
+    sys.stdout.write(result.to_json() if as_json else render_text(result))
+    return exit_code(result)
+
+
+def _release_check(args: argparse.Namespace) -> int:
+    result = release_check(
+        args.version,
+        root=Path(args.root),
+        changelog=args.changelog,
+        version_files=args.version_file,
+        existing_tags=args.existing_tag,
+        product=args.product,
+        tag_prefix=args.tag_prefix,
+    )
+    if args.notes and result.ok:
+        Path(args.notes).write_text(result.data["notes"], encoding="utf-8")
+        result.artifacts.append(args.notes)
+    return _emit(result, args.json)
+
+
+def _build_info(args: argparse.Namespace) -> int:
+    root = Path(args.dir)
+    info = BuildInfo(
+        product=args.product,
+        version=args.version,
+        commit=args.commit,
+        source_date_epoch=args.epoch,
+        tools=dict(item.split("=", 1) for item in args.tool),
+        lock=lock_entry(Path(args.lock_root), Path(args.lock)) if args.lock else None,
+        artifacts=collect_artifacts(root),
+    )
+    written = write_build_info(root, info, checksums=not args.no_checksums)
+    result = Result(command="build-info", product=args.product, artifacts=[str(p) for p in written])
+    result.data["artifacts"] = len(info.artifacts)
+    return _emit(result, args.json)
+
+
+def _verify(args: argparse.Namespace) -> int:
+    return _emit(verify_checksums(Path(args.dir), args.product), args.json)
+
+
+def _pins(args: argparse.Namespace) -> int:
+    pins = []
+    for name in args.files:
+        path = Path(name)
+        pins.extend(find_pins(name, path.read_text(encoding="utf-8"), args.repo or None))
+    return _emit(check_pins(pins, args.product), args.json)
+
+
+def _ci_report(args: argparse.Namespace) -> int:
+    results = [Result.from_dict(json.loads(Path(p).read_text(encoding="utf-8"))) for p in args.results]
+    ok = report(results, stream=sys.stdout, limit=args.limit)
+    return 0 if ok else 1
+
+
+def _conventions(args: argparse.Namespace) -> int:
+    conventions = load_conventions(Path(args.root)).with_types(args.extra_type)
+    result = Result(command="conventions", product=args.product)
+    for name in args.branch:
+        check_branch(name, conventions, result)
+    for title in args.title:
+        check_header(title, conventions, result)
+    for path in args.commit_msg:
+        check_commit_message(Path(path).read_text(encoding="utf-8"), conventions, result, where=path)
+    for tag in args.tag:
+        check_tag(tag, conventions, result)
+    return _emit(result, args.json)
+
+
+def _licenses(args: argparse.Namespace) -> int:
+    exceptions = dict(item.split("=", 1) for item in args.allow)
+    return _emit(check_licenses(exceptions=exceptions, strict=args.strict, product=args.product), args.json)
+
+
+def _pr_comment(args: argparse.Namespace) -> int:
+    body = Path(args.body_file).read_text(encoding="utf-8")
+    action, comment_id = upsert_comment(args.repo, args.pr, args.key, body)
+    sys.stdout.write(f"{action} comment {comment_id}\n")
+    return 0
+
+
+def _epoch(args: argparse.Namespace) -> int:
+    sys.stdout.write(f"{source_date_epoch(Path(args.repo), args.commit)}\n")
+    return 0
+
+
+def _site_check(args: argparse.Namespace) -> int:
+    try:
+        result = check_site(
+            args.url,
+            ["", *args.page],
+            attempts=args.attempts,
+            wait=args.wait,
+            timeout=args.timeout,
+            product=args.product,
+        )
+    except SiteCheckError as exc:
+        sys.stderr.write(f"coreforge site-check: {exc}\n")
+        return EXIT_ERROR
+    return _emit(result, args.json)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="coreforge", description=__doc__.splitlines()[0])
+    parser.add_argument("--version", action="version", version=f"coreforge {__version__}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    def common(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--json", action="store_true", help="print one coreforge.result/v1 document")
+        p.add_argument("--product", default="coreforge", help="product named in the result")
+
+    p = sub.add_parser("release-check", help="check version files, changelog and tag before a release")
+    p.add_argument("version")
+    p.add_argument("--root", default=".")
+    p.add_argument("--changelog", default="CHANGELOG.md")
+    p.add_argument("--version-file", action="append", default=[], help="file that must declare the version")
+    p.add_argument("--existing-tag", action="append", default=[], help="a tag that already exists")
+    p.add_argument("--tag-prefix", default="v")
+    p.add_argument("--notes", help="write the changelog section here when the check passes")
+    common(p)
+    p.set_defaults(func=_release_check)
+
+    p = sub.add_parser("build-info", help="write build-info.json and SHA256SUMS for a directory")
+    p.add_argument("dir")
+    p.add_argument("--version", required=True)
+    p.add_argument("--commit")
+    p.add_argument("--epoch", type=int)
+    p.add_argument("--tool", action="append", default=[], metavar="NAME=VERSION")
+    p.add_argument("--lock", help="the lock or pin file the build used")
+    p.add_argument("--lock-root", default=".")
+    p.add_argument("--no-checksums", action="store_true")
+    common(p)
+    p.set_defaults(func=_build_info)
+
+    p = sub.add_parser("verify-checksums", help="check the files listed in DIR/SHA256SUMS")
+    p.add_argument("dir")
+    common(p)
+    p.set_defaults(func=_verify)
+
+    p = sub.add_parser("check-pins", help="report Git pins that are not an exact commit")
+    p.add_argument("files", nargs="+")
+    p.add_argument("--repo", action="append", default=[], help="only pins of owner/name")
+    common(p)
+    p.set_defaults(func=_pins)
+
+    p = sub.add_parser("conventions", help="check branch names, titles, commit messages and tags")
+    p.add_argument("--branch", action="append", default=[])
+    p.add_argument("--title", action="append", default=[], help="a pull request title")
+    p.add_argument("--commit-msg", action="append", default=[], metavar="FILE", help="a commit message file")
+    p.add_argument("--tag", action="append", default=[])
+    p.add_argument("--extra-type", action="append", default=[], help="a type this repository adds")
+    p.add_argument("--root", default=".", help="where pyproject.toml with [tool.coreforge.conventions] is")
+    common(p)
+    p.set_defaults(func=_conventions)
+
+    p = sub.add_parser("licenses", help="check the licenses of the installed Python packages")
+    p.add_argument("--allow", action="append", default=[], metavar="NAME=REASON", help="a reviewed exception")
+    p.add_argument("--strict", action="store_true", help="an unreadable license is an error")
+    common(p)
+    p.set_defaults(func=_licenses)
+
+    p = sub.add_parser("pr-comment", help="create or update one marked pull request comment")
+    p.add_argument("--repo", required=True, help="owner/name")
+    p.add_argument("--pr", required=True, type=int)
+    p.add_argument("--key", required=True, help="which report: the marker is <!-- coreforge:KEY -->")
+    p.add_argument("--body-file", required=True)
+    p.set_defaults(func=_pr_comment)
+
+    p = sub.add_parser("source-date-epoch", help="print SOURCE_DATE_EPOCH, or the commit time")
+    p.add_argument("--repo", default=".")
+    p.add_argument("--commit", default="HEAD")
+    p.set_defaults(func=_epoch)
+
+    p = sub.add_parser("site-check", help="check that a deployed site serves its pages and their assets")
+    p.add_argument("url", help="base URL of the deployed site (HTTPS)")
+    p.add_argument("--page", action="append", default=[], help="a page path besides the home page")
+    p.add_argument("--attempts", type=int, default=5, help="tries before failing (default 5)")
+    p.add_argument("--wait", type=float, default=10.0, help="seconds between tries (default 10)")
+    p.add_argument("--timeout", type=float, default=20.0, help="seconds per request (default 20)")
+    common(p)
+    p.set_defaults(func=_site_check)
+
+    p = sub.add_parser("ci-report", help="annotations and a job summary from result JSON files")
+    p.add_argument("results", nargs="+")
+    p.add_argument("--limit", type=int, default=20)
+    p.set_defaults(func=_ci_report)
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    try:
+        return int(args.func(args))
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError) as exc:
+        sys.stderr.write(f"coreforge {args.command}: {exc}\n")
+        return EXIT_ERROR

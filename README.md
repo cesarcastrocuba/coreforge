@@ -7,7 +7,7 @@ shares, so each forge keeps only its own product logic.
 | Part | State | Where |
 | --- | --- | --- |
 | SDLC baseline: reusable workflows, caller and policy templates, repository settings | Shipped | [`sdlc/README.md`](sdlc/README.md) |
-| The forge contract and the `coreforge` Python package: result model and exit codes, `doctor` probes, `build-info.json` and `SHA256SUMS`, short CI reports, release and pin checks | 0.6.0 | [`docs/contract.md`](docs/contract.md) |
+| The forge contract and the `coreforge` Python package: result model and exit codes, `doctor` probes, `build-info.json` and `SHA256SUMS`, short CI reports, release and pin checks, static-site helpers and the docs-site generator | 0.7.0 | [`docs/contract.md`](docs/contract.md) |
 
 Product logic stays in each forge: book cross-references and profiles in HandbookForge, document
 types in DocForge, video pipelines in MediaForge.
