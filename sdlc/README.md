@@ -33,6 +33,7 @@ them.
 | `sdlc/templates/_typos.toml` | Shared spelling exceptions (commit hashes, RTO, PDF and PNG terms, cited authors). Copy as `_typos.toml` and add the repository's words. |
 | `sdlc/templates/SECURITY.md` | The security policy: private reporting through the Security tab. |
 | `sdlc/repo-settings.sh` | The repository settings, applied by the Owner (cloud agents cannot change settings). |
+| `sdlc/repos.json` | The repository registry: every repository of the project, its kind, title, site, own CI checks, baseline tiers and status. `repo-settings.sh` reads it; see [The repository registry](#the-repository-registry). |
 | `sdlc/rulesets/*.json` | The rulesets as code, one file per ruleset, matched by name; `repo-settings.sh` adds each repository's required checks to `main`. |
 | `.pre-commit-hooks.yaml` | Local `commit-msg` and `pre-push` hooks with the same convention checks as CI (`coreforge conventions`). |
 
@@ -61,6 +62,39 @@ remove it so that the rulesets are the only source of protection. The report als
 that no file in `sdlc/rulesets/` manages. A change to a ruleset is a pull request that edits its
 JSON file; the Owner then runs the script again. Downloaded on its own, the script fetches the
 ruleset files from CoreForge's `main`.
+
+## The repository registry
+
+`sdlc/repos.json` (`coreforge.repos/v1`, `CF-DEC-006`) lists every repository of the project
+once. Adding a repository, a site or a book means adding one entry there; `repo-settings.sh`
+and the tests read it, so nobody edits the script.
+
+```json
+{"name": "handbook-software-architecture", "kind": "book", "title": "Software Architecture Handbook",
+ "status": "active", "catalog": "software-architecture-handbook",
+ "site": "https://cesarcastrocuba.github.io/handbook-software-architecture/", "checks": ["Fast checks"]}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `kind` | `forge`, `platform`, `hub`, `template`, `book` or `cases`. The kind gives the default baseline `tiers` and whether CodeQL default setup runs (`kinds` at the top of the file) |
+| `title` | The name a site or portal shows for the repository |
+| `status` | `active`, or `pending` for a repository that exists but has no CI yet: it gets the settings and the rulesets, but no required checks and no CodeQL, so nothing blocks its first pull request. Switch it to `active` once its CI is green, then run `repo-settings.sh <repository>` |
+| `site` | The published site (GitHub Pages), or `null` |
+| `checks` | The repository's own CI gate, as its jobs report on pull requests |
+| `tiers` | Optional: overrides the kind's tiers (CoreForge also runs `content`). `tiers` at the top of the file maps each tier to its job names |
+| `catalog` | A book listed in the hub catalog names its catalog slug |
+
+The registry says what a repository *is*; the hub catalog says what a book *publishes* (edition
+title, summary, releases, reading URL). Neither copies the other: `coreforge repos --catalog
+catalog/catalog.json` checks that every catalog book comes from a registered book whose
+`catalog` slug and `site` match, and that every registered slug is in the catalog.
+
+`coreforge repos` checks the file and lists it: `--kind book`, `--active`, `--sites` (name, title
+and site of every published site, for a portal or a footer that links all products),
+`--checks REPO` (what the `main` ruleset requires) and `--codeql`. `repo-settings.sh` reads the
+same file with plain `python3`, so it runs without CoreForge installed; downloaded on its own, it
+fetches the registry from CoreForge's `main`.
 
 ## Content tier
 
@@ -132,8 +166,8 @@ same order, faster.
    fingerprint.
 3. When the summary shows zero for every tool, set `enforce: true` in `hygiene.yml` in its own
    pull request.
-4. After it is merged, the Owner runs `sdlc/repo-settings.sh <repository>`: `REQUIRED_CHECKS`
-   lists the baseline jobs (`hygiene / ...`, `content / ...`, `code / Code checks`) next to the
+4. After it is merged, the Owner runs `sdlc/repo-settings.sh <repository>`: the registry
+   (`sdlc/repos.json`) gives the baseline jobs (`hygiene / ...`, `content / ...`, `code / Code checks`) next to the
    repository's own CI gate, so the `main` ruleset requires them. The same steps apply to the
    content and code tiers. Since 2026-12-11 every repository of the project runs its tiers in
    blocking mode and requires them.

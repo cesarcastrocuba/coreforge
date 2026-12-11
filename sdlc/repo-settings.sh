@@ -15,21 +15,63 @@
 #     "main": pull request required, no force-push, no deletion, linear history;
 #     "release-tags": release tags (v*, toolkit-v*, template-v*) cannot be moved or
 #     deleted; creating them stays allowed for the release workflows.
-#   - CodeQL default setup on the code repositories (CODE_REPOS below);
+#   - CodeQL default setup on the code repositories;
 #   - required status checks on "main": each repository's own CI gate and the blocking SDLC
-#     baseline jobs (hygiene, and content or code) it runs (REQUIRED_CHECKS below).
+#     baseline jobs (hygiene, and content or code) it runs.
+# The repositories, their kinds and checks come from the registry sdlc/repos.json; a repository
+# with "status": "pending" (no CI yet) gets everything except required checks and CodeQL.
 #
 #   sdlc/repo-settings.sh --report           # show classic branch protection left on "main"
 #                                            # and rulesets that sdlc/rulesets/ does not manage
 set -euo pipefail
 
-OWNER="cesarcastrocuba"
-ALL_REPOS=(
-  coreforge handbookforge handbooks-hub handbooks-template handbook-sample-01
-  handbook-solutions-architecture handbook-software-architecture handbook-enterprise-architecture
-  docforge docforge-solutions-architecture docforge-software-architecture
-  docforge-enterprise-architecture designforge diagramforge mediaforge
-)
+SDLC_DIR="$(cd "$(dirname "$0")" && pwd)"
+# The repositories, their kinds, required checks and CodeQL come from the registry
+# sdlc/repos.json (coreforge.repos/v1); adding a repository means adding one entry there.
+# When the script was downloaded on its own, the registry and the rulesets are fetched from
+# CoreForge's main.
+fetch_sdlc_file() {
+  gh api "repos/cesarcastrocuba/coreforge/contents/sdlc/$1" --jq .content | base64 -d > "$2"
+}
+REGISTRY="$SDLC_DIR/repos.json"
+if [ ! -f "$REGISTRY" ]; then
+  REGISTRY="$(mktemp)"
+  fetch_sdlc_file repos.json "$REGISTRY"
+fi
+
+# Reads the registry. `registry owner`, `registry repos` (every repository), `registry checks REPO`
+# (the checks the main ruleset requires: none while the repository is pending), `registry codeql
+# REPO` (prints yes or no). Plain python3 with the standard library, so any Python 3 works.
+registry() {
+  python3 - "$REGISTRY" "$@" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+what = sys.argv[2]
+kinds = data["kinds"]
+repos = {r["name"]: r for r in data["repos"]}
+def tiers(r):
+    return r.get("tiers", kinds[r["kind"]].get("tiers", []))
+def active(r):
+    return r.get("status", "active") == "active"
+if what == "owner":
+    print(data["owner"])
+elif what == "repos":
+    print("\n".join(r["name"] for r in data["repos"]))
+elif what == "checks":
+    r = repos[sys.argv[3]]
+    if active(r):
+        checks = list(r.get("checks", []))
+        for tier in tiers(r):
+            checks += data["tiers"][tier]
+        print("\n".join(checks))
+elif what == "codeql":
+    r = repos[sys.argv[3]]
+    print("yes" if active(r) and r.get("codeql", kinds[r["kind"]].get("codeql", False)) else "no")
+PY
+}
+
+OWNER="$(registry owner)"
+mapfile -t ALL_REPOS < <(registry repos)
 
 DRY_RUN=0
 REPORT=0
@@ -38,7 +80,7 @@ for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
     --report) REPORT=1 ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
     *) REPOS+=("$arg") ;;
   esac
 done
@@ -65,45 +107,19 @@ apply_ruleset() {
   fi
 }
 
-# The check names each repository's CI reports on pull requests (job names, or job display names),
-# separated by ";" because a name may contain spaces. The SDLC baseline jobs of a reusable workflow
-# report as "<caller job> / <job name>"; a job that is skipped (the preview build of a repository
-# that has none, the conventions job on a push) counts as passed.
-HYGIENE="hygiene / Workflow lint;hygiene / Secret scan;hygiene / Spelling and editorconfig;hygiene / Branch and title conventions"
-CONTENT="content / Documentation lint;content / Preview build"
-CODE="code / Code checks"
-declare -A REQUIRED_CHECKS=(
-  [coreforge]="checks;$HYGIENE;$CONTENT;$CODE"
-  [handbookforge]="checks;quickstart;template-install;publication-build;$HYGIENE;$CODE"
-  [handbooks-hub]="checks;portal-preview;$HYGIENE;$CODE"
-  [handbooks-template]="Fast checks;$HYGIENE;$CONTENT"
-  [handbook-sample-01]="Fast checks;$HYGIENE;$CONTENT"
-  [handbook-solutions-architecture]="Fast checks;$HYGIENE;$CONTENT"
-  [handbook-software-architecture]="Fast checks;$HYGIENE;$CONTENT"
-  [handbook-enterprise-architecture]="Fast checks;$HYGIENE;$CONTENT"
-  [docforge]="tests;sensitive-data;$HYGIENE;$CODE"
-  [docforge-solutions-architecture]="documents;$HYGIENE;$CONTENT"
-  [docforge-software-architecture]="documents;$HYGIENE;$CONTENT"
-  [docforge-enterprise-architecture]="documents;$HYGIENE;$CONTENT"
-  [designforge]="checks;$HYGIENE;$CODE"
-  [diagramforge]="checks;$HYGIENE;$CODE"
-  [mediaforge]="checks;$HYGIENE;$CODE"
-)
-
 # The rulesets live as JSON in sdlc/rulesets/ (one file per ruleset, matched by its "name"). The
 # "main" ruleset gets each repository's required checks added here.
-RULESETS_DIR="$(cd "$(dirname "$0")" && pwd)/rulesets"
-# When the script was downloaded on its own, fetch the ruleset files from CoreForge's main.
+RULESETS_DIR="$SDLC_DIR/rulesets"
 if [ ! -d "$RULESETS_DIR" ]; then
   RULESETS_DIR="$(mktemp -d)"
   for name in main release-tags; do
-    gh api "repos/$OWNER/coreforge/contents/sdlc/rulesets/$name.json" --jq .content | base64 -d > "$RULESETS_DIR/$name.json"
+    fetch_sdlc_file "rulesets/$name.json" "$RULESETS_DIR/$name.json"
   done
 fi
 
-# Code repositories get CodeQL "default setup" (free on public repositories): GitHub picks the
-# languages and runs it on pull requests and weekly, with no workflow to maintain.
-CODE_REPOS=" coreforge handbookforge handbooks-hub docforge mediaforge "
+# Code repositories (the registry's kinds with "codeql": true) get CodeQL "default setup" (free
+# on public repositories): GitHub picks the languages and runs it on pull requests and weekly,
+# with no workflow to maintain.
 
 # Turns on CodeQL default setup and reports what GitHub answered. A failure here is reported and
 # counted, never fatal: the rulesets below must still be applied. GitHub configures default setup
@@ -149,11 +165,6 @@ print(json.dumps(body, indent=2))
 PY
 }
 
-# The required checks of one repository, one per line (a check name may contain spaces).
-required_checks() {
-  tr ';' '\n' <<< "${REQUIRED_CHECKS[$1]:-}"
-}
-
 if [ "$REPORT" -eq 1 ]; then
   for repo in "${REPOS[@]}"; do
     if out=$(gh api "repos/$OWNER/$repo/branches/main/protection" 2>/dev/null); then
@@ -183,10 +194,10 @@ for repo in "${REPOS[@]}"; do
   run -X PATCH "repos/$OWNER/$repo" \
     -f "security_and_analysis[secret_scanning][status]=enabled" \
     -f "security_and_analysis[secret_scanning_push_protection][status]=enabled"
-  if [[ "$CODE_REPOS" == *" $repo "* ]]; then
+  if [ "$(registry codeql "$repo")" = yes ]; then
     enable_codeql "$repo"
   fi
-  mapfile -t checks < <(required_checks "$repo")
+  mapfile -t checks < <(registry checks "$repo")
   for file in "$RULESETS_DIR"/*.json; do
     name=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' "$file")
     if [ "$name" = "main" ]; then

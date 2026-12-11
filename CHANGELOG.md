@@ -5,6 +5,23 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The repository registry `sdlc/repos.json` (`coreforge.repos/v1`, `CF-DEC-006`): every
+  repository of the project with its kind, title, site, own CI checks, baseline tiers and status,
+  including DesignForge, DiagramForge, MediaForge, Forge Platform (kind `platform`; its site reads
+  the registry) and the three new security handbooks (`pending`: no required checks or CodeQL
+  until their CI runs). `coreforge.repos` and `coreforge repos`
+  check it, list repositories and sites, print a repository's required checks, and check the hub
+  catalog against it (`--catalog`).
+
+### Changed
+
+- `repo-settings.sh` reads the registry instead of its own `ALL_REPOS`, `REQUIRED_CHECKS` and
+  `CODE_REPOS`; downloaded on its own, it fetches `sdlc/repos.json` from `main`. The required
+  checks of the fifteen existing repositories are unchanged (tested). CodeQL default setup now
+  also covers DesignForge and DiagramForge, like every other forge.
+
 ## [0.8.0] - 2026-12-11
 
 ### Added
