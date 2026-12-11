@@ -306,3 +306,22 @@ def test_cli_stack_docs(tmp_path, capsys):
     assert main(["stack-docs", *args, "--write"]) == 0
     assert main(["stack-docs", *args]) == 0
     assert main(["stack-check", *args, "--exact"]) == 0
+
+
+def test_a_comment_line_above_names_the_pin(tmp_path):
+    hf = "9ec58577d2e50b8f16ab7bc3be057c94fa4bb76a"
+    registry = json.loads(json.dumps(EXACT))
+    registry["stack"]["forges"]["handbookforge"] = {"version": "v0.28.0", "sha": hf}
+    root = _product(tmp_path)
+    (root / "requirements.txt").write_text(
+        f"# HandbookForge v0.28.0 (9ec5857). Replace the full SHA when copied.\n"
+        f"handbookforge @ git+https://github.com/cesarcastrocuba/handbookforge.git@{hf}\n"
+    )
+    found = check_stack(root, registry, repo="product", docs=False)
+    assert found.data["found"]["forges"]["handbookforge"] == ["v0.28.0"]
+    # A comment that names another commit does not count.
+    (root / "requirements.txt").write_text(
+        f"# HandbookForge v0.28.0 (1234567).\nhandbookforge @ git+https://github.com/cesarcastrocuba/handbookforge.git@{hf}\n"
+    )
+    codes = _codes(check_stack(root, registry, repo="product", docs=False))
+    assert "stack-forge-unversioned" in codes
