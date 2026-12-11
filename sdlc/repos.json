@@ -25,6 +25,14 @@
       ],
       "codeql": true
     },
+    "platform": {
+      "description": "The platform's home: products, architecture, roadmap and cross-repository decisions",
+      "tiers": [
+        "hygiene",
+        "content"
+      ],
+      "codeql": false
+    },
     "hub": {
       "description": "The library: catalog of approved book releases and its portal",
       "tiers": [
@@ -124,6 +132,16 @@
       "title": "MediaForge",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/mediaforge/",
+      "checks": [
+        "checks"
+      ]
+    },
+    {
+      "name": "forge-platform",
+      "kind": "platform",
+      "title": "Forge Platform",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/forge-platform/",
       "checks": [
         "checks"
       ]

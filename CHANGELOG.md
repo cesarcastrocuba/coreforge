@@ -9,8 +9,9 @@ use semantic versioning.
 
 - The repository registry `sdlc/repos.json` (`coreforge.repos/v1`, `CF-DEC-006`): every
   repository of the project with its kind, title, site, own CI checks, baseline tiers and status,
-  including DesignForge, DiagramForge, MediaForge and the three new security handbooks (`pending`:
-  no required checks or CodeQL until their CI runs). `coreforge.repos` and `coreforge repos`
+  including DesignForge, DiagramForge, MediaForge, Forge Platform (kind `platform`; its site reads
+  the registry) and the three new security handbooks (`pending`: no required checks or CodeQL
+  until their CI runs). `coreforge.repos` and `coreforge repos`
   check it, list repositories and sites, print a repository's required checks, and check the hub
   catalog against it (`--catalog`).
 

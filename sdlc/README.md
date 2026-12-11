@@ -77,7 +77,7 @@ and the tests read it, so nobody edits the script.
 
 | Field | Meaning |
 | --- | --- |
-| `kind` | `forge`, `hub`, `template`, `book` or `cases`. The kind gives the default baseline `tiers` and whether CodeQL default setup runs (`kinds` at the top of the file) |
+| `kind` | `forge`, `platform`, `hub`, `template`, `book` or `cases`. The kind gives the default baseline `tiers` and whether CodeQL default setup runs (`kinds` at the top of the file) |
 | `title` | The name a site or portal shows for the repository |
 | `status` | `active`, or `pending` for a repository that exists but has no CI yet: it gets the settings and the rulesets, but no required checks and no CodeQL, so nothing blocks its first pull request. Switch it to `active` once its CI is green, then run `repo-settings.sh <repository>` |
 | `site` | The published site (GitHub Pages), or `null` |

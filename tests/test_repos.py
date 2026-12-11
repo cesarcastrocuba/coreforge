@@ -35,6 +35,7 @@ BEFORE = {
     "diagramforge": ["checks", *HYGIENE, *CODE],
     "mediaforge": ["checks", *HYGIENE, *CODE],
 }
+NEW = {"forge-platform": ["checks", *HYGIENE, *CONTENT]}
 PENDING = ["handbook-security-architecture", "handbook-secure-software-delivery", "handbook-detection-response"]
 
 
@@ -45,12 +46,12 @@ def _data() -> dict:
 def test_shipped_registry_is_valid():
     result = check_registry(_data())
     assert result.ok, [p.message for p in result.problems]
-    assert set(load_registry(REGISTRY).names()) == set(BEFORE) | set(PENDING)
+    assert set(load_registry(REGISTRY).names()) == set(BEFORE) | set(NEW) | set(PENDING)
 
 
 def test_required_checks_did_not_change():
     registry = load_registry(REGISTRY)
-    for name, checks in BEFORE.items():
+    for name, checks in {**BEFORE, **NEW}.items():
         assert registry.required_checks(name) == checks, name
 
 
