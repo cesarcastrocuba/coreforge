@@ -132,6 +132,20 @@ def check_registry(data: Mapping[str, Any], *, file: str | None = None) -> Resul
         for tier in value.get("tiers", ()):
             if tier not in registry.tiers:
                 error("repos-tier-unknown", f"kind {kind}: unknown tier {tier!r}")
+    stack = data.get("stack", {})
+    known_uses = {"python", "quarto", "uv", *stack.get("forges", {})}
+    for group in ("actions", "forges"):
+        for name, pin in stack.get(group, {}).items():
+            if not (
+                isinstance(pin, Mapping)
+                and re.fullmatch(r"v\d+(\.\d+)+", str(pin.get("version", "")))
+                and re.fullmatch(r"[0-9a-f]{40}", str(pin.get("sha", "")))
+            ):
+                error("repos-stack-pin", f"stack.{group}.{name}: needs 'version' (vX.Y.Z) and a 40-character 'sha'")
+    for entry in data.get("repos", []):
+        for item in entry.get("uses", []):
+            if item not in known_uses:
+                error("repos-uses", f"{entry.get('name')}: 'uses' names {item!r}, not python, quarto, uv or a forge")
     seen: set[str] = set()
     for repo in registry.repos:
         label = repo.name or "(no name)"

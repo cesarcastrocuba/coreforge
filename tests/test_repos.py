@@ -16,7 +16,8 @@ HYGIENE = [
     "hygiene / Branch and title conventions",
 ]
 CONTENT = ["content / Documentation lint", "content / Preview build"]
-CODE = ["code / Code checks"]
+# "code / Minimum Python" joined the code tier in 0.12.0 (CF-DEC-008).
+CODE = ["code / Code checks", "code / Minimum Python"]
 # What repo-settings.sh required before the registry existed: the registry must not change it.
 BEFORE = {
     "coreforge": ["checks", *HYGIENE, *CONTENT, *CODE],

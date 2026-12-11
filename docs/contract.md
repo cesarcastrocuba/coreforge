@@ -172,13 +172,24 @@ catalog (`catalog-*` codes). A portal or a site footer that links every product 
 
 ## Technical stack (`coreforge.stack`)
 
-`check_stack(root, registry, repo=)` compares a checkout with the registry's `stack`
-(`CF-DEC-007`; the repository's own `stack` overrides it, see `expected_stack`). Problems:
-`stack-requires-python`, `stack-python`, `stack-runner`, `stack-quarto`, `stack-quarto-unpinned`,
-`stack-action-old`, `stack-action-unversioned`, `stack-action-mixed`. `data.found` holds
-`requires_python`, `python`, `quarto`, `runners` and `actions` (action to versions), and
-`data.expected` the stack it was checked against. CLI: `coreforge stack-check --repo NAME
-[--registry sdlc/repos.json] [--root .] [--json] [--github]`.
+`check_stack(root, registry, repo=, exact=False, docs=None)` compares a checkout with the
+registry's `stack` (`CF-DEC-007`, `CF-DEC-008`; the repository's own `stack` overrides it, see
+`expected_stack`). Problems: `stack-requires-python`, `stack-python`, `stack-runner`,
+`stack-quarto`, `stack-quarto-unpinned`, `stack-uv`, `stack-uv-unpinned`, and for actions and forges
+`stack-{action,forge}-unversioned`, `-old`, `-sha`, `-mixed` and, with `exact`, `-drift`;
+`stack-undeclared` and `stack-unused` compare what the checkout uses with the entry's `uses`;
+`stack-docs-missing` and `stack-docs-stale` check the generated block of `CONTRIBUTING.md`
+(checked by default when the entry has `uses`). `data.found` holds `requires_python`, `python`,
+`quarto`, `uv`, `runners`, `actions` and `forges` (name to versions), `data.uses` what the
+checkout uses and `data.expected` the stack it was checked against. An action or forge entry is
+`{"version": "vX.Y.Z", "sha": "<40 hex>"}`; a bare version string is still read as a lowest version.
+
+`render_stack_docs` and `write_stack_docs` produce the block; `audit_stack(registry, checkouts,
+latest=)` checks many checkouts exactly (`data.repos`, problems prefixed with the repository) and
+reports `stack-registry-behind` when `latest` names a newer forge tag; `audit_markdown` renders its
+table. CLI: `coreforge stack-check --repo NAME [--registry sdlc/repos.json] [--root .] [--exact]
+[--json] [--github]`, `coreforge stack-docs --repo NAME [--write]` and `coreforge stack-audit
+[--repo NAME ...] [--summary FILE] [--no-tags] [--json]`.
 
 ## Versioning
 

@@ -5,6 +5,28 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Exact stack (`CF-DEC-008`): `sdlc/repos.json` pins each action and each forge release as
+  `{version, sha}`, adds `uv` (`0.13.14`) and a `uses` list per repository.
+- `coreforge stack-check` checks forge pins (reusable workflows, `pyproject.toml`,
+  `requirements*.txt`, `docforge.lock`), `setup-uv` versions, `uses`, and the generated stack block
+  of `CONTRIBUTING.md`; `--exact` refuses any version other than the registry's.
+- `coreforge stack-docs [--write]` writes that block; `coreforge stack-audit` clones every active
+  repository and checks it exactly, with a Markdown table (`stack-audit.yml`, daily and on each
+  registry change).
+
+### Changed
+
+- `reusable-hygiene.yml` runs `stack-check` with the CoreForge commit the caller pins for it (was
+  always `COREFORGE_REF`), exact inside CoreForge. **Breaking for callers on `enforce: true`**:
+  after moving to this release a repository needs the generated block (`coreforge stack-docs
+  --write`), a `# vX.Y.Z` comment on every forge pin, one commit per forge, and `version:` on
+  `setup-uv`.
+- The code tier's required checks add "code / Minimum Python".
+- `sdlc/templates/dependabot-actions.yml` ignores forge pins (`cesarcastrocuba/*`): they move with
+  the alignment pull requests.
+
 ## [0.11.0] - 2026-12-11
 
 ### Added

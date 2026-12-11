@@ -1,0 +1,45 @@
+# The technical stack audit (CF-DEC-008): clone every active repository of the registry and check
+# it exactly against the stack on main (Python, Quarto, uv, runner, actions and forge pins), and
+# compare the registry with the latest forge releases. Red means a product drifted or a release
+# was not aligned yet; the job summary shows one table of versions, stack-audit.json the details.
+name: stack-audit
+
+on:
+  schedule:
+    - cron: "41 5 * * *"
+  push:
+    branches: [main]
+    paths: [sdlc/repos.json]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: stack-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Stack audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install coreforge
+        run: python -m pip install --quiet .
+      - name: coreforge stack-audit
+        run: python -m coreforge stack-audit --summary "$GITHUB_STEP_SUMMARY" --json > stack-audit.json
+      - name: Upload the audit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stack-audit
+          path: stack-audit.json
+          retention-days: 30
