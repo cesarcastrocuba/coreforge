@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-11
+
 ### Added
 
 - `coreforge-docsite`: `[[links]]` in `site.toml` add navbar links to other sites (title, url,
