@@ -5,6 +5,13 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- The CoreForge documentation site, <https://cesarcastrocuba.github.io/coreforge/>: the `pages`
+  workflow builds `site.toml` with `coreforge-docsite` and the DesignForge `0.2.0` site theme
+  (`requirements-site.txt`), deploys it from `main` and checks the deployed pages with
+  `coreforge site-check`.
+
 ## [0.7.0] - 2026-12-11
 
 ### Added
