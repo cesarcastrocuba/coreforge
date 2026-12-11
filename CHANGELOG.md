@@ -14,6 +14,20 @@ use semantic versioning.
   (`requirements-site.txt`), deploys it from `main` and checks the deployed pages with
   `coreforge site-check`.
 
+### Changed
+
+- `coreforge-docsite` draws the forges' common header and footer (DesignForge `DF-DEC-003`):
+  - Header: the brand on the left; links on the right, each with an optional icon (`icon`).
+    Pages that share a `menu` go in one `<details>` dropdown. The repository link comes last,
+    with the GitHub icon.
+  - Footer: a bold `lead` line, then the licence line, the source link, `llms.txt` and the theme
+    credit.
+  - The icons come from the site theme's `theme.json` (`icons`). `copy_theme` now returns them as
+    a third value.
+  - New classes: `site-bar`, `site-menu`, `site-chevron`, `site-footer-lead`, `site-footer-links`.
+    The navigation is now a list.
+- The CoreForge site uses icons, a "Project" menu and a footer lead.
+
 ## [0.7.0] - 2026-12-11
 
 ### Added
