@@ -17,7 +17,7 @@ them.
 | --- | --- | --- |
 | Common | all | Branch name and Conventional Commit title, workflow lint (actionlint), workflow security (zizmor), secret scan of the history (gitleaks), spelling (typos), `.editorconfig`; Dependabot; actions pinned by commit; `SECURITY.md`; repository settings below |
 | Code | CoreForge, HandbookForge, hub, DocForge, MediaForge | Ruff lint and format, gradual type checks (mypy), coverage reported with a floor, CodeQL, dependency audit (pip-audit) |
-| Content | template, books, case sites | `reusable-content.yml`: build of the edition preview on every pull request (books) with an offline link check of the built HTML, Markdown lint and an offline link and anchor check of the repository documentation, Ruff on helper scripts; spelling comes from the common tier; the weekly external link check comes from the HandbookForge link-check work |
+| Content | template, books, case sites | `reusable-content.yml`: build of the edition preview on every pull request (books) with an offline link check of the built HTML, Markdown lint and an offline link and anchor check of the repository documentation, Ruff on helper scripts; spelling comes from the common tier; `external-links: true` on the weekly scheduled run adds the external link check |
 
 ## What CoreForge provides
 
@@ -78,6 +78,14 @@ ruleset files from CoreForge's `main`.
   inside `$PREVIEW_DIR/<html-dir>` offline, and uploads `content-preview` for 14 days. A failed
   build fails the job whatever `enforce` says, so a broken edition shows on the pull request and
   not at release time.
+
+**External links** (`external-links: true`): both lychee steps drop `--offline` and also check
+external URLs, with three retries, a 30-second timeout and HTTP 429 accepted as alive; lychee
+reads `.lycheeignore` (one regular expression per line) from the repository root and uses the
+job's `GITHUB_TOKEN` for github.com. The caller template turns it on only for its weekly
+scheduled run (`external-links: ${{ github.event_name == 'schedule' }}`), so pull requests stay
+offline and fast while link rot is still reported each week in the job summary. Findings follow
+`enforce` like the other checks.
 
 Books use the template as it is; it builds the edition with `build-book --preview` and checks
 the HTML edition. The case sites build their documents in their own `documents` job and call the
