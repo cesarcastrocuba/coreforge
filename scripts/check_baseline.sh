@@ -7,9 +7,11 @@ err() { echo "error: $*" >&2; fail=1; }
 
 # 1. The caller template points at this repository's reusable workflow, with the placeholders
 #    that sdlc/README.md tells adopters to replace.
-template=sdlc/templates/hygiene.yml
-grep -q 'uses: cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@COMMIT # vX.Y.Z' "$template" \
-  || err "$template must call cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@COMMIT # vX.Y.Z"
+for kind in hygiene code release; do
+  template=sdlc/templates/$kind.yml
+  grep -q "uses: cesarcastrocuba/coreforge/.github/workflows/reusable-$kind.yml@COMMIT # vX.Y.Z" "$template" \
+    || err "$template must call cesarcastrocuba/coreforge/.github/workflows/reusable-$kind.yml@COMMIT # vX.Y.Z"
+done
 if grep -rqi 'handbookforge/.github/workflows' sdlc/templates .github/workflows; then
   err "a template or workflow still calls a HandbookForge reusable workflow"
 fi
@@ -43,7 +45,14 @@ done
 grep -q 'uses: cesarcastrocuba/coreforge/.github/workflows/reusable-content.yml@COMMIT # vX.Y.Z' sdlc/templates/content.yml \
   || err "sdlc/templates/content.yml must call reusable-content.yml@COMMIT # vX.Y.Z"
 
-# 5. Every ruleset file is JSON with a name, and the names are unique.
+# 5. The reusable workflows that install coreforge pin the same released commit.
+refs=$(grep -h '^  COREFORGE_REF: "[0-9a-f]\{40\}" # v[0-9]*\.[0-9]*\.[0-9]*$' .github/workflows/reusable-*.yml | sort -u)
+[ "$(printf '%s\n' "$refs" | grep -c .)" -eq 1 ] \
+  || err "reusable-code.yml and reusable-release.yml must pin one COREFORGE_REF \"<sha>\" # vX.Y.Z"
+[ "$(grep -l '^  COREFORGE_REF:' .github/workflows/reusable-*.yml | wc -l)" -eq 2 ] \
+  || err "COREFORGE_REF is missing from reusable-code.yml or reusable-release.yml"
+
+# 6. Every ruleset file is JSON with a name, and the names are unique.
 names=$(python3 -c 'import json,sys; print("\n".join(json.load(open(f))["name"] for f in sys.argv[1:]))' sdlc/rulesets/*.json) \
   || err "a file in sdlc/rulesets/ is not a JSON ruleset with a name"
 [ "$(printf '%s\n' "$names" | sort | uniq -d)" = "" ] || err "two files in sdlc/rulesets/ share a name"

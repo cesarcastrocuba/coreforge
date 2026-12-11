@@ -14,6 +14,22 @@ use semantic versioning.
   artifact), the book caller `sdlc/templates/content.yml`, and its section in `sdlc/README.md`.
   Report-only by default; a failed preview build always fails.
 
+## [0.4.0] - 2026-12-10
+
+### Added
+
+- Code tier of the SDLC baseline: `reusable-code.yml` (Ruff with an explicit rule list and
+  optional format check, mypy on chosen paths, pip-audit, `coreforge licenses`; report-only
+  unless `enforce: true`) and the caller template `sdlc/templates/code.yml`. CoreForge runs it on
+  itself in blocking mode (`code.yml`).
+- `reusable-release.yml` and `sdlc/templates/release.yml`: `coreforge release-check`, optional
+  release files with `build-info.json` and `SHA256SUMS`, then the tag and the GitHub release;
+  dry run by default. CoreForge's own `release.yml` now calls it.
+- `repo-settings.sh` turns on CodeQL default setup for the code repositories (CoreForge,
+  HandbookForge, the hub, DocForge).
+- `scripts/check_baseline.sh` checks the three caller templates and that the reusable workflows
+  pin one CoreForge release.
+
 ## [0.3.0] - 2026-12-10
 
 ### Added

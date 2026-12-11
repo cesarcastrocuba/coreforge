@@ -15,6 +15,7 @@
 #     "main": pull request required, no force-push, no deletion, linear history;
 #     "release-tags": release tags (v*, toolkit-v*, template-v*) cannot be moved or
 #     deleted; creating them stays allowed for the release workflows.
+#   - CodeQL default setup on the code repositories (CODE_REPOS below);
 #   - required status checks on "main": each repository's own CI gate (REQUIRED_CHECKS below);
 #     the hygiene checks join once a repository switches them to `enforce: true`.
 #
@@ -91,6 +92,10 @@ if [ ! -d "$RULESETS_DIR" ]; then
   done
 fi
 
+# Code repositories get CodeQL "default setup" (free on public repositories): GitHub picks the
+# languages and runs it on pull requests and weekly, with no workflow to maintain.
+CODE_REPOS=" coreforge handbookforge handbooks-hub docforge "
+
 # Prints one ruleset file, with a required_status_checks rule for the named checks (if any).
 ruleset_body() {
   local file="$1"
@@ -148,6 +153,9 @@ for repo in "${REPOS[@]}"; do
   run -X PATCH "repos/$OWNER/$repo" \
     -f "security_and_analysis[secret_scanning][status]=enabled" \
     -f "security_and_analysis[secret_scanning_push_protection][status]=enabled"
+  if [[ "$CODE_REPOS" == *" $repo "* ]]; then
+    run -X PATCH "repos/$OWNER/$repo/code-scanning/default-setup" -f state=configured -f query_suite=default
+  fi
   mapfile -t checks < <(required_checks "$repo")
   for file in "$RULESETS_DIR"/*.json; do
     name=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["name"])' "$file")

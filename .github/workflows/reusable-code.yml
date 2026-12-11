@@ -1,0 +1,155 @@
+name: reusable-code
+
+# The code tier of the CoreForge SDLC baseline (sdlc/README.md), for repositories with Python code
+# (CoreForge, HandbookForge, the hub, DocForge, MediaForge). A caller pins this file by a released
+# commit; copy sdlc/templates/code.yml.
+#
+# With `enforce: false` every finding is reported as a warning and in the job summary, and the
+# job passes. With `enforce: true` a finding fails it. The repository's own tests stay in its own
+# CI; this tier adds lint, format, types, known vulnerabilities and licenses.
+
+on:
+  workflow_call:
+    inputs:
+      enforce:
+        description: Fail the job when a check finds something (false = report only).
+        type: boolean
+        default: false
+      python-version:
+        description: Python version to install the project with.
+        type: string
+        default: "3.12"
+      install:
+        description: Shell command that installs the project and its runtime dependencies.
+        type: string
+        default: python -m pip install -e .
+      ruff-select:
+        description: Ruff rules to check (explicit, so a Ruff upgrade does not add rules by surprise).
+        type: string
+        default: E4,E7,E9,F
+      ruff-paths:
+        description: Paths Ruff checks, separated by spaces.
+        type: string
+        default: "."
+      ruff-format:
+        description: Also check `ruff format --check` on the same paths.
+        type: boolean
+        default: false
+      mypy-paths:
+        description: Paths mypy checks, separated by spaces; empty skips mypy.
+        type: string
+        default: ""
+      audit:
+        description: Look for known vulnerabilities in the installed packages (pip-audit).
+        type: boolean
+        default: true
+      licenses:
+        description: Check the licenses of the installed packages (coreforge licenses).
+        type: boolean
+        default: true
+      license-exceptions:
+        description: Reviewed exceptions, one NAME=REASON per line.
+        type: string
+        default: ""
+
+permissions: {}
+
+env:
+  RUFF_VERSION: "0.17.7"
+  MYPY_VERSION: "2.4.1"
+  PIP_AUDIT_VERSION: "2.10.1"
+  # The CoreForge release that provides `coreforge licenses` (moved with each CoreForge release).
+  COREFORGE_REF: "7137400c1b4a8d0d9fca6a05e1feee56f6b2da2f" # v0.3.0
+
+jobs:
+  code:
+    name: Code checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      ENFORCE: ${{ inputs.enforce }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Install the project
+        env:
+          INSTALL: ${{ inputs.install }}
+        run: |
+          python -m pip install --upgrade pip
+          bash -c "$INSTALL"
+      - name: Install the checkers apart from the project
+        # The tools get their own environment, so their pins never change the project's packages.
+        run: |
+          python -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/python" -m pip install --quiet \
+            "ruff==${RUFF_VERSION}" "mypy==${MYPY_VERSION}" "pip-audit==${PIP_AUDIT_VERSION}"
+          python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" \
+            "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${COREFORGE_REF}"
+          echo "$RUNNER_TEMP/tools/bin" >> "$GITHUB_PATH"
+          echo "PROJECT_PYTHON=$(command -v python)" >> "$GITHUB_ENV"
+          echo "PROJECT_SITE=$(python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')" >> "$GITHUB_ENV"
+      - name: ruff check
+        env:
+          SELECT: ${{ inputs.ruff-select }}
+          PATHS: ${{ inputs.ruff-paths }}
+        run: |
+          status=0
+          # shellcheck disable=SC2086 # PATHS is a space-separated list on purpose.
+          ruff check --select "$SELECT" --output-format github $PATHS || status=$?
+          echo "- ruff check (${SELECT}): exit code ${status}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: ruff format --check
+        if: inputs.ruff-format
+        env:
+          PATHS: ${{ inputs.ruff-paths }}
+        run: |
+          status=0
+          # shellcheck disable=SC2086
+          ruff format --check $PATHS > format.out 2>&1 || status=$?
+          sed -E 's/^Would reformat: (.*)$/::warning file=\1::ruff format would change this file/' format.out
+          echo "- ruff format: $(grep -c '^Would reformat' format.out || true) file(s) to reformat" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: mypy
+        if: inputs.mypy-paths != ''
+        env:
+          PATHS: ${{ inputs.mypy-paths }}
+        run: |
+          status=0
+          # shellcheck disable=SC2086
+          mypy --python-executable "$PROJECT_PYTHON" $PATHS > mypy.out 2>&1 || status=$?
+          sed -E 's/^([^:]+):([0-9]+): error: (.*)$/::warning file=\1,line=\2::\3/' mypy.out
+          echo "- mypy: $(grep -c ': error:' mypy.out || true) error(s)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: pip-audit (known vulnerabilities in the installed packages)
+        if: inputs.audit
+        run: |
+          status=0
+          pip-audit --progress-spinner off --skip-editable --desc --path "$PROJECT_SITE" > audit.out 2>&1 || status=$?
+          cat audit.out
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::pip-audit found known vulnerabilities; see the log of this step."
+          fi
+          echo "- pip-audit: exit code ${status} (0 = none known)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: coreforge licenses
+        if: inputs.licenses
+        env:
+          EXCEPTIONS: ${{ inputs.license-exceptions }}
+        run: |
+          args=()
+          while IFS= read -r line; do
+            [ -n "$line" ] && args+=(--allow "$line")
+          done <<< "$EXCEPTIONS"
+          status=0
+          # coreforge runs in the project's Python, so it reads the project's installed packages.
+          export PYTHONPATH="$RUNNER_TEMP/coreforge"
+          "$PROJECT_PYTHON" -m coreforge licenses --product "${GITHUB_REPOSITORY#*/}" --json "${args[@]}" \
+            > licenses.json || status=$?
+          "$PROJECT_PYTHON" -m coreforge ci-report licenses.json || true
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi

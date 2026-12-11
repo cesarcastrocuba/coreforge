@@ -7,7 +7,7 @@ PYTHON ?= python
 check:
 	shellcheck sdlc/*.sh scripts/*.sh
 	actionlint
-	actionlint -shellcheck= sdlc/templates/hygiene.yml sdlc/templates/content.yml
+	actionlint -shellcheck= sdlc/templates/hygiene.yml sdlc/templates/code.yml sdlc/templates/release.yml sdlc/templates/content.yml
 	scripts/check_baseline.sh
 	$(PYTHON) -m ruff check .
 	$(PYTHON) -m ruff format --check .
