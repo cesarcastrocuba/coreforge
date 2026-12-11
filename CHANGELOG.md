@@ -18,6 +18,12 @@ use semantic versioning.
 - Documentation: `CF-DEC-005`, the "Static sites" section and adoption step of
   `docs/contract.md`, `README.md` and `STATUS.md`.
 
+### Fixed
+
+- `repo-settings.sh` reports the CodeQL default setup step: it prints the state GitHub reads back
+  (`configured` or not) and the API answer, and a failure there no longer stops the script before
+  the rulesets; the repositories left unconfigured are listed at the end.
+
 ### Changed
 
 - `repo-settings.sh` requires the blocking SDLC baseline jobs on `main` next to each repository's
