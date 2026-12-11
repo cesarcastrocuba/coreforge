@@ -22,6 +22,12 @@ on:
         description: Extended regular expression every pull request branch must match.
         type: string
         default: '^((feat|fix|docs|content|refactor|perf|test|build|ci|chore|release|revert)/[a-z0-9][a-z0-9._-]*|dependabot/.+)$'
+      stack:
+        description: >-
+          Check the repository against the technical stack in CoreForge's registry (coreforge
+          stack-check: Python, Quarto, runner, action versions).
+        type: boolean
+        default: true
       title-pattern:
         description: Extended regular expression for pull request titles (Conventional Commits).
         type: string
@@ -35,6 +41,9 @@ env:
   TYPOS_VERSION: "1.53.0"
   EDITORCONFIG_CHECKER_VERSION: "3.11.1"
   GITLEAKS_VERSION: "v8.30.1"
+  # The CoreForge release whose `coreforge stack-check` and sdlc/repos.json (the stack) the
+  # "Workflow lint" job uses (moved with each CoreForge release).
+  COREFORGE_REF: "fad3bc60ec54097377669f7ece5c247245ac105f" # v0.10.0
 
 jobs:
   workflows:
@@ -71,6 +80,20 @@ jobs:
           status=0
           zizmor --offline --format github .github/workflows || status=$?
           echo "- zizmor: exit code ${status} (0 = no findings)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: coreforge stack-check (Python, Quarto, runner and action versions)
+        if: inputs.stack
+        env:
+          ENFORCE: ${{ inputs.enforce }}
+        run: |
+          python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" \
+            "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${COREFORGE_REF}"
+          curl -fsSL -o "$RUNNER_TEMP/repos.json" \
+            "https://raw.githubusercontent.com/cesarcastrocuba/coreforge/${COREFORGE_REF}/sdlc/repos.json"
+          status=0
+          PYTHONPATH="$RUNNER_TEMP/coreforge" python -m coreforge stack-check \
+            --registry "$RUNNER_TEMP/repos.json" --repo "${GITHUB_REPOSITORY#*/}" --github || status=$?
+          echo "- stack-check: exit code ${status} (0 = matches the stack)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
 
   secrets:

@@ -69,7 +69,7 @@ env:
   MYPY_VERSION: "2.4.1"
   PIP_AUDIT_VERSION: "2.10.1"
   # The CoreForge release that provides `coreforge licenses` (moved with each CoreForge release).
-  COREFORGE_REF: "7137400c1b4a8d0d9fca6a05e1feee56f6b2da2f" # v0.3.0
+  COREFORGE_REF: "fad3bc60ec54097377669f7ece5c247245ac105f" # v0.10.0
 
 jobs:
   code:
