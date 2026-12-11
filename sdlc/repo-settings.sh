@@ -102,6 +102,34 @@ fi
 # languages and runs it on pull requests and weekly, with no workflow to maintain.
 CODE_REPOS=" coreforge handbookforge handbooks-hub docforge "
 
+# Turns on CodeQL default setup and reports what GitHub answered. A failure here is reported and
+# counted, never fatal: the rulesets below must still be applied. GitHub configures default setup
+# asynchronously, so the state is read back after the request.
+CODEQL_FAILED=()
+enable_codeql() {
+  local repo="$1" out state
+  if [ "$DRY_RUN" -eq 1 ]; then
+    echo "  would run: gh api -X PATCH repos/$OWNER/$repo/code-scanning/default-setup -f state=configured -f query_suite=default"
+    return
+  fi
+  if ! out=$(gh api -X PATCH "repos/$OWNER/$repo/code-scanning/default-setup" \
+      -f state=configured -f query_suite=default 2>&1); then
+    echo "  CodeQL default setup FAILED: $out" >&2
+    CODEQL_FAILED+=("$repo")
+    return
+  fi
+  for _ in 1 2 3 4 5 6; do
+    state=$(gh api "repos/$OWNER/$repo/code-scanning/default-setup" --jq .state 2>/dev/null || echo unknown)
+    [ "$state" = configured ] && break
+    sleep 5
+  done
+  echo "  CodeQL default setup: $state"
+  if [ "$state" != configured ]; then
+    echo "  (GitHub answered: $out)" >&2
+    CODEQL_FAILED+=("$repo")
+  fi
+}
+
 # Prints one ruleset file, with a required_status_checks rule for the named checks (if any).
 ruleset_body() {
   local file="$1"
@@ -153,7 +181,7 @@ for repo in "${REPOS[@]}"; do
     -f "security_and_analysis[secret_scanning][status]=enabled" \
     -f "security_and_analysis[secret_scanning_push_protection][status]=enabled"
   if [[ "$CODE_REPOS" == *" $repo "* ]]; then
-    run -X PATCH "repos/$OWNER/$repo/code-scanning/default-setup" -f state=configured -f query_suite=default
+    enable_codeql "$repo"
   fi
   mapfile -t checks < <(required_checks "$repo")
   for file in "$RULESETS_DIR"/*.json; do
@@ -165,4 +193,9 @@ for repo in "${REPOS[@]}"; do
     fi
   done
 done
+if [ ${#CODEQL_FAILED[@]} -gt 0 ]; then
+  echo "CodeQL default setup is not configured in: ${CODEQL_FAILED[*]}" >&2
+  echo "Open Settings > Code security > Code scanning > CodeQL analysis > Set up > Default there," >&2
+  echo "or re-run this script for those repositories once the error above is fixed." >&2
+fi
 echo "Done. Check one repository under Settings > Rules > Rulesets."
