@@ -23,7 +23,7 @@ jobs:
       contents: read
     uses: cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@<commit> # vX.Y.Z
     with:
-      enforce: false
+      enforce: true
 ```
 
 Copy [`sdlc/templates/hygiene.yml`](sdlc/templates/hygiene.yml) and follow

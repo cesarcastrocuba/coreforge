@@ -93,6 +93,9 @@ content tier for the documentation lint only.
 
 ## Rollout
 
+The rollout ran in these steps between 2026-12-10 and 2026-12-11; a new repository follows the
+same order, faster.
+
 1. Repository settings: the Owner runs `sdlc/repo-settings.sh --dry-run`, then without
    `--dry-run`.
 2. Common tier in report-only mode: one pull request per repository adds `hygiene.yml`,
@@ -103,7 +106,7 @@ content tier for the documentation lint only.
    repository, listed in `.git-blame-ignore-revs`, before `ruff-format: true`.
 4. Content tier: HTML build on pull requests, spelling and Markdown lint.
 5. Each repository switches to `enforce: true` once it is clean, and the Owner marks the checks
-   as required in the `main` ruleset.
+   as required in the `main` ruleset (`CF-DEC-004`: done for every repository on 2026-12-11).
 
 ## Adopting the baseline in a repository
 
