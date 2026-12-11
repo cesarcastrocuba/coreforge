@@ -5,6 +5,13 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `reusable-content.yml` input `external-links` (default `false`): both lychee steps also check
+  external URLs, with retries, a timeout, HTTP 429 accepted and `.lycheeignore` honoured. The
+  caller template `sdlc/templates/content.yml` runs weekly (Monday 06:17 UTC) and turns it on only
+  for the scheduled run; pull requests stay offline.
+
 ## [0.5.0] - 2026-12-11
 
 ### Added

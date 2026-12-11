@@ -11,6 +11,8 @@ name: reusable-content
 #     what it asks for, checks the links inside the built HTML offline, and uploads the preview.
 #     A failed build always fails the job, because a build that breaks on a pull request would
 #     otherwise first break at release time. Leave `build-command` empty to skip it.
+# With `external-links: true` both lychee steps also check external URLs (retries, 429 accepted,
+# `.lycheeignore` honoured); callers turn it on for their weekly scheduled run only.
 # Tool versions are pinned here; bump them in one pull request and record it in CHANGELOG.md.
 
 on:
@@ -45,9 +47,13 @@ on:
         type: string
         default: ""
       html-dir:
-        description: Directory inside $PREVIEW_DIR whose HTML is link-checked offline; empty skips it.
+        description: Directory inside $PREVIEW_DIR whose HTML is link-checked; empty skips it.
         type: string
         default: ""
+      external-links:
+        description: Also check external URLs (network) in both lychee steps; meant for a weekly schedule.
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -106,21 +112,31 @@ jobs:
           count=$(grep -cE '^[^ :]+:[0-9]+' "$RUNNER_TEMP/mdl.out" || true)
           echo "- markdownlint: ${count} finding(s)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then cat "$RUNNER_TEMP/mdl.out"; exit "$status"; fi
-      - name: lychee --offline (relative links and anchors in the documentation)
+      - name: lychee (links and anchors in the documentation)
         env:
           ENFORCE: ${{ inputs.enforce }}
           GLOBS: ${{ inputs.markdown-globs }}
+          EXTERNAL: ${{ inputs.external-links }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           read -r -a globs <<< "$GLOBS"
+          # Offline by default (relative links and anchors). External mode adds the network check;
+          # lychee reads .lycheeignore from the repository root and GITHUB_TOKEN for github.com.
+          mode=(--offline)
+          label=offline
+          if [ "$EXTERNAL" = "true" ]; then
+            mode=(--max-retries 3 --retry-wait-time 5 --timeout 30 --accept '200..=299,429')
+            label=external
+          fi
           status=0
-          lychee --offline --include-fragments --no-progress --format markdown \
+          lychee "${mode[@]}" --include-fragments --no-progress --format markdown \
             --output "$RUNNER_TEMP/lychee.md" "${globs[@]}" || status=$?
           cat "$RUNNER_TEMP/lychee.md"
           if [ "$status" -ne 0 ]; then
-            echo "::warning::lychee found broken relative links or anchors; see the job summary."
+            echo "::warning::lychee (${label}) found broken links or anchors; see the job summary."
             cat "$RUNNER_TEMP/lychee.md" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "- lychee (offline): no broken links" >> "$GITHUB_STEP_SUMMARY"
+            echo "- lychee (${label}): no broken links" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
       - name: Ruff (helper scripts)
@@ -192,21 +208,29 @@ jobs:
           echo "${LYCHEE_SHA256}  $RUNNER_TEMP/lychee.tgz" | sha256sum --check --strict
           tar -xzf "$RUNNER_TEMP/lychee.tgz" -C "$RUNNER_TEMP" --strip-components=1 \
             lychee-x86_64-unknown-linux-gnu/lychee
-      - name: lychee --offline (links inside the built HTML)
+      - name: lychee (links inside the built HTML)
         if: inputs.html-dir != ''
         env:
           ENFORCE: ${{ inputs.enforce }}
           HTML_DIR: ${{ inputs.html-dir }}
+          EXTERNAL: ${{ inputs.external-links }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
+          mode=(--offline)
+          label=offline
+          if [ "$EXTERNAL" = "true" ]; then
+            mode=(--max-retries 3 --retry-wait-time 5 --timeout 30 --accept '200..=299,429')
+            label=external
+          fi
           status=0
-          "$RUNNER_TEMP/lychee" --offline --include-fragments --no-progress --format markdown \
+          "$RUNNER_TEMP/lychee" "${mode[@]}" --include-fragments --no-progress --format markdown \
             --root-dir "$PREVIEW_DIR/$HTML_DIR" --output "$RUNNER_TEMP/lychee-html.md" \
             "$PREVIEW_DIR/$HTML_DIR" || status=$?
           if [ "$status" -ne 0 ]; then
-            echo "::warning::lychee found broken links inside the built HTML; see the job summary."
+            echo "::warning::lychee (${label}) found broken links inside the built HTML; see the job summary."
             cat "$RUNNER_TEMP/lychee-html.md" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "- lychee (built HTML, offline): no broken links" >> "$GITHUB_STEP_SUMMARY"
+            echo "- lychee (built HTML, ${label}): no broken links" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
       - name: Upload the preview
