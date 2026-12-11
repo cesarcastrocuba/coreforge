@@ -1,9 +1,8 @@
 # CoreForge
 
-The common base of the project's forges: **HandbookForge** (handbooks), **DocForge** (documents)
-and **MediaForge** (videos, when it starts). CoreForge holds what every repository of the project
-shares, so each forge keeps only its own product logic. Documentation site:
-<https://cesarcastrocuba.github.io/coreforge/>.
+The common base of the forges (the whole family: <https://cesarcastrocuba.github.io/forge-platform/>).
+CoreForge holds what every repository shares, so each forge keeps only its own product logic.
+Documentation site: <https://cesarcastrocuba.github.io/coreforge/>.
 
 | Part | State | Where |
 | --- | --- | --- |
