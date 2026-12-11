@@ -12,10 +12,12 @@ license = { text = "MIT" }
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1"]
+site = ["markdown>=3.6,<4"]
+dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1", "markdown>=3.6,<4", "types-Markdown"]
 
 [project.scripts]
 coreforge = "coreforge.cli:main"
+coreforge-docsite = "coreforge.docsite:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
