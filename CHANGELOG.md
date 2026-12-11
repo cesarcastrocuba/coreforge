@@ -10,9 +10,6 @@ use semantic versioning.
 - The extraction clean-up table moved to the Forge Platform roadmap (`PLAT-DEC-001`,
   `PLAT-DEC-002`); `STATUS.md` links to it, and the README's introduction points to the platform
   site for the forge family.
-
-### Changed
-
 - The registry's forge releases move to CoreForge v0.12.1, DesignForge v0.4.3 and HandbookForge
   v0.29.0, the releases every product aligned to; the reusable workflows' fallback
   `COREFORGE_REF` moves to v0.12.1 and the documentation site to DesignForge v0.4.3. Dependabot
