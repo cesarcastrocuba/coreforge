@@ -9,6 +9,10 @@ use semantic versioning.
 
 ### Added
 
+- Python 3.14 (`CF-DEC-009`): the registry's `python.minimum` and `python.ci` are `3.14`; the
+  `coreforge` package requires Python 3.14 or later; every reusable workflow runs 3.14 and
+  `reusable-code.yml`'s `python-version` and `minimum-python` default to it. **Breaking**: callers
+  move `requires-python` and their `python-version` literals to 3.14 with this release.
 - Exact stack (`CF-DEC-008`): `sdlc/repos.json` pins each action and each forge release as
   `{version, sha}`, adds `uv` (`0.13.14`) and a `uses` list per repository.
 - `coreforge stack-check` checks forge pins (reusable workflows, `pyproject.toml`,

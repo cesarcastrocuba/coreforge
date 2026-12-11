@@ -83,7 +83,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Install coreforge
         run: python -m pip install "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${COREFORGE_REF}"
       - name: Check the commit, the version files, the changelog and the tag

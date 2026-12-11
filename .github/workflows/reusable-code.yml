@@ -18,7 +18,7 @@ on:
       python-version:
         description: Python version to install the project with.
         type: string
-        default: "3.12"
+        default: "3.14"
       install:
         description: Shell command that installs the project and its runtime dependencies.
         type: string
@@ -54,7 +54,7 @@ on:
       minimum-python:
         description: The lowest Python the package supports (the registry's stack, python.minimum).
         type: string
-        default: "3.11"
+        default: "3.14"
       minimum-python-command:
         description: >-
           Shell command run after `install` on `minimum-python`, such as the fast tests; empty skips

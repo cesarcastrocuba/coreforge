@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Install actionlint and zizmor
         run: python -m pip install "actionlint-py==${ACTIONLINT_PY_VERSION}" "zizmor==${ZIZMOR_VERSION}"
       - name: actionlint (syntax, expressions and shell in workflows)
@@ -153,7 +153,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - name: Install typos and editorconfig-checker
         run: python -m pip install "typos==${TYPOS_VERSION}" "editorconfig-checker==${EDITORCONFIG_CHECKER_VERSION}"
       - name: typos (spelling in code and documentation)

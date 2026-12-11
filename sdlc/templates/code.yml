@@ -28,5 +28,5 @@ jobs:
       ruff-paths: src tests
       ruff-format: false
       mypy-paths: ""
-      # Runs `install` and this command on the stack's minimum Python (3.11); empty skips the job.
+      # Runs `install` and this command on the stack's minimum Python (3.14); empty skips the job.
       minimum-python-command: python -m pytest -q

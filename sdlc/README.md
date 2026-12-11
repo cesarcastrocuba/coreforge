@@ -103,8 +103,8 @@ versions the project uses, and each repository entry says what it uses (`uses`):
 
 | Key | Value | Checked in |
 | --- | --- | --- |
-| `python.minimum` | `3.11` | `requires-python = ">=3.11"` in `pyproject.toml`; the code tier's "Minimum Python" job |
-| `python.ci` | `3.12` | every literal `python-version:` in the workflows (or the minimum, for the minimum-version job) |
+| `python.minimum` | `3.14` | `requires-python = ">=3.14"` in `pyproject.toml`; the code tier's "Minimum Python" job |
+| `python.ci` | `3.14` | every literal `python-version:` in the workflows (or the minimum, for the minimum-version job) |
 | `quarto` | `1.11.9` | `quarto-actions/setup` must name `version:`; every `quarto-version:` and `QUARTO_VERSION` literal |
 | `uv` | `0.13.14` | `setup-uv` must name `version:` |
 | `runner` | `ubuntu-24.04` | every literal `runs-on:` (a `${{ matrix.os }}` matrix is left alone) |
