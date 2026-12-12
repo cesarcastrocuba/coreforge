@@ -5,6 +5,11 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The registry's CoreForge release moves to v0.13.1 (`8b214ad`); the reusable workflows' fallback
+  `COREFORGE_REF` follows.
+
 ## [0.13.1] - 2026-12-11
 
 ### Changed

@@ -44,7 +44,7 @@ env:
   GITLEAKS_VERSION: "v8.30.1"
   # Fallback for "Workflow lint" when the caller's pin of this workflow cannot be read: the
   # CoreForge release whose `coreforge stack-check` and sdlc/repos.json (the stack) it uses.
-  COREFORGE_REF: "ad319ca53d597af2a6061866b35cdce5d8d57434" # v0.13.0
+  COREFORGE_REF: "8b214ad934825db1078a58d678fffb3252b50990" # v0.13.1
 
 jobs:
   workflows:
