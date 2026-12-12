@@ -5,8 +5,13 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.13.1] - 2026-12-11
+
 ### Changed
 
+- The registry's DiagramForge release moves to v0.2.0 (`1cbc147`, the books' Graphviz renderer,
+  DiagramForge `DG-DEC-002`), and HandbookForge's entry `uses` DiagramForge: `handbookforge
+  diagrams` depends on it.
 - The registry's forge releases move to CoreForge v0.13.0 and DesignForge v0.5.0 (which no longer
   pins a CoreForge commit, DesignForge `DF-DEC-004`); the reusable workflows' fallback
   `COREFORGE_REF` and the documentation site follow.
