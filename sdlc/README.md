@@ -26,7 +26,8 @@ them.
 | `.github/workflows/reusable-hygiene.yml` | The common tier, called with `uses:` and pinned by commit. `enforce: false` reports findings as warnings; `enforce: true` fails the job. |
 | `.github/workflows/reusable-code.yml` | The code tier: Ruff with an explicit rule list (and optionally `ruff format --check`), mypy on chosen paths, pip-audit on the installed packages and `coreforge licenses`; report-only unless `enforce: true`. The repository's own tests stay in its CI. |
 | `.github/workflows/reusable-release.yml` | The release step: `coreforge release-check` (version files, changelog section, new tag), optional release files with `build-info.json` and `SHA256SUMS`, then the tag and the GitHub release. Dry run by default; never moves a tag. |
-| `sdlc/templates/hygiene.yml`, `code.yml`, `release.yml` | The caller workflows to copy into a repository; replace `COMMIT` and `vX.Y.Z`. |
+| `.github/workflows/reusable-pages.yml` | The documentation-site step: runs the caller's `build-command` (with optional `quarto-version`, `uv-version`, `apt-packages`, `pip-requirements` and `expose-token`), uploads `site-dir`, and when `deploy: true` deploys it to Pages and runs `coreforge site-check` on the home page and `check-pages` (`product` names the result). The check installs the CoreForge commit the caller pins for this workflow. |
+| `sdlc/templates/hygiene.yml`, `code.yml`, `release.yml`, `pages.yml` | The caller workflows to copy into a repository; replace `COMMIT` and `vX.Y.Z`. |
 | `.github/workflows/reusable-content.yml` | The content tier (see [Content tier](#content-tier)), called the same way. |
 | `sdlc/templates/content.yml` | Its caller for a book; a case site keeps only `enforce`. |
 | `sdlc/templates/dependabot-actions.yml` | Dependabot for content repositories (actions only). Code repositories add their package ecosystem. |
@@ -203,6 +204,9 @@ same order, faster.
 6. A repository that releases with `workflow_dispatch` can replace its release script with
    `sdlc/templates/release.yml`, listing its `version-files`; a build job that uploads an
    artifact passes it as `artifact-name` so the release attaches it with its checksums.
+7. A repository with a documentation site copies `sdlc/templates/pages.yml`, sets its
+   `build-command` (which writes `_site`, or `site-dir`) and the pages `check-pages` opens after
+   deploying. The caller job grants `pages: write` and `id-token: write`.
 
 ## From report-only to blocking
 

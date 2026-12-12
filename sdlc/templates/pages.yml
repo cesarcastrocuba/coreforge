@@ -1,0 +1,30 @@
+name: pages
+
+# Builds the documentation site on every pull request and deploys it to GitHub Pages from main,
+# then checks the deployed pages. Source: https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  pages:
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: cesarcastrocuba/coreforge/.github/workflows/reusable-pages.yml@COMMIT # vX.Y.Z
+    with:
+      build-command: |
+        python -m pip install -r requirements-site.txt
+        python -m designforge.sitetheme export _theme
+        coreforge-docsite site.toml --theme-dir _theme --out _site
+      deploy: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+      check-pages: guide.html

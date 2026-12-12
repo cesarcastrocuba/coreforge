@@ -7,7 +7,7 @@ err() { echo "error: $*" >&2; fail=1; }
 
 # 1. The caller template points at this repository's reusable workflow, with the placeholders
 #    that sdlc/README.md tells adopters to replace.
-for kind in hygiene code release; do
+for kind in hygiene code release pages; do
   template=sdlc/templates/$kind.yml
   grep -q "uses: cesarcastrocuba/coreforge/.github/workflows/reusable-$kind.yml@COMMIT # vX.Y.Z" "$template" \
     || err "$template must call cesarcastrocuba/coreforge/.github/workflows/reusable-$kind.yml@COMMIT # vX.Y.Z"
@@ -45,12 +45,18 @@ done
 grep -q 'uses: cesarcastrocuba/coreforge/.github/workflows/reusable-content.yml@COMMIT # vX.Y.Z' sdlc/templates/content.yml \
   || err "sdlc/templates/content.yml must call reusable-content.yml@COMMIT # vX.Y.Z"
 
+# 4c. The pages step: inputs documented.
+for input in build-command site-dir deploy check-pages product quarto-version uv-version apt-packages pip-requirements expose-token; do
+  grep -q "^      $input:" .github/workflows/reusable-pages.yml || err "reusable-pages.yml lost input $input"
+  grep -q "$input" sdlc/README.md || err "sdlc/README.md does not mention input $input"
+done
+
 # 5. The reusable workflows that install coreforge pin the same released commit.
 refs=$(grep -h '^  COREFORGE_REF: "[0-9a-f]\{40\}" # v[0-9]*\.[0-9]*\.[0-9]*$' .github/workflows/reusable-*.yml | sort -u)
 [ "$(printf '%s\n' "$refs" | grep -c .)" -eq 1 ] \
   || err "the reusable workflows must pin one COREFORGE_REF \"<sha>\" # vX.Y.Z"
-[ "$(grep -l '^  COREFORGE_REF:' .github/workflows/reusable-*.yml | wc -l)" -eq 3 ] \
-  || err "COREFORGE_REF is missing from reusable-hygiene.yml, reusable-code.yml or reusable-release.yml"
+[ "$(grep -l '^  COREFORGE_REF:' .github/workflows/reusable-*.yml | wc -l)" -eq 4 ] \
+  || err "COREFORGE_REF is missing from reusable-hygiene.yml, reusable-code.yml, reusable-release.yml or reusable-pages.yml"
 
 # 6. Every ruleset file is JSON with a name, and the names are unique.
 names=$(python3 -c 'import json,sys; print("\n".join(json.load(open(f))["name"] for f in sys.argv[1:]))' sdlc/rulesets/*.json) \

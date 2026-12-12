@@ -5,6 +5,18 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-12
+
+### Added
+
+- `reusable-pages.yml`: the documentation-site step every forge copied (build, upload, Pages
+  deployment, `coreforge site-check` of the deployed pages). Inputs `build-command`, `site-dir`,
+  `deploy`, `check-pages`, `product`, `quarto-version`, `uv-version`, `apt-packages`,
+  `pip-requirements`, `expose-token`; caller template `sdlc/templates/pages.yml`. The check installs
+  the CoreForge commit the caller pins for this workflow. CoreForge's own site uses it.
+- `coreforge.reproducible.zip_tree`: reproducible ZIP of a directory (sorted entries, one time
+  stamp, mode 0644), byte-identical to HandbookForge's `archive_tree`, which it replaces.
+
 ### Changed
 
 - The registry's HandbookForge release moves to v0.30.0 (`971f562`: `handbookforge diagrams` on

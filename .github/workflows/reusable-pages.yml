@@ -1,0 +1,178 @@
+name: reusable-pages
+
+# The documentation-site step of the SDLC baseline (sdlc/README.md): build a static site, deploy it
+# to GitHub Pages and check from outside that every page and every asset it loads is served
+# (`coreforge site-check`). A caller's pages workflow calls it pinned by a released commit; copy
+# sdlc/templates/pages.yml. The caller decides when to deploy (`deploy: true`, normally pushes to
+# main); otherwise the site is only built, so a pull request proves the build without publishing.
+
+on:
+  workflow_call:
+    inputs:
+      build-command:
+        description: Shell commands that write the site into site-dir (run with bash -euo pipefail).
+        type: string
+        required: true
+      site-dir:
+        description: Directory the build writes and the deployment publishes.
+        type: string
+        default: _site
+      deploy:
+        description: Deploy the built site to Pages and check it (the caller passes its own condition).
+        type: boolean
+        default: false
+      check-pages:
+        description: Space-separated pages that site-check opens besides the home page, such as "guide.html faq.html".
+        type: string
+        default: ""
+      product:
+        description: Product name in site-check's result (`--product`); empty = the repository name.
+        type: string
+        default: ""
+      quarto-version:
+        description: Quarto version to install before the build; empty installs none.
+        type: string
+        default: ""
+      uv-version:
+        description: uv version to install before the build; empty installs none.
+        type: string
+        default: ""
+      apt-packages:
+        description: Space-separated Ubuntu packages to install before the build.
+        type: string
+        default: ""
+      pip-requirements:
+        description: Requirements file to install with pip before the build; empty installs none.
+        type: string
+        default: ""
+      expose-token:
+        description: Give the build the run's read-only token as GITHUB_TOKEN (for example to read star counts).
+        type: boolean
+        default: false
+      timeout-minutes:
+        description: Time limit of the build job.
+        type: number
+        default: 30
+
+permissions: {}
+
+env:
+  COREFORGE_REF: "8b214ad934825db1078a58d678fffb3252b50990" # v0.13.1
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Sitemap lastmod dates come from each page's last commit.
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install uv
+        if: inputs.uv-version != ''
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: ${{ inputs.uv-version }}
+          enable-cache: false
+          python-version: "3.14"
+      - name: Install Quarto
+        if: inputs.quarto-version != ''
+        uses: quarto-dev/quarto-actions/setup@8a96df13519ee81fd526f2dfca5962811136661b # v2.2.0
+        with:
+          version: ${{ inputs.quarto-version }}
+      - name: Install system packages
+        if: inputs.apt-packages != ''
+        env:
+          PACKAGES: ${{ inputs.apt-packages }}
+        run: |
+          read -r -a packages <<< "$PACKAGES"
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+      - name: Install Python requirements
+        if: inputs.pip-requirements != ''
+        env:
+          REQUIREMENTS: ${{ inputs.pip-requirements }}
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r "$REQUIREMENTS"
+      - name: Build the site
+        env:
+          BUILD_COMMAND: ${{ inputs.build-command }}
+          SITE_DIR: ${{ inputs.site-dir }}
+          EXPOSE_TOKEN: ${{ inputs.expose-token }}
+          RUN_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$EXPOSE_TOKEN" = "true" ]; then export GITHUB_TOKEN="$RUN_TOKEN"; fi
+          unset RUN_TOKEN
+          bash -euo pipefail -c "$BUILD_COMMAND"
+          test -f "$SITE_DIR/index.html" || { echo "::error::the build wrote no $SITE_DIR/index.html"; exit 1; }
+          echo "- site: $(find "$SITE_DIR" -type f | wc -l) files in $SITE_DIR" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the exact generated site
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ inputs.site-dir }}
+
+  deploy:
+    name: Deploy to Pages
+    if: inputs.deploy
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - name: Deploy the site artifact
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # A deployment can succeed and still serve pages whose stylesheets answer 404.
+  verify:
+    name: Check the deployed site
+    if: inputs.deploy
+    needs: deploy
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install the CoreForge release this repository pins for this workflow
+        run: |
+          ref=$(grep -rhoE 'cesarcastrocuba/coreforge/\.github/workflows/reusable-pages\.yml@[0-9a-f]{40}' \
+            .github/workflows | head -n 1 | cut -d@ -f2 || true)
+          if [ "${GITHUB_REPOSITORY}" = "cesarcastrocuba/coreforge" ]; then
+            python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" .
+          else
+            ref=${ref:-$COREFORGE_REF}
+            python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" \
+              "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${ref}"
+          fi
+      - name: Check that the deployed site serves every asset its pages load
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+          PAGES: ${{ inputs.check-pages }}
+          PRODUCT: ${{ inputs.product }}
+        run: |
+          args=()
+          read -r -a pages <<< "$PAGES"
+          for page in "${pages[@]}"; do args+=(--page "$page"); done
+          PYTHONPATH="$RUNNER_TEMP/coreforge" python -m coreforge site-check "$PAGE_URL" "${args[@]}" \
+            --product "${PRODUCT:-${GITHUB_REPOSITORY#*/}}"
