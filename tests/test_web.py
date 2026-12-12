@@ -2,6 +2,7 @@ import json
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
@@ -208,3 +209,42 @@ def test_cli_site_check_against_a_local_server(tmp_path, capsys):
     assert code == 1
     assert [p["code"] for p in data["problems"]] == ["site-asset-missing"]
     assert main(["site-check", "http://example.org/"]) == 2
+
+
+def test_set_head_tags_replaces_managed_tags() -> None:
+    from coreforge.site import HeadTag, serialize_json_ld, set_head_tags
+
+    page = (
+        '<html><head>\n  <meta name="description" content="old">\n  <meta property="og:title" content="T">\n'
+        '  <meta property="og:image:width" content="1">\n'
+        '<script type="application/ld+json">{}</script>\n</head><body><p>keep</p></body></html>'
+    )
+    result = set_head_tags(
+        page,
+        [HeadTag("name", "description", 'new "q"')],
+        remove=[("property", "og:image:width")],
+        json_ld=[{"@type": "Book", "name": "<A&B>"}],
+    )
+    assert result.endswith("</head><body><p>keep</p></body></html>")
+    assert 'content="old"' not in result and "og:image:width" not in result
+    assert '<meta property="og:title" content="T">' in result
+    assert '  <meta name="description" content="new &quot;q&quot;">' in result
+    assert serialize_json_ld({"@type": "Book", "name": "<A&B>"}) in result
+    assert set_head_tags(page, [], json_ld=None).count("application/ld+json") == 1
+
+
+def test_stamp_sitemap_exclude(tmp_path: Path) -> None:
+    from coreforge.site import stamp_sitemap
+
+    for name in ("index.html", "404.html", "site_libs/x.html", "a b.html"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("<p>x</p>", encoding="utf-8")
+    seen: list[str] = []
+    listed = stamp_sitemap(
+        tmp_path,
+        site_url="https://example.org/s",
+        exclude=["404.html", "site_libs/"],
+        lastmod=lambda rel: seen.append(rel) or "2026-12-12",
+    )
+    assert listed == ["https://example.org/s/a%20b.html", "https://example.org/s/"]
+    assert "a b.html" in seen

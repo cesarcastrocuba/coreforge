@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "coreforge"
-version = "0.15.0"
+version = "0.16.0"
 description = "The common base of the project's forges: result model, doctor probes, build metadata, CI reports, release and pin checks"
 readme = "README.md"
 requires-python = ">=3.14"
@@ -13,6 +13,7 @@ dependencies = []
 
 [project.optional-dependencies]
 site = ["markdown>=3.6,<4"]
+evidence = ["playwright>=1.49"]
 dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1", "markdown>=3.6,<4", "types-Markdown"]
 
 [project.scripts]
