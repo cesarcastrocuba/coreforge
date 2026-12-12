@@ -96,7 +96,10 @@ Locally, the `coreforge-commit-msg` and `coreforge-branch` hooks of
 `source_date_epoch()` returns `SOURCE_DATE_EPOCH` when set, else the commit's committer time;
 `reproducible_env(epoch)` sets `SOURCE_DATE_EPOCH` and `TZ=UTC` for a build step and restores
 them; `coreforge source-date-epoch` prints it for shell steps. The same value goes to
-`build-info.json`.
+`build-info.json`. `zip_tree(source, output, epoch)` archives a directory reproducibly: regular
+files in sorted order, every entry stamped with the epoch (no earlier than 1980, the ZIP minimum),
+mode 0644, deflated; it refuses symlinks, an empty tree and an output inside the source. The same
+tree and epoch always give the same bytes.
 
 ## Pull request reports (`coreforge.prcomment`)
 

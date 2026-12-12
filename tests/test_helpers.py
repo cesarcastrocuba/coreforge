@@ -1,6 +1,8 @@
 import os
 import subprocess
 
+import pytest
+
 from coreforge.licenses import PackageLicense, check_licenses, is_copyleft_only
 from coreforge.prcomment import marker, upsert_comment
 from coreforge.reproducible import epoch_datetime, reproducible_env, source_date_epoch
@@ -88,3 +90,59 @@ def test_upsert_comment_updates_then_creates():
     existing.pop()
     assert upsert_comment("o/r", 5, "ci", "again", http=http) == ("created", 3)
     assert calls[-1][0] == "POST"
+
+
+def _tree(root):
+    (root / "b").mkdir(parents=True)
+    (root / "b" / "two.txt").write_text("two", encoding="utf-8")
+    (root / "one.txt").write_text("one", encoding="utf-8")
+    return root
+
+
+def test_zip_tree_is_reproducible(tmp_path):
+    import zipfile
+
+    from coreforge.reproducible import zip_tree
+
+    source = _tree(tmp_path / "src")
+    first, second = tmp_path / "a.zip", tmp_path / "b.zip"
+    zip_tree(source, first, 1_700_000_000)
+    (source / "one.txt").touch()  # a newer file time must not change the archive
+    zip_tree(source, second, 1_700_000_000)
+    assert first.read_bytes() == second.read_bytes()
+    with zipfile.ZipFile(first) as archive:
+        infos = archive.infolist()
+    assert [info.filename for info in infos] == ["b/two.txt", "one.txt"]
+    assert {info.date_time for info in infos} == {(2023, 11, 14, 22, 13, 20)}
+    assert {info.external_attr >> 16 for info in infos} == {0o100644}
+
+
+def test_zip_tree_clamps_to_the_zip_epoch(tmp_path):
+    import zipfile
+
+    from coreforge.reproducible import zip_tree
+
+    output = tmp_path / "old.zip"
+    zip_tree(_tree(tmp_path / "src"), output, 0)
+    with zipfile.ZipFile(output) as archive:
+        assert archive.infolist()[0].date_time == (1980, 1, 1, 0, 0, 0)
+
+
+def test_zip_tree_refuses_bad_inputs(tmp_path):
+    from coreforge.reproducible import zip_tree
+
+    source = _tree(tmp_path / "src")
+    for output, epoch in ((source / "inside.zip", 1), (tmp_path / "x.zip", -1)):
+        with pytest.raises(ValueError):
+            zip_tree(source, output, epoch)
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    with pytest.raises(ValueError, match="empty"):
+        zip_tree(empty, tmp_path / "e.zip", 1)
+    (source / "link").symlink_to(source / "one.txt")
+    with pytest.raises(ValueError, match="symlinks"):
+        zip_tree(source, tmp_path / "l.zip", 1)
+    done = tmp_path / "done.zip"
+    done.write_bytes(b"")
+    with pytest.raises(FileExistsError):
+        zip_tree(_tree(tmp_path / "s2"), done, 1)
