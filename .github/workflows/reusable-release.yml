@@ -53,7 +53,7 @@ on:
 permissions: {}
 
 env:
-  COREFORGE_REF: "71511764f2be701be908e82c12bc8e51635ac097" # v0.15.0
+  COREFORGE_REF: "238e7335f987f2ce4cca51dc91d64519113f0fd1" # v0.16.0
 
 jobs:
   release:
