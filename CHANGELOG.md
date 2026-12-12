@@ -7,6 +7,8 @@ use semantic versioning.
 
 ### Changed
 
+- The registry's HandbookForge release moves to v0.30.0 (`971f562`: `handbookforge diagrams` on
+  DiagramForge 0.2.0); the hub, the sample and the architecture books pin it.
 - The registry's CoreForge release moves to v0.13.1 (`8b214ad`); the reusable workflows' fallback
   `COREFORGE_REF` follows.
 
