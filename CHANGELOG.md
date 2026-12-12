@@ -5,6 +5,10 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Registry `stack.tools`: the quality and build tools by version (actionlint-py, editorconfig-checker, gitleaks, lychee, markdownlint-cli2, mypy, pip-audit, Playwright, pytest, ruff, shellcheck-py, typos, zizmor). `coreforge stack-check` reads every literal tool version (a `<TOOL>_VERSION:` workflow variable, `tool==X.Y.Z` or `tool@X.Y.Z` in workflows, `pyproject.toml` and `requirements*.txt`, `uv.lock` packages) and reports `stack-tool-old`, `stack-tool-mixed` and, with `--exact` and in `stack-audit`, `stack-tool-drift`; `data.found.tools` lists them for the platform's versions page. The registry check rejects a tool without a plain `X.Y.Z`.
+
 ### Changed
 
 - Registry `stack.forges` at the wave 3 releases (CoreForge v0.16.0, DesignForge v0.8.0, HandbookForge v0.34.0); reusable workflows fall back to `COREFORGE_REF` v0.16.0; the docs site builds with DesignForge v0.8.0.

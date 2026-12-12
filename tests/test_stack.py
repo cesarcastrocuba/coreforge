@@ -325,3 +325,73 @@ def test_a_comment_line_above_names_the_pin(tmp_path):
     )
     codes = _codes(check_stack(root, registry, repo="product", docs=False))
     assert "stack-forge-unversioned" in codes
+
+
+# --- stack.tools: the quality and build tools, by version ---
+
+TOOLS = {"stack": {"tools": {"ruff": "0.17.7", "pip-audit": "2.10.1", "lychee": "0.24.2", "pytest": "9.2.0"}}}
+
+TOOLS_WORKFLOW = """env:
+  RUFF_VERSION: "0.17.7"
+  PIP_AUDIT_VERSION: "2.10.1"
+  LYCHEE_VERSION: "lychee-v0.24.2"
+  QUARTO_VERSION: "1.11.9"
+  OTHER_VERSION: "1.0.0"
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: python -m pip install "ruff==${RUFF_VERSION}" "pip-audit==2.10.1"
+      # pip install "ruff==0.1.0" in a comment is not a pin
+"""
+
+
+def _tools_repo(tmp_path: Path, workflow: str = TOOLS_WORKFLOW, pyproject: str = "", lock: str = "") -> Path:
+    (tmp_path / ".github" / "workflows").mkdir(parents=True)
+    (tmp_path / ".github" / "workflows" / "ci.yml").write_text(workflow)
+    if pyproject:
+        (tmp_path / "pyproject.toml").write_text(pyproject)
+    if lock:
+        (tmp_path / "uv.lock").write_text(lock)
+    return tmp_path
+
+
+def test_tools_are_read_from_variables_literals_and_locks(tmp_path):
+    pyproject = '[project]\nname = "x"\n[project.optional-dependencies]\ndev = ["pytest==9.2.0", "ruff>=0.6"]\n'
+    lock = 'version = 1\n\n[[package]]\nname = "pytest"\nversion = "9.2.0"\n'
+    result = check_stack(_tools_repo(tmp_path, pyproject=pyproject, lock=lock), TOOLS, exact=True)
+    assert result.ok, result.problems
+    assert result.data["found"]["tools"] == {
+        "lychee": ["0.24.2"],
+        "pip-audit": ["2.10.1"],
+        "pytest": ["9.2.0"],
+        "ruff": ["0.17.7"],
+    }
+
+
+def test_tools_old_newer_and_mixed(tmp_path):
+    workflow = TOOLS_WORKFLOW.replace('RUFF_VERSION: "0.17.7"', 'RUFF_VERSION: "0.16.0"').replace(
+        '"pip-audit==2.10.1"', '"pip-audit==2.11.0"'
+    )
+    lock = 'version = 1\n\n[[package]]\nname = "ruff"\nversion = "0.17.7"\n'
+    root = _tools_repo(tmp_path, workflow=workflow, lock=lock)
+    # ruff 0.16.0 (variable) and 0.17.7 (lock); pip-audit 2.10.1 (variable) and 2.11.0 (literal).
+    assert _codes(check_stack(root, TOOLS)) == ["stack-tool-mixed", "stack-tool-mixed", "stack-tool-old"]
+    exact = _codes(check_stack(root, TOOLS, exact=True))
+    assert exact == ["stack-tool-drift", "stack-tool-drift", "stack-tool-mixed", "stack-tool-mixed"]
+
+
+def test_registry_tools_need_plain_versions():
+    registry = json.loads((ROOT / "sdlc" / "repos.json").read_text())
+    registry["stack"]["tools"]["ruff"] = "v0.17.7"
+    assert "repos-stack-tool" in [item.code for item in check_registry(registry).problems]
+
+
+def test_coreforge_installs_the_registry_tools():
+    """The registry's tools are the versions CoreForge's own workflows and package pin."""
+
+    registry = json.loads((ROOT / "sdlc" / "repos.json").read_text())
+    found = check_stack(ROOT, registry, repo="coreforge", exact=True).data["found"]["tools"]
+    # Playwright is pinned by the products that drive a browser (HandbookForge's edition preview);
+    # CoreForge's `evidence` extra only sets a lowest version.
+    assert set(found) == set(registry["stack"]["tools"]) - {"playwright"}
