@@ -168,7 +168,9 @@ root.
 
 `load_registry(path)` reads `sdlc/repos.json` (`coreforge.repos/v1`, `CF-DEC-006`) into a
 `Registry` of `Repo` entries (`name`, `kind`, `title`, `status`, `site`, `checks`, `tiers`,
-`codeql`, `catalog`). `required_checks(name)` gives what the `main` ruleset requires (none while
+`codeql`, `catalog`, and for a case site `pack`, `read_branch`, `companion_of`).
+`packaged_registry()` reads the copy shipped in the package; `repository(name)`, `companions(book)`
+and `by_catalog(slug)` answer the questions the forges' sites ask. `required_checks(name)` gives what the `main` ruleset requires (none while
 `pending`), `sites()` the active repositories with a site, `check_registry(data)` the problems
 (`repos-*` codes) and `check_catalog(registry, books)` the drift between the registry and the hub
 catalog (`catalog-*` codes). A portal or a site footer that links every product reads

@@ -1,0 +1,452 @@
+{
+  "schema": "coreforge.repos/v1",
+  "owner": "cesarcastrocuba",
+  "stack": {
+    "python": {
+      "minimum": "3.14",
+      "ci": "3.14"
+    },
+    "quarto": "1.11.9",
+    "uv": "0.13.14",
+    "runner": "ubuntu-24.04",
+    "actions": {
+      "actions/checkout": {
+        "version": "v7.0.1",
+        "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1"
+      },
+      "actions/configure-pages": {
+        "version": "v6.0.0",
+        "sha": "45bfe0192ca1faeb007ade9deae92b16b8254a0d"
+      },
+      "actions/deploy-pages": {
+        "version": "v5.0.1",
+        "sha": "368f82528645a54fb793d4d04e342629a3f51346"
+      },
+      "actions/download-artifact": {
+        "version": "v8.0.2",
+        "sha": "9000827ccba6bdab643e8b6fd33ac0654aef8333"
+      },
+      "actions/setup-python": {
+        "version": "v7.1.0",
+        "sha": "6d4fd22b20465ccc0f7354476588e8df7c9ca0e0"
+      },
+      "actions/upload-artifact": {
+        "version": "v7.0.2",
+        "sha": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+      },
+      "actions/upload-pages-artifact": {
+        "version": "v5.0.0",
+        "sha": "fc324d3547104276b827a68afc52ff2a11cc49c9"
+      },
+      "astral-sh/setup-uv": {
+        "version": "v6.8.0",
+        "sha": "d0cc045d04ccac9d8b7881df0226f9e82c39688e"
+      },
+      "quarto-dev/quarto-actions/setup": {
+        "version": "v2.2.0",
+        "sha": "8a96df13519ee81fd526f2dfca5962811136661b"
+      }
+    },
+    "forges": {
+      "coreforge": {
+        "version": "v0.14.0",
+        "sha": "52c4c12f45785e020cd92630713301ff663550a9"
+      },
+      "designforge": {
+        "version": "v0.6.0",
+        "sha": "47f850368700ab21314d8474408181e775e76c1c"
+      },
+      "diagramforge": {
+        "version": "v0.2.0",
+        "sha": "1cbc147766254a0700a958f50db1794a3c73bf20"
+      },
+      "docforge": {
+        "version": "v0.7.0",
+        "sha": "f968015089fbcb086794c10368620eb380929feb"
+      },
+      "handbookforge": {
+        "version": "v0.31.0",
+        "sha": "f354fc8ec56709ecfc069d867a9f5b1079bf8053"
+      }
+    }
+  },
+  "tiers": {
+    "hygiene": [
+      "hygiene / Workflow lint",
+      "hygiene / Secret scan",
+      "hygiene / Spelling and editorconfig",
+      "hygiene / Branch and title conventions"
+    ],
+    "content": [
+      "content / Documentation lint",
+      "content / Preview build"
+    ],
+    "code": [
+      "code / Code checks",
+      "code / Minimum Python"
+    ]
+  },
+  "kinds": {
+    "forge": {
+      "description": "A product: shared code, its CLI and its documentation site",
+      "tiers": [
+        "hygiene",
+        "code"
+      ],
+      "codeql": true
+    },
+    "platform": {
+      "description": "The platform's home: products, architecture, roadmap and cross-repository decisions",
+      "tiers": [
+        "hygiene",
+        "content"
+      ],
+      "codeql": false
+    },
+    "hub": {
+      "description": "The library: catalog of approved book releases and its portal",
+      "tiers": [
+        "hygiene",
+        "code"
+      ],
+      "codeql": true
+    },
+    "template": {
+      "description": "The book template that new handbooks start from",
+      "tiers": [
+        "hygiene",
+        "content"
+      ],
+      "codeql": false
+    },
+    "book": {
+      "description": "One handbook: canonical manuscript and its editions",
+      "tiers": [
+        "hygiene",
+        "content"
+      ],
+      "codeql": false
+    },
+    "cases": {
+      "description": "Worked cases built with DocForge, published as a site",
+      "tiers": [
+        "hygiene",
+        "content"
+      ],
+      "codeql": false
+    }
+  },
+  "repos": [
+    {
+      "name": "coreforge",
+      "kind": "forge",
+      "title": "CoreForge",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/coreforge/",
+      "checks": [
+        "checks"
+      ],
+      "uses": [
+        "python",
+        "designforge"
+      ],
+      "tiers": [
+        "hygiene",
+        "content",
+        "code"
+      ]
+    },
+    {
+      "name": "handbookforge",
+      "kind": "forge",
+      "title": "HandbookForge",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/handbookforge/",
+      "checks": [
+        "checks",
+        "quickstart",
+        "template-install",
+        "publication-build"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "designforge",
+        "diagramforge"
+      ]
+    },
+    {
+      "name": "docforge",
+      "kind": "forge",
+      "title": "DocForge",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge/",
+      "checks": [
+        "tests",
+        "sensitive-data"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "uv",
+        "coreforge",
+        "designforge",
+        "diagramforge"
+      ]
+    },
+    {
+      "name": "designforge",
+      "kind": "forge",
+      "title": "DesignForge",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/designforge/",
+      "checks": [
+        "checks"
+      ],
+      "uses": [
+        "python",
+        "coreforge"
+      ]
+    },
+    {
+      "name": "diagramforge",
+      "kind": "forge",
+      "title": "DiagramForge",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/diagramforge/",
+      "checks": [
+        "checks"
+      ],
+      "uses": [
+        "python",
+        "coreforge",
+        "designforge"
+      ]
+    },
+    {
+      "name": "mediaforge",
+      "kind": "forge",
+      "title": "MediaForge",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/mediaforge/",
+      "checks": [
+        "checks"
+      ],
+      "uses": [
+        "python",
+        "coreforge",
+        "designforge"
+      ]
+    },
+    {
+      "name": "forge-platform",
+      "kind": "platform",
+      "title": "Forge Platform",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/forge-platform/",
+      "checks": [
+        "checks"
+      ],
+      "uses": [
+        "python",
+        "coreforge",
+        "designforge",
+        "diagramforge"
+      ]
+    },
+    {
+      "name": "handbooks-hub",
+      "kind": "hub",
+      "title": "Handbook Hub",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/handbooks-hub/",
+      "checks": [
+        "checks",
+        "portal-preview"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbooks-template",
+      "kind": "template",
+      "title": "Handbook template",
+      "status": "active",
+      "site": null,
+      "checks": [
+        "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbook-sample-01",
+      "kind": "book",
+      "title": "Sample handbook",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/handbook-sample-01/",
+      "checks": [
+        "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbook-solutions-architecture",
+      "kind": "book",
+      "title": "Solutions Architecture Handbook",
+      "status": "active",
+      "catalog": "solutions-architecture-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-solutions-architecture/",
+      "checks": [
+        "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbook-software-architecture",
+      "kind": "book",
+      "title": "Software Architecture Handbook",
+      "status": "active",
+      "catalog": "software-architecture-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-software-architecture/",
+      "checks": [
+        "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbook-enterprise-architecture",
+      "kind": "book",
+      "title": "Enterprise Architecture Handbook",
+      "status": "active",
+      "catalog": "enterprise-architecture-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-enterprise-architecture/",
+      "checks": [
+        "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbook-security-architecture",
+      "kind": "book",
+      "title": "Security Architecture Handbook",
+      "status": "active",
+      "site": null,
+      "checks": [
+        "Fast checks"
+      ],
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbook-secure-software-delivery",
+      "kind": "book",
+      "title": "Secure Software Delivery Handbook",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "Fast checks"
+      ]
+    },
+    {
+      "name": "handbook-detection-response",
+      "kind": "book",
+      "title": "Detection and Incident Response Handbook",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "Fast checks"
+      ]
+    },
+    {
+      "name": "docforge-solutions-architecture",
+      "kind": "cases",
+      "title": "Solutions architecture cases",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-solutions-architecture/",
+      "checks": [
+        "documents"
+      ],
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
+      ],
+      "pack": "architecture",
+      "read_branch": "read",
+      "companion_of": "handbook-solutions-architecture"
+    },
+    {
+      "name": "docforge-software-architecture",
+      "kind": "cases",
+      "title": "Software architecture cases",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-software-architecture/",
+      "checks": [
+        "documents"
+      ],
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
+      ],
+      "pack": "architecture",
+      "read_branch": "read",
+      "companion_of": "handbook-software-architecture"
+    },
+    {
+      "name": "docforge-enterprise-architecture",
+      "kind": "cases",
+      "title": "Enterprise architecture cases",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-enterprise-architecture/",
+      "checks": [
+        "documents"
+      ],
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
+      ],
+      "pack": "architecture",
+      "read_branch": "read",
+      "companion_of": "handbook-enterprise-architecture"
+    }
+  ]
+}

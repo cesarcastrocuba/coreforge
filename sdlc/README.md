@@ -85,6 +85,16 @@ and the tests read it, so nobody edits the script.
 | `checks` | The repository's own CI gate, as its jobs report on pull requests |
 | `tiers` | Optional: overrides the kind's tiers (CoreForge also runs `content`). `tiers` at the top of the file maps each tier to its job names |
 | `catalog` | A book listed in the hub catalog names its catalog slug |
+| `pack` | A case site: the DocForge package its documents belong to (`architecture`) |
+| `read_branch` | A case site: the branch where its release publishes the cases as Markdown that github.com renders |
+| `companion_of` | A case site: the registered book whose sections its cases develop; the book links it (HandbookForge `HF-DEC-007`) |
+
+The registry also ships inside the `coreforge` package (`coreforge/registry.json`, read with
+`coreforge.repos.packaged_registry()`), so a forge that pins CoreForge reads the sites, case sites
+and companions without a list of its own: DocForge's site switcher and HandbookForge's companion
+links come from it. After editing `sdlc/repos.json`, run `make registry` (`make check` fails while
+the two differ). The repository's address is `https://github.com/<owner>/<name>`
+(`Registry.repository(name)`).
 
 The registry says what a repository *is*; the hub catalog says what a book *publishes* (edition
 title, summary, releases, reading URL). Neither copies the other: `coreforge repos --catalog
