@@ -1,8 +1,11 @@
 """Visual evidence for pull requests: page screenshots, PDF pages as PNG and before/after diffs.
 
-HandbookForge, DocForge and DiagramForge each took screenshots and compared them their own way. A
-visual change should come with the same evidence everywhere: the pages at fixed viewports in light
-and dark, a side-by-side image of each changed page and the share of changed pixels.
+HandbookForge (preview and audit scripts) and DocForge (brand parity script) each took screenshots
+and compared them their own way. A visual change should come with the same evidence everywhere: the
+pages at fixed viewports in light and dark, a side-by-side image of each changed page and the share
+of changed pixels. DiagramForge's ``compare`` command is a different job (a redrawn diagram beside
+the original picture, scaled to one height, without a diff), and DiagramForge imports no forge, so
+it does not use this module.
 
 - :func:`serve`: a local HTTP server for a built site (pages that fetch their own assets need it);
 - :func:`capture`: screenshot pages at each viewport and colour scheme, named
