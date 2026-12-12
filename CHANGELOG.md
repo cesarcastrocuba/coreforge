@@ -5,6 +5,10 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Registry `stack.forges`: CoreForge v0.14.0, DesignForge v0.6.0, DocForge v0.7.0 (wave 1 of the 2026-12-12 extraction plan); reusable workflows fall back to CoreForge v0.14.0 (`COREFORGE_REF`); the docs site uses DesignForge v0.6.0.
+
 ## [0.14.0] - 2026-12-12
 
 ### Added
