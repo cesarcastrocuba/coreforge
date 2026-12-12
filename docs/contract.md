@@ -127,13 +127,37 @@ in DesignForge, which supports several selectable themes.
 | --- | --- |
 | `llms_txt(title, summary, sections, details=, empty=)` | An [llms.txt](https://llmstxt.org/) index: H1 title, one-line summary, H2 sections of `Link(text, url, note)`; an `Optional` section holds links a reader may skip |
 | `robots_txt(site_url)` | Allow every crawler and name `sitemap.xml` |
-| `stamp_sitemap(site, site_url=, lastmod=)` | Canonical folder URLs (`docs/` instead of `docs/index.html`), every published page listed, one `lastmod` per URL from the forge's callback (a commit date, never the build clock); idempotent |
+| `stamp_sitemap(site, site_url=, lastmod=, exclude=)` | Canonical folder URLs (`docs/` instead of `docs/index.html`), every published page listed (except `exclude`: exact pages or folders ending in `/`), one `lastmod` per URL from the forge's callback (a commit date, never the build clock); idempotent |
 | `add_head_metadata(markup, canonical=, og_type=, json_ld=)` | Adds the canonical link, `og:url`, `og:type` and JSON-LD a page lacks, never replacing what is there; `website_ld`, `breadcrumb_ld` and `json_ld_script` build the payloads |
+| `set_head_tags(markup, tags, remove=, json_ld=)` | Replaces a page's description, Open Graph and Twitter `<meta>` tags (`HeadTag(attr, key, content)`) and, when given, its JSON-LD (`serialize_json_ld`), keeping `</head>` onward byte-identical; for forges that own those tags (book SEO, `CF-DEC-010`) |
 | `hidden_site_paths(names)` | Paths a static host does not publish (a component starting with `.`) |
 | `check_site(url, pages)` / `coreforge site-check URL --page P` | After a deployment, every page and every stylesheet, script and image it loads from its own origin answers 200; retries while the host catches up. Problems `site-page-missing`, `site-asset-missing` |
 | `contrast_ratio(fg, bg)`, `check_contrast(pairs)` | WCAG 2.2 contrast; `contrast-low` for a pair below its minimum (4.5 text, 3.0 large text and graphics) |
 
 Redirect pages (`http-equiv="refresh"`, Quarto aliases) get no metadata and no sitemap entry.
+
+## Documentation currency (`coreforge.currency`)
+
+Decision: `CF-DEC-010`. A version written in prose ("the template pins toolkit `0.33.0`") must match
+the file that owns it. A forge declares `Fact(name, values, source)` (read with
+`read_source(root, {"file", "toml"|"json"|"regex"})`, or built by the forge for other formats) and
+`Statement(fact, pattern, files, group=, mode=, stop_at_history=, message=)`; `check_currency(root,
+CurrencyConfig(...))` returns `doc-currency-version` for a `match` statement whose value is not a
+fact value, or a `forbid` statement whose value is one (a release only a catalog may state), and
+`doc-currency-stale` for wording that describes shipped work as pending. History files and, per
+statement, everything after a `## History`/`## Changelog` heading are not checked. `coreforge
+doc-currency --config doc-currency.toml [--root .] [--json]` reads the same from TOML.
+
+## Visual evidence (`coreforge.evidence`, extra `evidence`)
+
+Decision: `CF-DEC-010`. A visual change carries the same evidence in every repository:
+`serve(site)` (local HTTP), `capture(base_url, pages, out, viewports=, schemes=)` (screenshots
+named `<page>.<viewport>.<scheme>.png`, desktop 1440x900 and phone 390x844, light and dark),
+`compare(before, after, out)` (side-by-side PNGs and the changed-pixel ratio in `compare.json`),
+`contact_sheet(frames, path)` and `pdf_to_png(pdf, out, dpi=)` (Poppler `pdftoppm`). The browser
+steps need Playwright (`coreforge[evidence]` and `playwright install chromium`); the pixel work runs
+in that browser. `coreforge evidence capture|compare|pdf` runs them from a workflow; `compare`
+warns (`evidence-changed`) above `--threshold`, and a missing tool is `evidence-unavailable`.
 
 ### Documentation sites (`coreforge.docsite`)
 

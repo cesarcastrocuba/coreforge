@@ -18,13 +18,14 @@ from . import __version__
 from .buildinfo import BuildInfo, collect_artifacts, lock_entry, verify_checksums, write_build_info
 from .ci import report
 from .conventions import check_branch, check_commit_message, check_header, check_tag, load_conventions
+from .currency import doc_currency
 from .licenses import check_licenses
 from .pins import check_pins, find_pins
 from .prcomment import upsert_comment
 from .release import release_check
 from .repos import check_catalog, check_registry, parse_registry
 from .reproducible import source_date_epoch
-from .result import EXIT_ERROR, Result, exit_code, render_text
+from .result import EXIT_ERROR, Result, Severity, exit_code, render_text
 from .sitecheck import SiteCheckError, check_site
 from .stack import audit_markdown, audit_stack, check_stack, latest_release, write_stack_docs
 
@@ -163,6 +164,33 @@ def _stack_check(args: argparse.Namespace) -> int:
         from .result import github_annotations
 
         sys.stdout.write(github_annotations(result))
+    return _emit(result, args.json)
+
+
+def _doc_currency(args: argparse.Namespace) -> int:
+    return _emit(doc_currency(Path(args.root), Path(args.config), product=args.product), args.json)
+
+
+def _evidence(args: argparse.Namespace) -> int:
+    from . import evidence
+
+    result = Result(command=f"evidence {args.action}", product=args.product)
+    try:
+        if args.action == "capture":
+            with evidence.serve(Path(args.site)) as base:
+                files = evidence.capture(base, args.page or ["index.html"], Path(args.out), full_page=args.full_page)
+            result.artifacts.extend(str(path) for path in files)
+        elif args.action == "compare":
+            report = evidence.compare(Path(args.before), Path(args.after), Path(args.out))
+            result.data["compare"] = report
+            for name, row in report.items():
+                if row["ratio"] > args.threshold:
+                    result.add("evidence-changed", f"{name}: {row['ratio']:.2%} of pixels changed", Severity.WARNING)
+        else:
+            files = evidence.pdf_to_png(Path(args.pdf), Path(args.out), dpi=args.dpi)
+            result.artifacts.extend(str(path) for path in files)
+    except evidence.EvidenceError as exc:
+        result.add("evidence-unavailable", str(exc))
     return _emit(result, args.json)
 
 
@@ -318,6 +346,33 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--write", action="store_true", help="write or refresh the block")
     common(p)
     p.set_defaults(func=_stack_docs)
+
+    p = sub.add_parser("doc-currency", help="check that versions stated in the documentation match their sources")
+    p.add_argument("--config", default="doc-currency.toml", help="facts and statements (default doc-currency.toml)")
+    p.add_argument("--root", default=".", help="the checkout to read (default .)")
+    common(p)
+    p.set_defaults(func=_doc_currency)
+
+    p = sub.add_parser("evidence", help="screenshots, PDF pages as PNG and before/after diffs for a pull request")
+    actions = p.add_subparsers(dest="action", required=True)
+    q = actions.add_parser("capture", help="screenshot pages of a built site at each viewport and scheme")
+    q.add_argument("site", help="the built site directory")
+    q.add_argument("--page", action="append", help="page path inside the site (repeatable; default index.html)")
+    q.add_argument("--out", required=True, help="directory for the PNG files")
+    q.add_argument("--full-page", action="store_true", help="capture the whole page, not the viewport")
+    common(q)
+    q = actions.add_parser("compare", help="side-by-side PNGs and changed-pixel ratios of two captures")
+    q.add_argument("before")
+    q.add_argument("after")
+    q.add_argument("--out", required=True)
+    q.add_argument("--threshold", type=float, default=0.0, help="warn above this changed ratio (default 0)")
+    common(q)
+    q = actions.add_parser("pdf", help="the pages of a PDF as PNG files (needs pdftoppm)")
+    q.add_argument("pdf")
+    q.add_argument("--out", required=True)
+    q.add_argument("--dpi", type=int, default=72)
+    common(q)
+    p.set_defaults(func=_evidence)
 
     p = sub.add_parser("stack-audit", help="clone every active repository and check it exactly against the stack")
     p.add_argument("--registry", default="sdlc/repos.json", help="the registry with the stack section")

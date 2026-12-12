@@ -15,7 +15,9 @@ Stdlib only (``coreforge.docsite`` needs the optional ``site`` extra). The modul
 - :mod:`coreforge.site`: ``llms.txt``, ``robots.txt``, sitemap dates and head metadata of static sites;
 - :mod:`coreforge.sitecheck`: a deployed site serves every page and asset;
 - :mod:`coreforge.contrast`: WCAG colour contrast;
+- :mod:`coreforge.currency`: versions stated in documentation match their sources;
+- :mod:`coreforge.evidence`: screenshots, PDF pages and visual diffs (optional ``evidence`` extra, Playwright);
 - :mod:`coreforge.docsite`: a forge's documentation site (optional ``site`` extra, Python-Markdown).
 """
 
-__version__ = "0.15.0"
+__version__ = "0.16.0"

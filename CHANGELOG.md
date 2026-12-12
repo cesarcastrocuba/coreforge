@@ -5,6 +5,20 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-12
+
+### Added
+
+- `coreforge.currency` and `coreforge doc-currency`: documentation currency as facts (TOML, JSON or
+  regex sources) and statements (`match` or `forbid`), with stale phrases and history files
+  (`CF-DEC-010`).
+- `coreforge.site.set_head_tags`, `HeadTag` and `serialize_json_ld`: replace a page's description,
+  Open Graph and Twitter tags and its JSON-LD, keeping `</head>` onward byte-identical.
+  `stamp_sitemap(exclude=)` leaves pages or folders out; added URLs are percent-encoded.
+- `coreforge.evidence` (extra `evidence`) and `coreforge evidence capture|compare|pdf`: page
+  screenshots at fixed viewports and schemes, before/after side-by-side PNGs with changed-pixel
+  ratios, contact sheets and PDF pages as PNG.
+
 ### Changed
 
 - Registry `stack.forges` at the wave 2 releases (CoreForge v0.15.0, DesignForge v0.7.0, DiagramForge v0.3.0, DocForge v0.8.0, HandbookForge v0.33.0); reusable workflows fall back to `COREFORGE_REF` v0.15.0; the docs site builds with DesignForge v0.7.0.
