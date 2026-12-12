@@ -183,3 +183,30 @@ def test_cli_lists_and_checks(capsys, tmp_path):
     bad = tmp_path / "repos.json"
     bad.write_text(json.dumps({"schema": "other", "owner": "o", "kinds": {}, "tiers": {}, "repos": []}))
     assert main(["repos", "--file", str(bad)]) == 1
+
+
+def test_packaged_registry_is_the_shipped_file():
+    from coreforge.repos import packaged_registry
+
+    assert (ROOT / "src" / "coreforge" / "registry.json").read_bytes() == (ROOT / "sdlc" / "repos.json").read_bytes()
+    assert packaged_registry().names() == load_registry(ROOT / "sdlc" / "repos.json").names()
+
+
+def test_case_sites_name_their_book_and_package():
+    registry = load_registry(ROOT / "sdlc" / "repos.json")
+    cases = registry.companions("handbook-software-architecture")
+    assert [repo.name for repo in cases] == ["docforge-software-architecture"]
+    assert cases[0].pack == "architecture" and cases[0].read_branch == "read"
+    assert registry.repository(cases[0].name) == "https://github.com/cesarcastrocuba/docforge-software-architecture"
+    assert registry.by_catalog("software-architecture-handbook").name == "handbook-software-architecture"
+
+
+def test_case_fields_are_checked():
+    data = json.loads((ROOT / "sdlc" / "repos.json").read_text(encoding="utf-8"))
+    for entry in data["repos"]:
+        if entry["name"] == "docforge":
+            entry["pack"] = "architecture"
+        if entry["name"] == "docforge-software-architecture":
+            entry["companion_of"] = "nowhere"
+    codes = {problem.code for problem in check_registry(data).problems}
+    assert {"repos-cases-field", "repos-companion"} <= codes

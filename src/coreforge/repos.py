@@ -22,6 +22,7 @@ import json
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from importlib import resources
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +45,9 @@ class Repo:
     tiers: tuple[str, ...]
     codeql: bool
     catalog: str | None = None
+    pack: str | None = None
+    read_branch: str | None = None
+    companion_of: str | None = None
 
     @property
     def active(self) -> bool:
@@ -81,6 +85,21 @@ class Registry:
         repo = self.get(name)
         return repo.active and repo.codeql
 
+    def repository(self, name: str) -> str:
+        """The repository's address on GitHub."""
+
+        return f"https://github.com/{self.owner}/{self.get(name).name}"
+
+    def companions(self, book: str) -> list[Repo]:
+        """Active case sites whose ``companion_of`` names ``book``, in registry order."""
+
+        return [repo for repo in self.repos if repo.active and repo.site and repo.companion_of == book]
+
+    def by_catalog(self, slug: str) -> Repo | None:
+        """The book whose ``catalog`` slug is ``slug``."""
+
+        return next((repo for repo in self.repos if repo.catalog == slug), None)
+
     def sites(self) -> list[Repo]:
         """Active repositories that publish a site, in registry order."""
 
@@ -106,6 +125,9 @@ def parse_registry(data: Mapping[str, Any]) -> Registry:
                 tiers=tuple(entry.get("tiers", kind.get("tiers", ()))),
                 codeql=bool(entry.get("codeql", kind.get("codeql", False))),
                 catalog=entry.get("catalog"),
+                pack=entry.get("pack"),
+                read_branch=entry.get("read_branch"),
+                companion_of=entry.get("companion_of"),
             )
         )
     return registry
@@ -113,6 +135,17 @@ def parse_registry(data: Mapping[str, Any]) -> Registry:
 
 def load_registry(path: Path | None = None) -> Registry:
     return parse_registry(json.loads((path or DEFAULT_PATH).read_text(encoding="utf-8")))
+
+
+def packaged_registry() -> Registry:
+    """The registry as this CoreForge release shipped it (``coreforge/registry.json``).
+
+    A forge that pins CoreForge reads the sites, case sites and books from here instead of a
+    file of its own; ``tests/test_repos.py`` keeps the copy equal to ``sdlc/repos.json``.
+    """
+
+    text = resources.files("coreforge").joinpath("registry.json").read_text(encoding="utf-8")
+    return parse_registry(json.loads(text))
 
 
 def check_registry(data: Mapping[str, Any], *, file: str | None = None) -> Result:
@@ -169,6 +202,17 @@ def check_registry(data: Mapping[str, Any], *, file: str | None = None) -> Resul
             error("repos-checks", f"{label}: an active repository names its own CI checks")
         if repo.catalog and repo.kind != "book":
             error("repos-catalog", f"{label}: only a book has a catalog slug")
+        for field_name, field_value in (
+            ("pack", repo.pack),
+            ("read_branch", repo.read_branch),
+            ("companion_of", repo.companion_of),
+        ):
+            if field_value is not None and repo.kind != "cases":
+                error("repos-cases-field", f"{label}: only a case site has {field_name!r}")
+        if repo.companion_of is not None and repo.companion_of not in {
+            r.name for r in registry.repos if r.kind == "book"
+        }:
+            error("repos-companion", f"{label}: companion_of names {repo.companion_of!r}, not a registered book")
     result.data["repos"] = len(registry.repos)
     return result
 

@@ -405,7 +405,10 @@
         "uv",
         "coreforge",
         "docforge"
-      ]
+      ],
+      "pack": "architecture",
+      "read_branch": "read",
+      "companion_of": "handbook-solutions-architecture"
     },
     {
       "name": "docforge-software-architecture",
@@ -421,7 +424,10 @@
         "uv",
         "coreforge",
         "docforge"
-      ]
+      ],
+      "pack": "architecture",
+      "read_branch": "read",
+      "companion_of": "handbook-software-architecture"
     },
     {
       "name": "docforge-enterprise-architecture",
@@ -437,7 +443,10 @@
         "uv",
         "coreforge",
         "docforge"
-      ]
+      ],
+      "pack": "architecture",
+      "read_branch": "read",
+      "companion_of": "handbook-enterprise-architecture"
     }
   ]
 }
