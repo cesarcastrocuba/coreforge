@@ -68,6 +68,21 @@
         "version": "v0.34.0",
         "sha": "21db683d83270ef7854bbb148d7607d27ced7b58"
       }
+    },
+    "tools": {
+      "actionlint-py": "1.7.12.25",
+      "editorconfig-checker": "3.11.1",
+      "gitleaks": "8.30.1",
+      "lychee": "0.24.2",
+      "markdownlint-cli2": "0.24.2",
+      "mypy": "2.4.1",
+      "pip-audit": "2.10.1",
+      "playwright": "1.60.0",
+      "pytest": "9.2.0",
+      "ruff": "0.17.7",
+      "shellcheck-py": "0.11.0.1",
+      "typos": "1.53.0",
+      "zizmor": "1.33.1"
     }
   },
   "tiers": {

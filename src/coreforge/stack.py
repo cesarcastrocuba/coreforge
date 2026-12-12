@@ -5,20 +5,27 @@ The registry ``sdlc/repos.json`` (:mod:`coreforge.repos`) carries a ``stack`` se
 - ``python``: the lowest Python the packages support (``minimum``) and the one CI runs (``ci``);
 - ``quarto``, ``uv`` and ``runner``: the one version of each that every workflow uses;
 - ``actions``: each GitHub Action as ``{"version": "vX.Y.Z", "sha": "<commit>"}``;
-- ``forges``: each forge release the others depend on, in the same shape.
+- ``forges``: each forge release the others depend on, in the same shape;
+- ``tools``: each quality or build tool the workflows and packages install (ruff, mypy, pytest,
+  pip-audit, actionlint, zizmor, gitleaks, typos, editorconfig-checker, markdownlint-cli2,
+  lychee, Playwright, ...) as a plain ``"X.Y.Z"``.
 
 Each repository entry says what it uses (``uses``: ``python``, ``quarto``, ``uv`` and the forges
 it pins) and may override a value with its own ``stack``.
 
 :func:`check_stack` reads a checkout (``pyproject.toml``, ``requirements*.txt``,
-``docforge.lock`` and every ``.github/workflows/*.yml``, nested ones included) and reports where
-it differs. It runs in two modes:
+``docforge.lock``, ``uv.lock`` and every ``.github/workflows/*.yml``, nested ones included) and
+reports where it differs. A tool counts where its version is a literal: a ``<TOOL>_VERSION:``
+variable in a workflow (``PIP_AUDIT_VERSION`` is ``pip-audit``), an exact ``tool==X.Y.Z`` or
+``tool@X.Y.Z`` in a workflow, ``pyproject.toml`` or ``requirements*.txt``, or a package of
+``uv.lock``; a range (``ruff>=0.6``) pins nothing and is left alone. It runs in two modes:
 
 - **no regression** (default, the hygiene job of every pull request): Python, Quarto, uv and the
   runner are exact; an action or forge is never older than the registry, has one commit per
-  repository, and has the registry's commit when it has the registry's version;
-- **exact** (``exact=True``, the daily audit against CoreForge's ``main``): every action and forge
-  is exactly the registry's.
+  repository, and has the registry's commit when it has the registry's version; a tool is never
+  older than the registry and has one version per repository;
+- **exact** (``exact=True``, the daily audit against CoreForge's ``main``): every action, forge
+  and tool is exactly the registry's.
 
 The same reading feeds :func:`render_stack_docs`, the block of versions each repository's
 ``CONTRIBUTING.md`` carries between ``<!-- coreforge:stack:begin -->`` and
@@ -52,6 +59,8 @@ _PREVIOUS_VERSION = re.compile(r"\b(v\d+(?:\.\d+)+)\b")
 _LOCK_REF = re.compile(r"^\s*ref\s*=\s*([0-9a-f]{40})\s*$")
 _LOCK_SOURCE = re.compile(r"github\.com/[A-Za-z0-9_.-]+/([A-Za-z0-9_.-]+?)(?:\.git)?\s*$")
 _LOCK_TAG = re.compile(r"\btag\s+(v\d+(?:\.\d+)+)\b")
+_TOOL_ENV = re.compile(r"""^\s*([A-Z][A-Z0-9_]*?)_VERSION:\s*["']?([^"'\s#]+)["']?""")
+_NUMERIC = re.compile(r"\d+(?:\.\d+)*")
 _SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "build", "dist", "_site", "_book", ".quarto"}
 QUARTO_SETUP = "quarto-dev/quarto-actions/setup"
 UV_SETUP = "astral-sh/setup-uv"
@@ -169,6 +178,60 @@ def _forge_pins(root: Path, owner: str | None, forges: set[str], self_name: str 
     return pins
 
 
+def tool_version(value: str) -> str | None:
+    """The numeric part of a tool version: ``v8.30.1`` and ``lychee-v0.24.2`` read as ``8.30.1``, ``0.24.2``."""
+
+    match = _NUMERIC.search(value)
+    return match.group(0) if match else None
+
+
+def _tool_literal(tools: set[str]) -> re.Pattern[str] | None:
+    """``tool==X.Y.Z`` (an extra allowed: ``tool[x]==``) or ``tool@X.Y.Z`` for a registered tool."""
+
+    if not tools:
+        return None
+    names = "|".join(re.escape(tool) for tool in sorted(tools, key=len, reverse=True))
+    return re.compile(rf"(?<![\w.@/-])({names})(?:\[[^\]]*\])?(?:==|@)v?(\d+(?:\.\d+)*)(?![\w.-]*[*])", re.IGNORECASE)
+
+
+def _tool_pins(root: Path, tools: set[str]) -> list[tuple[str, str, str, int]]:
+    """``(tool, version, file, line)`` for every literal pin of a registered tool."""
+
+    literal = _tool_literal(tools)
+    if literal is None:
+        return []
+    pins: list[tuple[str, str, str, int]] = []
+    lowered = {tool.lower(): tool for tool in tools}
+    for path in [*workflow_files(root), *pin_files(root)]:
+        name = path.relative_to(root).as_posix()
+        workflow = path.suffix in {".yml", ".yaml"}
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if line.lstrip().startswith("#"):
+                continue
+            if workflow and (env := _TOOL_ENV.match(line)):
+                tool = lowered.get(env.group(1).lower().replace("_", "-"))
+                version = tool_version(env.group(2)) if not env.group(2).startswith("$") else None
+                if tool and version:
+                    pins.append((tool, version, name, number))
+                    continue
+            if path.name == "docforge.lock":
+                continue
+            for match in literal.finditer(line):
+                pins.append((lowered[match.group(1).lower()], match.group(2), name, number))
+    for path in _walk(root):
+        if path.name != "uv.lock":
+            continue
+        name = path.relative_to(root).as_posix()
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for package in tomllib.loads("\n".join(lines)).get("package", []):
+            tool = lowered.get(str(package.get("name", "")).lower())
+            if tool and package.get("version"):
+                marker = f'name = "{package["name"]}"'
+                at = next((index for index, text in enumerate(lines, start=1) if text.strip() == marker), 1)
+                pins.append((tool, str(package["version"]), name, at))
+    return pins
+
+
 def _scan(root: Path, registry: Mapping[str, Any], repo: str | None) -> dict[str, Any]:
     """What the checkout uses, with the line of each finding."""
 
@@ -185,6 +248,7 @@ def _scan(root: Path, registry: Mapping[str, Any], repo: str | None) -> dict[str
         "uv_unpinned": [],
         "actions": [],
         "forges": [],
+        "tools": _tool_pins(root, set(stack.get("tools", {}))),
     }
     for path in workflow_files(root):
         name = path.relative_to(root).as_posix()
@@ -239,6 +303,9 @@ def _found(scan: Mapping[str, Any]) -> dict[str, Any]:
     forges: dict[str, set[str]] = {}
     for forge, commit, version, *_ in scan["forges"]:
         forges.setdefault(forge, set()).add(version or commit[:12])
+    tools: dict[str, set[str]] = {}
+    for tool, version, *_ in scan.get("tools", []):
+        tools.setdefault(tool, set()).add(version)
     return {
         "requires_python": scan["requires_python"],
         "python": versions(scan["python"]),
@@ -247,6 +314,7 @@ def _found(scan: Mapping[str, Any]) -> dict[str, Any]:
         "runners": sorted({item[0] for item in scan["runners"]}),
         "actions": {action: sorted(found, key=version_key) for action, found in sorted(actions.items())},
         "forges": {forge: sorted(found, key=version_key) for forge, found in sorted(forges.items())},
+        "tools": {tool: sorted(found, key=version_key) for tool, found in sorted(tools.items())},
     }
 
 
@@ -350,6 +418,21 @@ def check_stack(
         for name_, shas in sorted(commits.items()):
             if len(shas) > 1:
                 problem(f"stack-{kind}-mixed", f"{name_} is pinned to {len(shas)} different commits; use one")
+
+    tool_versions: dict[str, set[str]] = {}
+    for tool, version, file, number in scan["tools"]:
+        tool_versions.setdefault(tool, set()).add(version)
+        registered = tool_version(str(stack.get("tools", {}).get(tool, "")))
+        if not registered:
+            continue
+        if exact and version_key(version) != version_key(registered):
+            problem("stack-tool-drift", f"{tool} {version}; the stack says {registered}", file, number)
+        elif version_key(version) < version_key(registered):
+            problem("stack-tool-old", f"{tool} {version}; the stack needs {registered} or later", file, number)
+    for tool, versions in sorted(tool_versions.items()):
+        if len(versions) > 1:
+            listed = ", ".join(sorted(versions, key=version_key))
+            problem("stack-tool-mixed", f"{tool} is pinned to {len(versions)} different versions ({listed}); use one")
 
     used = _uses(scan)
     declared = declared_uses(registry, repo)

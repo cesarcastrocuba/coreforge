@@ -207,13 +207,18 @@ catalog (`catalog-*` codes). A portal or a site footer that links every product 
 registry's `stack` (`CF-DEC-007`, `CF-DEC-008`; the repository's own `stack` overrides it, see
 `expected_stack`). Problems: `stack-requires-python`, `stack-python`, `stack-runner`,
 `stack-quarto`, `stack-quarto-unpinned`, `stack-uv`, `stack-uv-unpinned`, and for actions and forges
-`stack-{action,forge}-unversioned`, `-old`, `-sha`, `-mixed` and, with `exact`, `-drift`;
+`stack-{action,forge}-unversioned`, `-old`, `-sha`, `-mixed` and, with `exact`, `-drift`; for
+tools `stack-tool-old`, `-mixed` and, with `exact`, `-drift`;
 `stack-undeclared` and `stack-unused` compare what the checkout uses with the entry's `uses`;
 `stack-docs-missing` and `stack-docs-stale` check the generated block of `CONTRIBUTING.md`
 (checked by default when the entry has `uses`). `data.found` holds `requires_python`, `python`,
-`quarto`, `uv`, `runners`, `actions` and `forges` (name to versions), `data.uses` what the
+`quarto`, `uv`, `runners`, `actions`, `forges` and `tools` (name to versions), `data.uses` what the
 checkout uses and `data.expected` the stack it was checked against. An action or forge entry is
 `{"version": "vX.Y.Z", "sha": "<40 hex>"}`; a bare version string is still read as a lowest version.
+A `stack.tools` entry is a plain `"X.Y.Z"`; a tool is read where its version is a literal (a
+`<TOOL>_VERSION:` workflow variable, `tool==X.Y.Z` or `tool@X.Y.Z` in a workflow, `pyproject.toml`
+or `requirements*.txt`, a `uv.lock` package); ranges are left alone. `tool_version` reads the
+numeric part (`lychee-v0.24.2` is `0.24.2`).
 
 `render_stack_docs` and `write_stack_docs` produce the block; `audit_stack(registry, checkouts,
 latest=)` checks many checkouts exactly (`data.repos`, problems prefixed with the repository) and

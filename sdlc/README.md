@@ -121,12 +121,17 @@ versions the project uses, and each repository entry says what it uses (`uses`):
 | `runner` | `ubuntu-24.04` | every literal `runs-on:` (a `${{ matrix.os }}` matrix is left alone) |
 | `actions` | `{version, sha}` per action | every `uses: owner/action@<sha> # vX.Y.Z` |
 | `forges` | `{version, sha}` per forge release | every pin of a forge: reusable workflows, `pyproject.toml`, `requirements*.txt`, `docforge.lock` |
+| `tools` | `X.Y.Z` per tool (ruff, mypy, pytest, pip-audit, actionlint-py, shellcheck-py, zizmor, gitleaks, typos, editorconfig-checker, markdownlint-cli2, lychee, playwright) | every literal version: a `<TOOL>_VERSION:` workflow variable, `tool==X.Y.Z` or `tool@X.Y.Z` in a workflow, `pyproject.toml` or `requirements*.txt`, a `uv.lock` package (a range such as `ruff>=0.6` is left alone) |
 | `uses` (per repository) | `python`, `quarto`, `uv` and the forges it pins | what the checkout really uses, both ways |
 
 Every action and forge pin carries a `# vX.Y.Z` comment (for a forge pin, on its line or on
 the comment line right above it that names its commit), and each is pinned to one commit across
 the repository (a repository cannot mix two CoreForge releases in its workflows and its
-`pyproject.toml`). A forge's pins of itself (the template's pin of HandbookForge) are not checked.
+`pyproject.toml`). A tool has one version per repository and is never older than the registry
+(exactly the registry's in the audit and in CoreForge itself). The tools that the reusable
+workflows install (`reusable-hygiene.yml`, `reusable-code.yml`, `reusable-content.yml`) are the
+registry's, so a caller runs them at the registry's versions through its CoreForge pin; a
+repository only needs its own pin when it installs a tool itself. A forge's pins of itself (the template's pin of HandbookForge) are not checked.
 
 **Generated documentation.** `coreforge stack-docs --write` writes the versions the repository
 uses into its `CONTRIBUTING.md`, between `<!-- coreforge:stack:begin -->` and
@@ -147,7 +152,8 @@ versions are the versions in use.
   versions for every product; `stack-audit.json` has the details.
 
 **Moving a version.** One pull request to the registry (CoreForge's Dependabot raises actions;
-a forge release updates `forges`), then the audit names every repository to align, and one
+a forge release updates `forges`; a tool moves in `tools` and in the reusable workflows' variables
+together, since CoreForge's own check is exact), then the audit names every repository to align, and one
 alignment pull request per repository moves its pins and refreshes its block with `coreforge
 stack-docs --write`. Callers' Dependabot leaves forge pins alone (`ignore: cesarcastrocuba/*` in
 the template) because they move with those alignment pull requests.

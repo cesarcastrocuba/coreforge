@@ -175,6 +175,9 @@ def check_registry(data: Mapping[str, Any], *, file: str | None = None) -> Resul
                 and re.fullmatch(r"[0-9a-f]{40}", str(pin.get("sha", "")))
             ):
                 error("repos-stack-pin", f"stack.{group}.{name}: needs 'version' (vX.Y.Z) and a 40-character 'sha'")
+    for name, version in stack.get("tools", {}).items():
+        if not (isinstance(version, str) and re.fullmatch(r"\d+(\.\d+)+", version)):
+            error("repos-stack-tool", f"stack.tools.{name}: needs a plain version 'X.Y.Z'")
     for entry in data.get("repos", []):
         for item in entry.get("uses", []):
             if item not in known_uses:
