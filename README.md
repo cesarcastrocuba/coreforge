@@ -7,7 +7,8 @@ Documentation site: <https://cesarcastrocuba.github.io/coreforge/>.
 | Part | State | Where |
 | --- | --- | --- |
 | SDLC baseline: reusable workflows, caller and policy templates, repository settings | Shipped | [`sdlc/README.md`](sdlc/README.md) |
-| The forge contract and the `coreforge` Python package: result model and exit codes, `doctor` probes, `build-info.json` and `SHA256SUMS`, short CI reports, release and pin checks, static-site helpers and the docs-site generator | 0.7.0 | [`docs/contract.md`](docs/contract.md) |
+| The forge contract and the `coreforge` Python package: result model and exit codes, `doctor` probes, `build-info.json`, `SHA256SUMS` and reproducible archives, short CI reports, release, pin and stack checks, static-site helpers and the deployed-site check, documentation currency, visual evidence (extra `evidence`) and the docs-site generator | Shipped (see [`CHANGELOG.md`](CHANGELOG.md) for the release) | [`docs/contract.md`](docs/contract.md) |
+| The repository registry: every repository's kind, site, checks and state, and the shared stack (Python, Quarto, uv, actions, forge releases), shipped in the package | Shipped | [`sdlc/repos.json`](sdlc/repos.json) |
 
 Product logic stays in each forge: book cross-references and profiles in HandbookForge, document
 types in DocForge, video pipelines in MediaForge.
@@ -48,8 +49,10 @@ raise SystemExit(exit_code(result))
 Workflows can use the commands without a forge installed: `coreforge release-check`,
 `coreforge build-info`, `coreforge verify-checksums`, `coreforge check-pins` and
 `coreforge ci-report`, `coreforge conventions`, `coreforge licenses`, `coreforge pr-comment`,
-`coreforge site-check` and `coreforge source-date-epoch`, and `coreforge-docsite` (with the `site`
-extra) for the documentation sites (most with `--json`). See [`docs/contract.md`](docs/contract.md).
+`coreforge site-check` and `coreforge source-date-epoch`, the registry and stack commands
+`coreforge repos`, `coreforge stack-check`, `coreforge stack-docs` and `coreforge stack-audit`,
+`coreforge doc-currency`, `coreforge evidence capture|compare|pdf` (with the `evidence` extra), and
+`coreforge-docsite` (with the `site` extra) for the documentation sites (most with `--json`). See [`docs/contract.md`](docs/contract.md).
 The convention checks also run as [pre-commit](https://pre-commit.com) hooks
 ([`.pre-commit-hooks.yaml`](.pre-commit-hooks.yaml)).
 
