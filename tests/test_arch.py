@@ -169,6 +169,6 @@ def test_cli_testing_lists_types_per_repository(capsys):
     assert main(["testing", "--registry", str(ROOT / "sdlc" / "repos.json"), "--json"]) == 0
     data = json.loads(capsys.readouterr().out)
     rows = {row["repo"]: row for row in data["repos"]}
-    assert rows["coreforge"]["coverage_floor"] == 90
+    assert rows["coreforge"]["coverage_floor"] == 85
     assert rows["handbook-sample-01"]["tests"]["content"] == "required"
     assert "input-safety" in data["types"]

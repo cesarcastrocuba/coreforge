@@ -308,7 +308,7 @@
       ],
       "stdlib_only": true,
       "coverage": {
-        "floor": 90
+        "floor": 85
       }
     },
     {

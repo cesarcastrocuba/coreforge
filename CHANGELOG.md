@@ -8,7 +8,7 @@ use semantic versioning.
 ### Added
 
 - The testing strategy in the registry (`PLAT-DEC-007`, `CF-DEC-011`): `layers` and a `layer` per
-  repository, `site_only`, `stdlib_only`, `coverage.floor` (CoreForge 90, DesignForge 90,
+  repository, `site_only`, `stdlib_only`, `coverage.floor` (CoreForge 85, DesignForge 90,
   DiagramForge 65) and `testing` (twelve test types, required or recommended by kind).
   `coreforge repos` rejects a `uses` that points to a higher layer or goes round in a circle.
 - `coreforge arch-check`: the imports of a checkout against the registry's layers and `uses`

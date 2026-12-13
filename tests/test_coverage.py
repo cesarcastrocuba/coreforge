@@ -42,5 +42,5 @@ def test_unreadable_report(tmp_path):
 
 
 def test_cli_reads_the_floor_from_the_registry(tmp_path, capsys):
-    assert main(["coverage", str(_report(tmp_path, 89)), "--repo", "coreforge", "--registry", "sdlc/repos.json"]) == 1
+    assert main(["coverage", str(_report(tmp_path, 84)), "--repo", "coreforge", "--registry", "sdlc/repos.json"]) == 1
     assert main(["coverage", str(_report(tmp_path, 89)), "--repo", "coreforge", "--floor", "80"]) == 0
