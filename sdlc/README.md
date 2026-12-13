@@ -16,7 +16,7 @@ them.
 | Tier | Repositories | Checks |
 | --- | --- | --- |
 | Common | all | Branch name and Conventional Commit title, workflow lint (actionlint), workflow security (zizmor), the technical stack (`coreforge stack-check`), secret scan of the history (gitleaks), spelling (typos), `.editorconfig`; Dependabot; actions pinned by commit; `SECURITY.md`; repository settings below |
-| Code | CoreForge, HandbookForge, hub, DocForge, MediaForge | Ruff lint and format, gradual type checks (mypy), coverage reported with a floor, CodeQL, dependency audit (pip-audit) |
+| Code | CoreForge, HandbookForge, hub, DocForge, MediaForge | Ruff lint and format, gradual type checks (mypy), CodeQL, dependency audit (pip-audit), architecture from the registry (`coreforge arch-check`) and coverage held to the registry's floor (`coreforge coverage`); see [Testing strategy](#testing-strategy) |
 | Content | template, books, case sites | `reusable-content.yml`: build of the edition preview on every pull request (books) with an offline link check of the built HTML, Markdown lint and an offline link and anchor check of the repository documentation, Ruff on helper scripts; spelling comes from the common tier; `external-links: true` on the weekly scheduled run adds the external link check |
 
 ## What CoreForge provides
@@ -24,7 +24,7 @@ them.
 | File | Use |
 | --- | --- |
 | `.github/workflows/reusable-hygiene.yml` | The common tier, called with `uses:` and pinned by commit. `enforce: false` reports findings as warnings; `enforce: true` fails the job. |
-| `.github/workflows/reusable-code.yml` | The code tier: Ruff with an explicit rule list (and optionally `ruff format --check`), mypy on chosen paths, pip-audit on the installed packages and `coreforge licenses`; report-only unless `enforce: true`. The repository's own tests stay in its CI. |
+| `.github/workflows/reusable-code.yml` | The code tier: Ruff with an explicit rule list (and optionally `ruff format --check`), mypy on chosen paths, pip-audit on the installed packages and `coreforge licenses`; report-only unless `enforce: true`. Two more jobs: "Architecture" (`coreforge arch-check`, on unless `architecture: false`) and "Coverage" (`test-command` with coverage, then `coreforge coverage`; skipped while `test-command` is empty), each report-only until `architecture-enforce` / `coverage-enforce`. The repository's own tests stay in its CI. |
 | `.github/workflows/reusable-release.yml` | The release step: `coreforge release-check` (version files, changelog section, new tag), optional release files with `build-info.json` and `SHA256SUMS`, then the tag and the GitHub release. Dry run by default; never moves a tag. |
 | `.github/workflows/reusable-pages.yml` | The documentation-site step: runs the caller's `build-command` (with optional `quarto-version`, `uv-version`, `apt-packages`, `pip-requirements` and `expose-token`), uploads `site-dir`, and when `deploy: true` deploys it to Pages and runs `coreforge site-check` on the home page and `check-pages` (`product` names the result). The check installs the CoreForge commit the caller pins for this workflow. |
 | `sdlc/templates/hygiene.yml`, `code.yml`, `release.yml`, `pages.yml` | The caller workflows to copy into a repository; replace `COMMIT` and `vX.Y.Z`. |
@@ -88,6 +88,10 @@ and the tests read it, so nobody edits the script.
 | `pack` | A case site: the DocForge package its documents belong to (`architecture`) |
 | `read_branch` | A case site: the branch where its release publishes the cases as Markdown that github.com renders |
 | `companion_of` | A case site: the registered book whose sections its cases develop; the book links it (HandbookForge `HF-DEC-007`) |
+| `layer` | The platform layer (`layers` at the top of the file, from the base up: `base`, `look`, `products`, `library`). Every forge has one; `forge-platform` has none |
+| `site_only` | Entries of `uses` that only the documentation site's build uses (CoreForge takes DesignForge's theme); they are left out of the layer rules and the code may not import them |
+| `stdlib_only` | The package imports only the standard library at module level (CoreForge) |
+| `coverage` | `{"floor": N}`: the line-and-branch coverage the repository's tests keep (see [Testing strategy](#testing-strategy)) |
 
 The registry also ships inside the `coreforge` package (`coreforge/registry.json`, read with
 `coreforge.repos.packaged_registry()`), so a forge that pins CoreForge reads the sites, case sites
@@ -106,6 +110,44 @@ and site of every published site, for a portal or a footer that links all produc
 `--checks REPO` (what the `main` ruleset requires) and `--codeql`. `repo-settings.sh` reads the
 same file with plain `python3`, so it runs without CoreForge installed; downloaded on its own, it
 fetches the registry from CoreForge's `main`.
+
+## Testing strategy
+
+The platform's testing strategy (`PLAT-DEC-007`, explained on the platform site's
+[Testing](https://cesarcastrocuba.github.io/forge-platform/testing.html) page) is data in the
+registry, so a repository gets its obligations from its kind:
+
+- `testing.types`: the twelve test types (unit, contract, architecture, CLI, golden, input
+  safety, end-to-end build, browser, accessibility, content, minimum Python, security);
+- `testing.kinds`: per kind, each type as `required`, `recommended`, `when it draws` or
+  `when it publishes a site`;
+- `layers` and each repository's `layer`, `uses` and `site_only`: the architecture rules;
+- `coverage.floor`: the coverage a repository keeps. It starts at the coverage measured when it
+  is introduced, rounded down to a multiple of five (`coreforge coverage` suggests it), and only
+  goes up.
+
+`coreforge testing [--repo NAME] [--json]` prints them per active repository, for sites and
+generated documentation blocks.
+
+`coreforge arch-check --repo NAME` reads the imports under `src` and `scripts` with `ast` and
+reports `arch-undeclared-import` (a forge not in the repository's `uses`), `arch-upward-import`
+(a forge of a higher layer) and, for `stdlib_only`, `arch-stdlib-only` (a module-level import
+outside the standard library; an extra imports its dependency inside a function or in a
+`try`/`except ImportError` that names the extra). A repository's own boundary tests stay its tests
+and are listed in `pyproject.toml`:
+
+```toml
+[tool.coreforge.arch]
+rules = ["tests/test_host_boundary.py"]
+```
+
+`coreforge repos` rejects a `uses` that points to a higher layer or goes round in a circle.
+
+`coreforge coverage coverage.json --repo NAME` compares a coverage.py JSON report with the floor:
+`coverage-below-floor` fails, `coverage-no-floor` and `coverage-floor-low` only inform. In the code
+tier, set `test-command` (a pytest command; coverage flags are appended) and `coverage-source`
+(default `src`). Both new jobs run report-only while the strategy is rolled out; they join the
+code tier's required checks once every forge is clean (phase 4 of the Testing page).
 
 ## The technical stack
 

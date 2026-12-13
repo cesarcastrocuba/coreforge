@@ -227,6 +227,21 @@ table. CLI: `coreforge stack-check --repo NAME [--registry sdlc/repos.json] [--r
 [--json] [--github]`, `coreforge stack-docs --repo NAME [--write]` and `coreforge stack-audit
 [--repo NAME ...] [--summary FILE] [--no-tags] [--json]`.
 
+## Testing: architecture and coverage
+
+`coreforge.arch.check_architecture(root, registry, repo, paths=None)` reads the imports of the
+checkout (`src` and `scripts` by default) and returns a result with the codes
+`arch-undeclared-import`, `arch-upward-import`, `arch-stdlib-only`, `arch-rule-missing`,
+`arch-syntax` and `arch-registry`; `data` holds `repo`, `layer`, `files`, `imports` (the forges
+imported), `allowed` and `rules` (from `[tool.coreforge.arch]`). `Registry.layer_rank`,
+`Registry.forges`, `Registry.tests` and `Repo.code_uses` read the registry's layers and testing
+table. `coreforge.coverage.check_coverage(report, product=, floor=)` reads a coverage.py JSON
+report: `coverage-below-floor` (error), `coverage-no-floor` and `coverage-floor-low` (info);
+`data` holds `percent`, `floor` and `suggested_floor`. CLI: `coreforge arch-check --repo NAME
+[--root .] [--registry FILE] [--path P ...] [--json] [--github]`, `coreforge coverage REPORT
+--repo NAME [--registry FILE] [--floor N] [--json]` and `coreforge testing [--repo NAME] [--json]`;
+without `--registry` they read `sdlc/repos.json` if present, else the packaged registry.
+
 ## Versioning
 
 The result and build-info schemas carry their own version (`/v1`); a breaking change to either

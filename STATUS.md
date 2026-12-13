@@ -3,7 +3,7 @@
 **This file is the single source of current status for CoreForge.** Decisions and their rationale
 live only in [`docs/decisions.md`](docs/decisions.md).
 
-**Updated:** 2026-12-12
+**Updated:** 2026-12-13
 
 ## Current facts
 
@@ -16,6 +16,7 @@ live only in [`docs/decisions.md`](docs/decisions.md).
 | Shared utilities | `CF-DEC-002`, `CF-DEC-003`: the forge contract ([`docs/contract.md`](docs/contract.md)) and the `coreforge` package (conventions, reproducible time and archives (`zip_tree` since `0.14.0`), pull request reports, licenses since `0.3.0`; static-site helpers `site`, `sitecheck`, `contrast` and the `docsite` generator since `0.7.0`, `CF-DEC-005`; the forges' common header and footer in `docsite` since `0.8.0`; the repository registry `repos` since `0.9.0`, `CF-DEC-006`, shipped in the package with case-site fields since `0.15.0`; `stack` and `stack-check` since `0.10.0`, `CF-DEC-007`; `currency` and `doc-currency`, head tags (`set_head_tags`) and the `evidence` extra since `0.16.0`, `CF-DEC-010`). The code and release workflows use it; HandbookForge, DocForge and DesignForge build on it. The visual theme is DesignForge's |
 | Repository registry | `CF-DEC-006`: `sdlc/repos.json` lists the 19 repositories (6 forges, Forge Platform, the hub, the template, 7 books of which 2 are `pending`, 3 case sites) with their sites and checks; `repo-settings.sh` reads it, `coreforge repos --catalog` checks the hub catalog against it |
 | Technical stack | `CF-DEC-007`, `CF-DEC-008`: exact stack in the registry (Python 3.14 per `CF-DEC-009`, Quarto 1.11.9, uv 0.13.14, `ubuntu-24.04`, each action and forge release by version and commit, `uses` per repository); `coreforge stack-check` on every pull request, generated block in each `CONTRIBUTING.md`, daily `stack-audit`. First audit (2026-12-11): every repository drifts on forge pins (CoreForge 0.1.0 to 0.11.0, DesignForge 0.3.0 to 0.4.1, HandbookForge 0.27.0 and 0.28.0); alignment pull requests followed each release since 0.12.0. Since the 2026-12-12 extraction waves every active repository is on Python 3.14, CoreForge v0.16.0, DesignForge v0.8.0, DiagramForge v0.3.0, DocForge v0.8.0 and HandbookForge v0.34.0 where it uses them, and the registry names those releases. Since 2026-12-12 the registry also pins the quality and build tools (`stack.tools`: ruff, mypy, pytest, pip-audit, actionlint, zizmor, gitleaks, typos, editorconfig-checker, markdownlint-cli2, lychee, Playwright) and `stack-check` checks every literal tool version; the local audit of that day found every active repository on the registry's tools (unreleased: callers' pull-request check reads tools from the next CoreForge release, the daily audit on `main` already does) |
+| Testing strategy | `CF-DEC-011` (`PLAT-DEC-007`, unreleased): registry `layers`, `layer`, `site_only`, `stdlib_only`, `coverage.floor` and `testing`; `coreforge arch-check`, `coreforge coverage` and `coreforge testing`; code tier "Architecture" and "Coverage" jobs, report-only by default, blocking in CoreForge. Local check on 2026-12-13: every forge's and the hub's imports pass `arch-check`; coverage CoreForge 89.8 % in CI (90.1 % locally, where one more test runs), DesignForge 92 %, DiagramForge 65 % (HandbookForge, DocForge and the hub not measured yet) |
 | Documentation sites | `reusable-pages.yml` (`0.14.0`): build, Pages deployment and `coreforge site-check` for every forge site; CoreForge's own `pages` workflow calls the copy under test |
 | Documentation site | `pages` workflow: `coreforge-docsite` with the DesignForge site theme (`v0.8.0`, common header and footer, `DF-DEC-003`), deployed from `main` to <https://cesarcastrocuba.github.io/coreforge/> |
 
@@ -35,3 +36,7 @@ Row updates go to `docs/roadmap.md` in `cesarcastrocuba/forge-platform`.
    request.
 3. Raise the Ruff rule set to `B,I` and add `ruff-format: true` per repository, each after its
    own clean-up pull request.
+4. Testing strategy (`CF-DEC-011`): release, then each forge and the hub repin, set
+   `test-command` and their floor, and mark their tests by type; the two new jobs become required
+   once every forge is clean. Then the security additions of `PLAT-DEC-007` (Ruff `S`, OpenSSF
+   Scorecard, SBOM and provenance attestation, security rules in `site-check`).

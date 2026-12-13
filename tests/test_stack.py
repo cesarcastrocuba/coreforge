@@ -288,6 +288,7 @@ def test_registry_validates_pins_and_uses():
     assert check_registry(registry).ok
     registry["stack"]["forges"]["coreforge"] = {"version": "0.11", "sha": "short"}
     registry["repos"][0]["uses"] = ["python", "rust"]
+    registry["repos"][0].pop("site_only", None)
     codes = {item.code for item in check_registry(registry).problems}
     assert codes == {"repos-stack-pin", "repos-uses"}
 
