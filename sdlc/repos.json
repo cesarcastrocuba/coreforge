@@ -79,6 +79,7 @@
       "pip-audit": "2.10.1",
       "playwright": "1.60.0",
       "pytest": "9.2.0",
+      "pytest-cov": "7.1.0",
       "ruff": "0.17.7",
       "shellcheck-py": "0.11.0.1",
       "typos": "1.53.0",
@@ -151,10 +152,142 @@
       "codeql": false
     }
   },
+  "layers": [
+    {
+      "id": "base",
+      "title": "Base"
+    },
+    {
+      "id": "look",
+      "title": "Look and diagrams"
+    },
+    {
+      "id": "products",
+      "title": "Products"
+    },
+    {
+      "id": "library",
+      "title": "Library and examples"
+    }
+  ],
+  "testing": {
+    "types": {
+      "unit": {
+        "title": "Unit",
+        "checks": "Functions and modules alone, without the network and without files outside tmp_path"
+      },
+      "contract": {
+        "title": "Contract",
+        "checks": "JSON that another repository reads matches its schema"
+      },
+      "architecture": {
+        "title": "Architecture",
+        "checks": "Imports follow the registry's layers and uses (coreforge arch-check)"
+      },
+      "cli": {
+        "title": "CLI and integration",
+        "checks": "Every public command on a fixture, with its exit codes 0, 1 and 2"
+      },
+      "golden": {
+        "title": "Golden",
+        "checks": "A rendered output equals its reviewed reference"
+      },
+      "input-safety": {
+        "title": "Input safety",
+        "checks": "Hostile paths, archives, YAML, subprocesses and malformed files; property-based tests on parsers"
+      },
+      "e2e": {
+        "title": "End-to-end build",
+        "checks": "The book, site or portal builds from a clean checkout"
+      },
+      "browser": {
+        "title": "Browser",
+        "checks": "Playwright at phone and desktop widths, for pages with JavaScript"
+      },
+      "accessibility": {
+        "title": "Accessibility",
+        "checks": "WCAG 2.2 AA contrast and coreforge site-check on the built HTML"
+      },
+      "content": {
+        "title": "Content",
+        "checks": "Book validators, Markdown lint, links and spelling (content tier)"
+      },
+      "minimum-python": {
+        "title": "Minimum Python",
+        "checks": "The test suite passes on the stack's minimum Python"
+      },
+      "security": {
+        "title": "Security",
+        "checks": "Static security analysis, dependency audit and secret scan"
+      }
+    },
+    "kinds": {
+      "forge": {
+        "unit": "required",
+        "contract": "required",
+        "architecture": "required",
+        "cli": "required",
+        "input-safety": "required",
+        "e2e": "required",
+        "minimum-python": "required",
+        "security": "required",
+        "golden": "when it draws",
+        "browser": "when it publishes a site",
+        "accessibility": "when it publishes a site",
+        "content": "recommended"
+      },
+      "hub": {
+        "unit": "required",
+        "contract": "required",
+        "architecture": "required",
+        "cli": "required",
+        "input-safety": "required",
+        "e2e": "required",
+        "minimum-python": "required",
+        "security": "required",
+        "browser": "required",
+        "accessibility": "required",
+        "content": "recommended"
+      },
+      "platform": {
+        "unit": "recommended",
+        "contract": "recommended",
+        "architecture": "required",
+        "cli": "recommended",
+        "golden": "recommended",
+        "input-safety": "recommended",
+        "e2e": "required",
+        "browser": "recommended",
+        "accessibility": "required",
+        "content": "required",
+        "minimum-python": "recommended",
+        "security": "required"
+      },
+      "template": {
+        "e2e": "required",
+        "accessibility": "required",
+        "content": "required",
+        "security": "required"
+      },
+      "book": {
+        "e2e": "required",
+        "accessibility": "required",
+        "content": "required",
+        "security": "required"
+      },
+      "cases": {
+        "e2e": "required",
+        "accessibility": "required",
+        "content": "required",
+        "security": "required"
+      }
+    }
+  },
   "repos": [
     {
       "name": "coreforge",
       "kind": "forge",
+      "layer": "base",
       "title": "CoreForge",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/coreforge/",
@@ -165,15 +298,23 @@
         "python",
         "designforge"
       ],
+      "site_only": [
+        "designforge"
+      ],
       "tiers": [
         "hygiene",
         "content",
         "code"
-      ]
+      ],
+      "stdlib_only": true,
+      "coverage": {
+        "floor": 90
+      }
     },
     {
       "name": "handbookforge",
       "kind": "forge",
+      "layer": "products",
       "title": "HandbookForge",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/handbookforge/",
@@ -194,6 +335,7 @@
     {
       "name": "docforge",
       "kind": "forge",
+      "layer": "products",
       "title": "DocForge",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/docforge/",
@@ -213,6 +355,7 @@
     {
       "name": "designforge",
       "kind": "forge",
+      "layer": "look",
       "title": "DesignForge",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/designforge/",
@@ -222,11 +365,15 @@
       "uses": [
         "python",
         "coreforge"
-      ]
+      ],
+      "coverage": {
+        "floor": 90
+      }
     },
     {
       "name": "diagramforge",
       "kind": "forge",
+      "layer": "look",
       "title": "DiagramForge",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/diagramforge/",
@@ -237,11 +384,15 @@
         "python",
         "coreforge",
         "designforge"
-      ]
+      ],
+      "coverage": {
+        "floor": 65
+      }
     },
     {
       "name": "mediaforge",
       "kind": "forge",
+      "layer": "products",
       "title": "MediaForge",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/mediaforge/",
@@ -273,6 +424,7 @@
     {
       "name": "handbooks-hub",
       "kind": "hub",
+      "layer": "library",
       "title": "Handbook Hub",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/handbooks-hub/",
@@ -290,6 +442,7 @@
     {
       "name": "handbooks-template",
       "kind": "template",
+      "layer": "library",
       "title": "Handbook template",
       "status": "active",
       "site": null,
@@ -306,6 +459,7 @@
     {
       "name": "handbook-sample-01",
       "kind": "book",
+      "layer": "library",
       "title": "Sample handbook",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/handbook-sample-01/",
@@ -322,6 +476,7 @@
     {
       "name": "handbook-solutions-architecture",
       "kind": "book",
+      "layer": "library",
       "title": "Solutions Architecture Handbook",
       "status": "active",
       "catalog": "solutions-architecture-handbook",
@@ -339,6 +494,7 @@
     {
       "name": "handbook-software-architecture",
       "kind": "book",
+      "layer": "library",
       "title": "Software Architecture Handbook",
       "status": "active",
       "catalog": "software-architecture-handbook",
@@ -356,6 +512,7 @@
     {
       "name": "handbook-enterprise-architecture",
       "kind": "book",
+      "layer": "library",
       "title": "Enterprise Architecture Handbook",
       "status": "active",
       "catalog": "enterprise-architecture-handbook",
@@ -373,6 +530,7 @@
     {
       "name": "handbook-security-architecture",
       "kind": "book",
+      "layer": "library",
       "title": "Security Architecture Handbook",
       "status": "active",
       "site": null,
@@ -389,6 +547,7 @@
     {
       "name": "handbook-secure-software-delivery",
       "kind": "book",
+      "layer": "library",
       "title": "Secure Software Delivery Handbook",
       "status": "pending",
       "site": null,
@@ -399,6 +558,7 @@
     {
       "name": "handbook-detection-response",
       "kind": "book",
+      "layer": "library",
       "title": "Detection and Incident Response Handbook",
       "status": "pending",
       "site": null,
@@ -409,6 +569,7 @@
     {
       "name": "docforge-solutions-architecture",
       "kind": "cases",
+      "layer": "library",
       "title": "Solutions architecture cases",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/docforge-solutions-architecture/",
@@ -428,6 +589,7 @@
     {
       "name": "docforge-software-architecture",
       "kind": "cases",
+      "layer": "library",
       "title": "Software architecture cases",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/docforge-software-architecture/",
@@ -447,6 +609,7 @@
     {
       "name": "docforge-enterprise-architecture",
       "kind": "cases",
+      "layer": "library",
       "title": "Enterprise architecture cases",
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/docforge-enterprise-architecture/",

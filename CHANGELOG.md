@@ -7,6 +7,18 @@ use semantic versioning.
 
 ### Added
 
+- The testing strategy in the registry (`PLAT-DEC-007`, `CF-DEC-011`): `layers` and a `layer` per
+  repository, `site_only`, `stdlib_only`, `coverage.floor` (CoreForge 90, DesignForge 90,
+  DiagramForge 65) and `testing` (twelve test types, required or recommended by kind).
+  `coreforge repos` rejects a `uses` that points to a higher layer or goes round in a circle.
+- `coreforge arch-check`: the imports of a checkout against the registry's layers and `uses`
+  (`arch-undeclared-import`, `arch-upward-import`, `arch-stdlib-only`, `arch-rule-missing`).
+- `coreforge coverage`: a coverage.py JSON report against the repository's floor.
+- `coreforge testing`: the test types, layer and floor of each active repository, as text or JSON.
+- Code tier: "Architecture" and "Coverage" jobs (`architecture`, `architecture-enforce`,
+  `test-command`, `coverage-source`, `coverage-enforce`), report-only by default; registry
+  `stack.tools` gains `pytest-cov` 7.1.0. CoreForge runs both in blocking mode.
+
 - Registry `stack.tools`: the quality and build tools by version (actionlint-py, editorconfig-checker, gitleaks, lychee, markdownlint-cli2, mypy, pip-audit, Playwright, pytest, ruff, shellcheck-py, typos, zizmor). `coreforge stack-check` reads every literal tool version (a `<TOOL>_VERSION:` workflow variable, `tool==X.Y.Z` or `tool@X.Y.Z` in workflows, `pyproject.toml` and `requirements*.txt`, `uv.lock` packages) and reports `stack-tool-old`, `stack-tool-mixed` and, with `--exact` and in `stack-audit`, `stack-tool-drift`; `data.found.tools` lists them for the platform's versions page. The registry check rejects a tool without a plain `X.Y.Z`.
 
 ### Changed

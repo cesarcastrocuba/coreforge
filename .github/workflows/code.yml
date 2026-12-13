@@ -25,3 +25,6 @@ jobs:
       ruff-format: true
       mypy-paths: src
       minimum-python-command: python -m pytest -q
+      architecture-enforce: true
+      test-command: python -m pytest -q
+      coverage-enforce: true

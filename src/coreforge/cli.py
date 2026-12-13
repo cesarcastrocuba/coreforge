@@ -13,6 +13,7 @@ import subprocess
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 from . import __version__
 from .buildinfo import BuildInfo, collect_artifacts, lock_entry, verify_checksums, write_build_info
@@ -23,7 +24,7 @@ from .licenses import check_licenses
 from .pins import check_pins, find_pins
 from .prcomment import upsert_comment
 from .release import release_check
-from .repos import check_catalog, check_registry, parse_registry
+from .repos import Registry, check_catalog, check_registry, load_registry, packaged_registry, parse_registry
 from .reproducible import source_date_epoch
 from .result import EXIT_ERROR, Result, Severity, exit_code, render_text
 from .sitecheck import SiteCheckError, check_site
@@ -154,6 +155,60 @@ def _repos(args: argparse.Namespace) -> int:
         sys.stdout.writelines(f"{repo.name}\n" for repo in repos if registry.codeql(repo.name))
     else:
         sys.stdout.writelines(f"{repo.name}\n" for repo in repos)
+    return 0
+
+
+def _registry(path: str | None) -> Registry:
+    """The registry at ``path``; without one, ``sdlc/repos.json`` if present, else the packaged copy."""
+
+    if path:
+        return load_registry(Path(path))
+    local = Path("sdlc/repos.json")
+    return load_registry(local) if local.is_file() else packaged_registry()
+
+
+def _arch_check(args: argparse.Namespace) -> int:
+    from .arch import check_architecture
+
+    result = check_architecture(Path(args.root), _registry(args.registry), args.repo, paths=args.path or None)
+    if args.github:
+        from .result import github_annotations
+
+        sys.stdout.write(github_annotations(result))
+    return _emit(result, args.json)
+
+
+def _coverage(args: argparse.Namespace) -> int:
+    from .coverage import check_coverage
+
+    floor = args.floor
+    if floor is None:
+        registry = _registry(args.registry)
+        floor = registry.get(args.repo).coverage_floor if args.repo in registry.names() else None
+    return _emit(check_coverage(Path(args.report), product=args.repo, floor=floor), args.json)
+
+
+def _testing(args: argparse.Namespace) -> int:
+    registry = _registry(args.registry)
+    rows: list[dict[str, Any]] = [
+        {
+            "repo": repo.name,
+            "kind": repo.kind,
+            "layer": repo.layer,
+            "coverage_floor": repo.coverage_floor,
+            "tests": registry.tests(repo.name),
+        }
+        for repo in registry.repos
+        if (args.repo is None or repo.name == args.repo) and repo.active
+    ]
+    if args.json:
+        types = registry.testing.get("types", {})
+        sys.stdout.write(json.dumps({"types": types, "layers": registry.layer_titles, "repos": rows}, indent=2) + "\n")
+        return 0
+    for row in rows:
+        required = sorted(test for test, level in row["tests"].items() if level == "required")
+        floor = "-" if row["coverage_floor"] is None else f"{row['coverage_floor']} %"
+        sys.stdout.write(f"{row['repo']}\t{row['layer'] or '-'}\t{floor}\t{', '.join(required)}\n")
     return 0
 
 
@@ -329,6 +384,29 @@ def build_parser() -> argparse.ArgumentParser:
     show.add_argument("--codeql", action="store_true", help="print the repositories that get CodeQL")
     common(p)
     p.set_defaults(func=_repos)
+
+    p = sub.add_parser("arch-check", help="check a checkout's imports against the registry's layers and uses")
+    p.add_argument("--repo", required=True, help="the repository's registry name")
+    p.add_argument("--root", default=".", help="the checkout to read (default .)")
+    p.add_argument("--registry", help="the registry (default sdlc/repos.json, else the packaged copy)")
+    p.add_argument("--path", action="append", help="a directory or file to read (default src and scripts)")
+    p.add_argument("--github", action="store_true", help="also print GitHub annotations")
+    common(p)
+    p.set_defaults(func=_arch_check)
+
+    p = sub.add_parser("coverage", help="compare a coverage.py JSON report with the registry's floor")
+    p.add_argument("report", help="the JSON report (pytest --cov-report=json)")
+    p.add_argument("--repo", required=True, help="the repository's registry name")
+    p.add_argument("--registry", help="the registry (default sdlc/repos.json, else the packaged copy)")
+    p.add_argument("--floor", type=float, help="use this floor instead of the registry's")
+    common(p)
+    p.set_defaults(func=_coverage)
+
+    p = sub.add_parser("testing", help="print the test types, layer and coverage floor of each repository")
+    p.add_argument("--repo", help="only this repository")
+    p.add_argument("--registry", help="the registry (default sdlc/repos.json, else the packaged copy)")
+    p.add_argument("--json", action="store_true", help="print JSON for sites and documentation blocks")
+    p.set_defaults(func=_testing)
 
     p = sub.add_parser("stack-check", help="compare a checkout's Python, Quarto, runner and actions with the stack")
     p.add_argument("--registry", default="sdlc/repos.json", help="the registry with the stack section")

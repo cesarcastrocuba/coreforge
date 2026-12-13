@@ -120,7 +120,15 @@ def test_registry_problems():
         dict(data["repos"][0]),
         {"name": "x", "kind": "robot", "title": "X", "status": "later", "site": "http://x", "checks": []},
         {"name": "z", "kind": "book", "title": "Z", "site": None, "checks": []},
-        {"name": "y", "kind": "forge", "title": "Y", "catalog": "y-book", "checks": ["c"], "tiers": ["lint"]},
+        {
+            "name": "y",
+            "kind": "forge",
+            "title": "Y",
+            "catalog": "y-book",
+            "checks": ["c"],
+            "tiers": ["lint"],
+            "layer": "base",
+        },
     ]
     codes = {p.code for p in check_registry(data).problems}
     assert codes == {

@@ -51,6 +51,7 @@ Workflows can use the commands without a forge installed: `coreforge release-che
 `coreforge ci-report`, `coreforge conventions`, `coreforge licenses`, `coreforge pr-comment`,
 `coreforge site-check` and `coreforge source-date-epoch`, the registry and stack commands
 `coreforge repos`, `coreforge stack-check`, `coreforge stack-docs` and `coreforge stack-audit`,
+the testing commands `coreforge testing`, `coreforge arch-check` and `coreforge coverage`,
 `coreforge doc-currency`, `coreforge evidence capture|compare|pdf` (with the `evidence` extra), and
 `coreforge-docsite` (with the `site` extra) for the documentation sites (most with `--json`). See [`docs/contract.md`](docs/contract.md).
 The convention checks also run as [pre-commit](https://pre-commit.com) hooks

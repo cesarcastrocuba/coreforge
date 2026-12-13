@@ -12,6 +12,11 @@ releases, reading URL) stays in the hub catalog. A book entry names its catalog 
 - ``kinds`` give each kind its default baseline tiers and whether CodeQL runs;
 - ``tiers`` map a tier (``hygiene``, ``content``, ``code``) to the check names its jobs report;
 - a repository's required checks are its own ``checks`` plus the checks of its tiers;
+- ``layers`` order the platform's layers from the base up; a repository's ``layer`` places it, and
+  it may only ``use`` repositories of its own layer or a lower one (``coreforge arch-check``);
+- ``testing`` names the test types and, per kind, whether each is required or recommended
+  (``PLAT-DEC-007``); a repository's ``coverage.floor`` is the line-and-branch coverage its
+  tests must keep (``coreforge coverage``);
 - ``status: pending`` marks a repository that exists but has no CI yet: it gets the settings and
   the rulesets, but no required checks and no CodeQL, so its first pull request is not blocked.
 """
@@ -48,6 +53,17 @@ class Repo:
     pack: str | None = None
     read_branch: str | None = None
     companion_of: str | None = None
+    layer: str | None = None
+    uses: tuple[str, ...] = ()
+    coverage_floor: float | None = None
+    stdlib_only: bool = False
+    site_only: tuple[str, ...] = ()
+
+    @property
+    def code_uses(self) -> tuple[str, ...]:
+        """What the repository's code may use: ``uses`` without what only its site build uses."""
+
+        return tuple(used for used in self.uses if used not in self.site_only)
 
     @property
     def active(self) -> bool:
@@ -60,6 +76,9 @@ class Registry:
     tiers: dict[str, tuple[str, ...]]
     kinds: dict[str, dict[str, Any]]
     repos: list[Repo] = field(default_factory=list)
+    layers: tuple[str, ...] = ()
+    layer_titles: dict[str, str] = field(default_factory=dict)
+    testing: dict[str, Any] = field(default_factory=dict)
 
     def get(self, name: str) -> Repo:
         for repo in self.repos:
@@ -100,6 +119,22 @@ class Registry:
 
         return next((repo for repo in self.repos if repo.catalog == slug), None)
 
+    def layer_rank(self, name: str) -> int | None:
+        """The position of a repository's layer from the base (0), or None without a layer."""
+
+        layer = self.get(name).layer
+        return self.layers.index(layer) if layer in self.layers else None
+
+    def forges(self) -> list[str]:
+        """The names of the forges, which are also the names of their Python packages."""
+
+        return [repo.name for repo in self.repos if repo.kind == "forge"]
+
+    def tests(self, name: str) -> dict[str, str]:
+        """Each test type and what the repository's kind asks of it (``required``, ...)."""
+
+        return dict(self.testing.get("kinds", {}).get(self.get(name).kind, {}))
+
     def sites(self) -> list[Repo]:
         """Active repositories that publish a site, in registry order."""
 
@@ -111,9 +146,18 @@ def parse_registry(data: Mapping[str, Any]) -> Registry:
 
     tiers = {name: tuple(checks) for name, checks in data.get("tiers", {}).items()}
     kinds = {name: dict(value) for name, value in data.get("kinds", {}).items()}
-    registry = Registry(owner=str(data.get("owner", "")), tiers=tiers, kinds=kinds)
+    layers = [layer for layer in data.get("layers", []) if isinstance(layer, Mapping)]
+    registry = Registry(
+        owner=str(data.get("owner", "")),
+        tiers=tiers,
+        kinds=kinds,
+        layers=tuple(str(layer.get("id", "")) for layer in layers),
+        layer_titles={str(layer.get("id", "")): str(layer.get("title", "")) for layer in layers},
+        testing=dict(data.get("testing", {})),
+    )
     for entry in data.get("repos", []):
         kind = kinds.get(entry.get("kind", ""), {})
+        coverage = entry.get("coverage") or {}
         registry.repos.append(
             Repo(
                 name=entry.get("name", ""),
@@ -128,6 +172,11 @@ def parse_registry(data: Mapping[str, Any]) -> Registry:
                 pack=entry.get("pack"),
                 read_branch=entry.get("read_branch"),
                 companion_of=entry.get("companion_of"),
+                layer=entry.get("layer"),
+                uses=tuple(entry.get("uses", ())),
+                coverage_floor=coverage.get("floor") if isinstance(coverage, Mapping) else None,
+                stdlib_only=bool(entry.get("stdlib_only", False)),
+                site_only=tuple(entry.get("site_only", ())),
             )
         )
     return registry
@@ -216,8 +265,62 @@ def check_registry(data: Mapping[str, Any], *, file: str | None = None) -> Resul
             r.name for r in registry.repos if r.kind == "book"
         }:
             error("repos-companion", f"{label}: companion_of names {repo.companion_of!r}, not a registered book")
+    _check_layers_and_testing(registry, error)
     result.data["repos"] = len(registry.repos)
     return result
+
+
+TEST_LEVELS = ("required", "recommended", "when it draws", "when it publishes a site")
+
+
+def _check_layers_and_testing(registry: Registry, error: Any) -> None:
+    """Layers are known, ``uses`` never points up or round in a circle, test types are known."""
+
+    if len(set(registry.layers)) != len(registry.layers) or "" in registry.layers:
+        error("repos-layers", "layers need unique, non-empty ids")
+    names = {repo.name for repo in registry.repos}
+    for repo in registry.repos:
+        if repo.layer is not None and repo.layer not in registry.layers:
+            error("repos-layer", f"{repo.name}: unknown layer {repo.layer!r}")
+        if repo.kind == "forge" and repo.layer is None and registry.layers:
+            error("repos-layer", f"{repo.name}: a forge needs a layer")
+        rank = registry.layer_rank(repo.name) if repo.layer in registry.layers else None
+        for used in repo.site_only:
+            if used not in repo.uses:
+                error("repos-site-only", f"{repo.name}: site_only names {used!r}, which is not in its uses")
+        for used in repo.code_uses:
+            if used not in names or rank is None:
+                continue
+            used_rank = registry.layer_rank(used)
+            if used_rank is not None and used_rank > rank:
+                error("repos-layer-upward", f"{repo.name} ({repo.layer}) uses {used}, a higher layer")
+        floor = repo.coverage_floor
+        if floor is not None and not (isinstance(floor, int | float) and 0 <= floor <= 100):
+            error("repos-coverage", f"{repo.name}: coverage.floor must be a number from 0 to 100")
+    graph = {repo.name: [used for used in repo.code_uses if used in names] for repo in registry.repos}
+    state: dict[str, int] = {}
+
+    def visit(name: str, path: list[str]) -> None:
+        state[name] = 1
+        for used in graph.get(name, []):
+            if state.get(used) == 1:
+                error("repos-uses-cycle", "uses go round in a circle: " + " -> ".join([*path, name, used]))
+            elif used not in state:
+                visit(used, [*path, name])
+        state[name] = 2
+
+    for name in graph:
+        if name not in state:
+            visit(name, [])
+    types = registry.testing.get("types", {})
+    for kind, levels in registry.testing.get("kinds", {}).items():
+        if kind not in registry.kinds:
+            error("repos-testing", f"testing.kinds names {kind!r}, not a kind")
+        for test, level in dict(levels).items():
+            if test not in types:
+                error("repos-testing", f"testing.kinds.{kind}: unknown test type {test!r}")
+            if level not in TEST_LEVELS:
+                error("repos-testing", f"testing.kinds.{kind}.{test}: {level!r} is not one of {', '.join(TEST_LEVELS)}")
 
 
 def _catalog_repository(book: Mapping[str, Any], owner: str) -> str | None:

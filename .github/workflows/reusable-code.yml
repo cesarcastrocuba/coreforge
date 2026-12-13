@@ -55,6 +55,32 @@ on:
         description: The lowest Python the package supports (the registry's stack, python.minimum).
         type: string
         default: "3.14"
+      architecture:
+        description: >-
+          Run the "Architecture" job: `coreforge arch-check` on `src` and `scripts`, against the
+          registry's layers and `uses` for this repository (PLAT-DEC-007).
+        type: boolean
+        default: true
+      architecture-enforce:
+        description: Fail the "Architecture" job on a finding (false = report only, the default while it is rolled out).
+        type: boolean
+        default: false
+      test-command:
+        description: >-
+          A pytest command (such as `python -m pytest -q -m "not network and not slow"`) run after
+          `install` by the "Coverage" job with coverage flags appended; empty skips the job.
+        type: string
+        default: ""
+      coverage-source:
+        description: What coverage measures (`--cov=`), separated by spaces.
+        type: string
+        default: "src"
+      coverage-enforce:
+        description: >-
+          Fail the "Coverage" job when coverage is below the registry's `coverage.floor` for this
+          repository (false = report only, the default while it is rolled out).
+        type: boolean
+        default: false
       minimum-python-command:
         description: >-
           Shell command run after `install` on `minimum-python`, such as the fast tests; empty skips
@@ -68,6 +94,7 @@ env:
   RUFF_VERSION: "0.17.7"
   MYPY_VERSION: "2.4.1"
   PIP_AUDIT_VERSION: "2.10.1"
+  PYTEST_COV_VERSION: "7.1.0"
   # The CoreForge release that provides `coreforge licenses` (moved with each CoreForge release).
   COREFORGE_REF: "238e7335f987f2ce4cca51dc91d64519113f0fd1" # v0.16.0
 
@@ -162,6 +189,89 @@ jobs:
           "$PROJECT_PYTHON" -m coreforge licenses --product "${GITHUB_REPOSITORY#*/}" --json "${args[@]}" \
             > licenses.json || status=$?
           "$PROJECT_PYTHON" -m coreforge ci-report licenses.json || true
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+
+  architecture:
+    name: Architecture
+    if: inputs.architecture
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      ENFORCE: ${{ inputs.architecture-enforce }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Install CoreForge
+        run: |
+          # The CoreForge release this repository pins for this workflow brings the registry it is
+          # checked against (its packaged copy); COREFORGE_REF is the fallback.
+          ref=$(grep -rhoE 'cesarcastrocuba/coreforge/\.github/workflows/reusable-code\.yml@[0-9a-f]{40}' \
+            .github/workflows | head -n 1 | cut -d@ -f2 || true)
+          if [ "${GITHUB_REPOSITORY}" = "cesarcastrocuba/coreforge" ]; then
+            python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" .
+          else
+            python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" \
+              "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${ref:-$COREFORGE_REF}"
+          fi
+      - name: coreforge arch-check (layers and uses from the registry)
+        run: |
+          status=0
+          export PYTHONPATH="$RUNNER_TEMP/coreforge"
+          python -m coreforge arch-check --repo "${GITHUB_REPOSITORY#*/}" --json > arch.json || status=$?
+          python -m coreforge ci-report arch.json || true
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+
+  coverage:
+    name: Coverage
+    if: inputs.test-command != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      ENFORCE: ${{ inputs.coverage-enforce }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Install the project and pytest-cov
+        env:
+          INSTALL: ${{ inputs.install }}
+        run: |
+          python -m pip install --upgrade pip
+          bash -c "$INSTALL"
+          python -m pip install --quiet "pytest-cov==${PYTEST_COV_VERSION}"
+          ref=$(grep -rhoE 'cesarcastrocuba/coreforge/\.github/workflows/reusable-code\.yml@[0-9a-f]{40}' \
+            .github/workflows | head -n 1 | cut -d@ -f2 || true)
+          if [ "${GITHUB_REPOSITORY}" = "cesarcastrocuba/coreforge" ]; then
+            python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" .
+          else
+            python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge" \
+              "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${ref:-$COREFORGE_REF}"
+          fi
+      - name: Run the tests with coverage
+        env:
+          COMMAND: ${{ inputs.test-command }}
+          SOURCE: ${{ inputs.coverage-source }}
+        run: |
+          cov=()
+          for source in $SOURCE; do cov+=("--cov=$source"); done
+          bash -c "$COMMAND ${cov[*]} --cov-branch --cov-report=term --cov-report=json:coverage.json"
+      - name: coreforge coverage (floor from the registry)
+        run: |
+          status=0
+          PYTHONPATH="$RUNNER_TEMP/coreforge" python -m coreforge coverage coverage.json \
+            --repo "${GITHUB_REPOSITORY#*/}" --json > coverage-result.json || status=$?
+          PYTHONPATH="$RUNNER_TEMP/coreforge" python -m coreforge ci-report coverage-result.json || true
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
 
   minimum-python:
