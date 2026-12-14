@@ -5,9 +5,14 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-14
+
+### Fixed
+
+- The package built from a release tag could ship stale modules: `build/lib/`, a local build left in the repository since 0.7.0, was packaged instead of `src/` (a wheel of v0.18.0 lacks `stack-check` and `coreforge.site.HeadTag`). `build/lib/` and `.coverage` are removed and ignored.
+
 ### Changed
 
-- Removes `build/lib/` and `.coverage`, local build leftovers committed by mistake in 0.18.0, and ignores them.
 - Registry `stack.forges.coreforge` at v0.18.0; reusable workflows fall back to `COREFORGE_REF` v0.18.0.
 
 ## [0.18.0] - 2026-12-14
