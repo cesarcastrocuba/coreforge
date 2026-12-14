@@ -7,6 +7,7 @@ use semantic versioning.
 
 ### Changed
 
+- Removes `build/lib/` and `.coverage`, local build leftovers committed by mistake in 0.18.0, and ignores them.
 - Registry `stack.forges.coreforge` at v0.18.0; reusable workflows fall back to `COREFORGE_REF` v0.18.0.
 
 ## [0.18.0] - 2026-12-14
