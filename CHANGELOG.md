@@ -19,6 +19,11 @@ use semantic versioning.
   findings. The common tier gains the "Documentation" job (inputs `docs`, `docs-enforce`,
   `docs-install`), report-only unless `docs-enforce: true`. New templates: `sdlc/templates/doc-currency.toml` and
   `sdlc/templates/pull_request_template.md` (with a Documentation section).
+
+## [0.17.0] - 2026-12-13
+
+### Added
+
 - The testing strategy in the registry (`PLAT-DEC-007`, `CF-DEC-011`): `layers` and a `layer` per
   repository, `site_only`, `stdlib_only`, `coverage.floor` (CoreForge 85, DesignForge 90,
   DiagramForge 65) and `testing` (twelve test types, required or recommended by kind).
