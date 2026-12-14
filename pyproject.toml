@@ -14,7 +14,7 @@ dependencies = []
 [project.optional-dependencies]
 site = ["markdown>=3.6,<4"]
 evidence = ["playwright>=1.49"]
-dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1", "markdown>=3.6,<4", "types-Markdown"]
+dev = ["pytest==9.2.0", "hypothesis==6.173.3", "ruff==0.17.7", "mypy==2.4.1", "markdown>=3.6,<4", "types-Markdown"]
 
 [project.scripts]
 coreforge = "coreforge.cli:main"

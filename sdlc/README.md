@@ -24,8 +24,8 @@ them.
 | File | Use |
 | --- | --- |
 | `.github/workflows/reusable-hygiene.yml` | The common tier, called with `uses:` and pinned by commit. `enforce: false` reports findings as warnings; `enforce: true` fails the job. |
-| `.github/workflows/reusable-code.yml` | The code tier: Ruff with an explicit rule list (and optionally `ruff format --check`), mypy on chosen paths, pip-audit on the installed packages and `coreforge licenses`; report-only unless `enforce: true`. Two more jobs: "Architecture" (`coreforge arch-check`, on unless `architecture: false`) and "Coverage" (`test-command` with coverage, then `coreforge coverage`; skipped while `test-command` is empty), each report-only until `architecture-enforce` / `coverage-enforce`. The repository's own tests stay in its CI. |
-| `.github/workflows/reusable-release.yml` | The release step: `coreforge release-check` (version files, changelog section, new tag), optional release files with `build-info.json` and `SHA256SUMS`, then the tag and the GitHub release. Dry run by default; never moves a tag. |
+| `.github/workflows/reusable-code.yml` | The code tier: Ruff with an explicit rule list (and optionally `ruff format --check`), Ruff's security rules (`S`, report-only unless `security-enforce`), mypy on chosen paths, pip-audit on the installed packages and `coreforge licenses`; report-only unless `enforce: true`. Two more jobs: "Architecture" (`coreforge arch-check`, on unless `architecture: false`) and "Coverage" (`test-command` with coverage, then `coreforge coverage`; skipped while `test-command` is empty), both blocking unless `architecture-enforce` / `coverage-enforce` is `false`. The repository's own tests stay in its CI. |
+| `.github/workflows/reusable-release.yml` | The release step: `coreforge release-check` (version files, changelog section, new tag), optional release files and a CycloneDX SBOM (`sbom-install`) with `build-info.json` and `SHA256SUMS`, build-provenance and SBOM attestations (`attest`), then the tag and the GitHub release. Dry run by default; never moves a tag. |
 | `.github/workflows/reusable-pages.yml` | The documentation-site step: runs the caller's `build-command` (with optional `quarto-version`, `uv-version`, `apt-packages`, `pip-requirements` and `expose-token`), uploads `site-dir`, and when `deploy: true` deploys it to Pages and runs `coreforge site-check` on the home page and `check-pages` (`product` names the result). The check installs the CoreForge commit the caller pins for this workflow. |
 | `sdlc/templates/hygiene.yml`, `code.yml`, `release.yml`, `pages.yml` | The caller workflows to copy into a repository; replace `COMMIT` and `vX.Y.Z`. |
 | `.github/workflows/reusable-content.yml` | The content tier (see [Content tier](#content-tier)), called the same way. |
@@ -34,6 +34,7 @@ them.
 | `sdlc/templates/_typos.toml` | Shared spelling exceptions (commit hashes, RTO, PDF and PNG terms, cited authors). Copy as `_typos.toml` and add the repository's words. |
 | `sdlc/templates/doc-currency.toml` | The documentation facts of a repository (`coreforge doc-currency`, `docs-check`): copy to the root and name its versions and the phrases that must not come back. |
 | `sdlc/templates/pull_request_template.md` | The common pull request template; its Documentation section is what `docs-touched` reads. Copy to `.github/pull_request_template.md` (a repository may add sections). |
+| `.github/workflows/scorecard-audit.yml` | The weekly OpenSSF Scorecard of every active repository (`coreforge scorecard`), report only. |
 | `.github/workflows/docs-audit.yml` | The daily documentation audit of every active repository, with one issue per repository in CoreForge. |
 | `sdlc/templates/SECURITY.md` | The security policy: private reporting through the Security tab. |
 | `sdlc/repo-settings.sh` | The repository settings, applied by the Owner (cloud agents cannot change settings). |
@@ -148,9 +149,35 @@ rules = ["tests/test_host_boundary.py"]
 
 `coreforge coverage coverage.json --repo NAME` compares a coverage.py JSON report with the floor:
 `coverage-below-floor` fails, `coverage-no-floor` and `coverage-floor-low` only inform. In the code
-tier, set `test-command` (a pytest command; coverage flags are appended) and `coverage-source`
-(default `src`). Both new jobs run report-only while the strategy is rolled out; they join the
-code tier's required checks once every forge is clean (phase 4 of the Testing page).
+tier, set `test-command` (a pytest command; coverage flags are appended), `coverage-source`
+(default `src`) and, when the tests need Ubuntu packages, `apt-packages` (such as `qpdf
+poppler-utils`). A repository whose full suite needs a heavier environment measures coverage in its
+own CI job and runs `coreforge coverage` there (DocForge's `tests` job).
+
+Since 0.19.0 (`CF-DEC-013`) "Architecture" and "Coverage" block: `architecture-enforce` and
+`coverage-enforce` default to `true`, and both are in the code tier's required checks. A
+repository with no floor in the registry only gets its figure reported; a skipped Coverage job
+(no `test-command`) passes.
+
+### Security tests
+
+| Check | Where | Blocks |
+| --- | --- | --- |
+| Ruff's security rules (`S`, from Bandit) on `src` and `scripts` | code tier, "Code checks" (`security`, `security-paths`, `security-ignore`) | only with `security-enforce: true` (CoreForge) |
+| Known vulnerabilities (`pip-audit`), CodeQL, secret scan with push protection | code tier, CodeQL default setup, common tier and repository settings | yes |
+| Input safety: hostile paths, malformed files, property-based tests (Hypothesis) on parsers | each repository's tests (`tests/test_input_safety.py` in CoreForge) | yes |
+| Mixed content: an HTTPS page that loads a stylesheet, script or image over HTTP | `coreforge site-check` (`site-mixed-content`), in `reusable-pages.yml` | yes |
+| OpenSSF Scorecard of every active repository | `scorecard-audit.yml` (weekly, `coreforge scorecard`) | no: a job-summary table and warnings |
+| SBOM (CycloneDX) and signed build provenance of release files | `reusable-release.yml` (`sbom-install`, `attest`) | the release fails if they cannot be made |
+
+`security-ignore` leaves out on purpose S101 (`assert`), S603 and S607 (a subprocess with an
+argument list, the safe form; S602, S604 and S605 still catch a shell), S110 and S112
+(`try`-`except`-`pass` and `continue`) and S314 (`xml.etree`, which never resolves external
+entities). A finding that is a false positive gets `# noqa: S<number> (reason)` on its line.
+
+A release's attestations are checked with `gh attestation verify FILE --repo OWNER/REPO`; the
+caller's release job needs `id-token: write` and `attestations: write`
+([`sdlc/templates/release.yml`](templates/release.yml)).
 
 ## The technical stack
 

@@ -30,12 +30,16 @@ jobs:
   release:
     permissions:
       contents: write # create the tag and its release
+      id-token: write # sign the artifact attestations
+      attestations: write # store the artifact attestations
     uses: ./.github/workflows/reusable-release.yml
     with:
       version: ${{ inputs.version }}
       sha: ${{ inputs.sha }}
       dry-run: ${{ inputs.dry_run }}
       title: CoreForge
+      # A CycloneDX SBOM of the released package, attached and attested (CF-DEC-013).
+      sbom-install: python -m pip install .
       version-files: |
         pyproject.toml
         src/coreforge/__init__.py

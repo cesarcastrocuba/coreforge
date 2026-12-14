@@ -28,3 +28,4 @@ jobs:
       architecture-enforce: true
       test-command: python -m pytest -q
       coverage-enforce: true
+      security-enforce: true

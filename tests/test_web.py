@@ -22,7 +22,7 @@ from coreforge.site import (
     stamp_sitemap,
     website_ld,
 )
-from coreforge.sitecheck import SiteCheckError, check_site, local_assets
+from coreforge.sitecheck import SiteCheckError, check_site, insecure_assets, local_assets
 
 NS = f"{{{SITEMAP_NAMESPACE}}}"
 
@@ -248,3 +248,18 @@ def test_stamp_sitemap_exclude(tmp_path: Path) -> None:
     )
     assert listed == ["https://example.org/s/a%20b.html", "https://example.org/s/"]
     assert "a b.html" in seen
+
+
+def test_mixed_content_is_reported():
+    html = (
+        '<link rel="stylesheet" href="http://cdn.example/a.css">'
+        '<script src="/ok.js"></script><img src="http://e.org/i.png"><a href="http://e.org/x">x</a>'
+    )
+    assert insecure_assets("https://e.org/p.html", html) == ["http://cdn.example/a.css", "http://e.org/i.png"]
+    assert insecure_assets("http://localhost/p.html", html) == []
+
+    def get(url, timeout):
+        return (200, html.encode()) if url == "https://e.org/" else (200, b"")
+
+    result = check_site("https://e.org", [""], attempts=1, get=get)
+    assert [p.code for p in result.problems] == ["site-mixed-content", "site-mixed-content"]

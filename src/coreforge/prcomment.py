@@ -26,8 +26,10 @@ def marker(key: str) -> str:
 
 def _http(token: str) -> Http:
     def call(method: str, url: str, payload: dict[str, Any] | None) -> Any:
+        if not url.startswith("https://"):
+            raise ValueError(f"refusing a non-HTTPS API URL: {url}")
         data = json.dumps(payload).encode() if payload is not None else None
-        request = urllib.request.Request(url, data=data, method=method)
+        request = urllib.request.Request(url, data=data, method=method)  # noqa: S310 (HTTPS checked above)
         request.add_header("Authorization", f"Bearer {token}")
         request.add_header("Accept", "application/vnd.github+json")
         request.add_header("X-GitHub-Api-Version", "2022-11-28")

@@ -10,6 +10,14 @@
     "uv": "0.13.14",
     "runner": "ubuntu-24.04",
     "actions": {
+      "actions/attest-build-provenance": {
+        "version": "v4.2.2",
+        "sha": "4d101475d8b20a2381f78447822ac1eab6504dd8"
+      },
+      "actions/attest-sbom": {
+        "version": "v4.1.0",
+        "sha": "c604332985a26aa8cf1bdc465b92731239ec6b9e"
+      },
       "actions/checkout": {
         "version": "v7.0.1",
         "sha": "3d3c42e5aac5ba805825da76410c181273ba90b1"
@@ -71,8 +79,10 @@
     },
     "tools": {
       "actionlint-py": "1.7.12.25",
+      "cyclonedx-bom": "9.0.2",
       "editorconfig-checker": "3.11.1",
       "gitleaks": "8.30.1",
+      "hypothesis": "6.173.3",
       "lychee": "0.24.2",
       "markdownlint-cli2": "0.24.2",
       "mypy": "2.4.1",
@@ -81,6 +91,7 @@
       "pytest": "9.2.0",
       "pytest-cov": "7.1.0",
       "ruff": "0.17.7",
+      "scorecard": "5.7.0",
       "shellcheck-py": "0.11.0.1",
       "typos": "1.53.0",
       "zizmor": "1.33.1"
@@ -99,7 +110,9 @@
     ],
     "code": [
       "code / Code checks",
-      "code / Minimum Python"
+      "code / Minimum Python",
+      "code / Architecture",
+      "code / Coverage"
     ]
   },
   "kinds": {
@@ -330,7 +343,10 @@
         "coreforge",
         "designforge",
         "diagramforge"
-      ]
+      ],
+      "coverage": {
+        "floor": 75
+      }
     },
     {
       "name": "docforge",
@@ -403,7 +419,10 @@
         "python",
         "coreforge",
         "designforge"
-      ]
+      ],
+      "coverage": {
+        "floor": 90
+      }
     },
     {
       "name": "forge-platform",
@@ -437,7 +456,10 @@
         "quarto",
         "coreforge",
         "handbookforge"
-      ]
+      ],
+      "coverage": {
+        "floor": 95
+      }
     },
     {
       "name": "handbooks-template",

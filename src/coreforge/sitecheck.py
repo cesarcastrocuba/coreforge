@@ -6,7 +6,9 @@ hidden paths, for example); the pages then answer 200 and load without styles or
 script and image the page loads from its own origin. A new deployment gets a bounded number of
 attempts to be served. ``coreforge site-check URL --page PATH`` runs it in a workflow.
 
-Problems: ``site-page-missing`` and ``site-asset-missing`` (errors). A URL that is not HTTPS
+Problems: ``site-page-missing`` and ``site-asset-missing`` (errors), and ``site-mixed-content``
+(error, a security rule of ``PLAT-DEC-007``): an HTTPS page that loads a stylesheet, script or
+image over plain HTTP, which browsers block or flag. A URL that is not HTTPS
 (``http`` only for ``localhost``) raises :class:`SiteCheckError`: the check cannot run.
 """
 
@@ -99,6 +101,21 @@ def local_assets(page_url: str, html: str) -> list[str]:
     return found
 
 
+def insecure_assets(page_url: str, html: str) -> list[str]:
+    """The stylesheets, scripts and images an HTTPS page loads over plain HTTP, from any origin."""
+
+    if urlsplit(page_url).scheme != "https":
+        return []
+    parser = _Assets()
+    parser.feed(html)
+    found: list[str] = []
+    for target in parser.targets:
+        absolute = urldefrag(urljoin(page_url, target)).url
+        if urlsplit(absolute).scheme == "http" and absolute not in found:
+            found.append(absolute)
+    return found
+
+
 def _once(base: str, pages: Sequence[str], timeout: float, get: Fetch, product: str) -> Result:
     result = Result(command="site-check", product=product)
     statuses: dict[str, int] = {}
@@ -108,7 +125,10 @@ def _once(base: str, pages: Sequence[str], timeout: float, get: Fetch, product: 
         if status != 200:
             result.add("site-page-missing", f"{status} {url}", file=page or "/")
             continue
-        for asset in local_assets(url, body.decode("utf-8", errors="replace")):
+        html = body.decode("utf-8", errors="replace")
+        for insecure in insecure_assets(url, html):
+            result.add("site-mixed-content", f"{insecure} is loaded over HTTP by {url}", file=page or "/")
+        for asset in local_assets(url, html):
             if asset not in statuses:
                 statuses[asset] = get(asset, timeout)[0]
             if statuses[asset] != 200:

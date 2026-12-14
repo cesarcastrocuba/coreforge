@@ -30,7 +30,11 @@ jobs:
       mypy-paths: ""
       # Runs `install` and this command on the stack's minimum Python (3.14); empty skips the job.
       minimum-python-command: python -m pytest -q
-      # PLAT-DEC-007: "Architecture" checks imports against the registry (on by default); "Coverage"
-      # runs this pytest command with coverage and holds it to the registry's coverage.floor.
-      # Both report only until architecture-enforce / coverage-enforce are true.
+      # PLAT-DEC-007: "Architecture" checks imports against the registry; "Coverage" runs this
+      # pytest command with coverage and holds it to the registry's coverage.floor. Both block
+      # (CF-DEC-013); with no floor in the registry, Coverage only reports the figure.
       test-command: python -m pytest -q -m "not network and not slow"
+      # Ubuntu packages the tests need in the Coverage job, such as `qpdf poppler-utils`.
+      apt-packages: ""
+      # Ruff's security rules (S) on src and scripts report only; set true once they are clean.
+      security-enforce: false
