@@ -1,0 +1,78 @@
+# The OpenSSF Scorecard audit (PLAT-DEC-007, security; CF-DEC-013): run the Scorecard command line
+# on every active repository of the registry and summarise the scores with `coreforge scorecard`.
+# It reports only: a check below 5 of 10 is a warning in the job summary, never a red run. Checks
+# that need an administrator token (Branch-Protection) show no score with the job's read token.
+name: scorecard-audit
+
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  push:
+    branches: [main]
+    paths: [.github/workflows/scorecard-audit.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: scorecard-audit
+  cancel-in-progress: true
+
+env:
+  SCORECARD_VERSION: "5.7.0"
+  # sha256 of scorecard_<version>_linux_amd64.tar.gz, from the release's scorecard_checksums.txt.
+  SCORECARD_SHA256: "3b08ec0a8681806c3e744ec9210742a502c7d66f06f25523b70f7128738235d3"
+
+jobs:
+  audit:
+    name: Scorecard audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install coreforge and the Scorecard command line
+        run: |
+          python -m pip install --quiet .
+          archive="scorecard_${SCORECARD_VERSION}_linux_amd64.tar.gz"
+          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+            "https://github.com/ossf/scorecard/releases/download/v${SCORECARD_VERSION}/${archive}"
+          echo "${SCORECARD_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" scorecard
+      - name: Run Scorecard on every active repository
+        env:
+          GITHUB_AUTH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p scorecard
+          owner="${GITHUB_REPOSITORY%%/*}"
+          for repo in $(python -m coreforge repos --active); do
+            if ! "$RUNNER_TEMP/scorecard" --repo="github.com/${owner}/${repo}" --format=json \
+              --show-details > "scorecard/${repo}.json" 2> "scorecard/${repo}.err"; then
+              echo "::warning::Scorecard could not evaluate ${repo}: $(tail -n 1 "scorecard/${repo}.err")"
+              rm -f "scorecard/${repo}.json"
+            fi
+          done
+      - name: coreforge scorecard
+        run: |
+          shopt -s nullglob
+          reports=(scorecard/*.json)
+          if [ "${#reports[@]}" -eq 0 ]; then
+            echo "::error::Scorecard produced no result."
+            exit 1
+          fi
+          python -m coreforge scorecard "${reports[@]}" --summary "$GITHUB_STEP_SUMMARY" --json > scorecard.json
+      - name: Upload the results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scorecard
+          path: |
+            scorecard.json
+            scorecard/
+          retention-days: 30

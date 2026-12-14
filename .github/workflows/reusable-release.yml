@@ -6,6 +6,12 @@ name: reusable-release
 # release-check`), optionally attaches the files of an artifact uploaded earlier in the caller's
 # run with their `build-info.json` and `SHA256SUMS`, and creates the tag and its GitHub release.
 # It never moves an existing tag. `dry-run: true` (the default) checks and creates nothing.
+#
+# Supply chain (PLAT-DEC-007, security; CF-DEC-013): with `sbom-install` it installs the tagged
+# commit into a clean virtual environment and adds a CycloneDX SBOM of it to the release files;
+# with `attest` (the default) it signs build provenance for every release file, and the SBOM
+# attestation, through GitHub artifact attestations (`gh attestation verify FILE --repo OWNER/REPO`).
+# Attestations need `id-token: write` and `attestations: write` in the caller's job.
 
 on:
   workflow_call:
@@ -42,6 +48,16 @@ on:
         description: An artifact uploaded earlier in the caller's run whose files the release attaches; empty = none.
         type: string
         default: ""
+      sbom-install:
+        description: >-
+          Shell command, run in a clean virtual environment at the tagged commit, that installs what
+          the SBOM describes (such as `python -m pip install .`); empty = no SBOM.
+        type: string
+        default: ""
+      attest:
+        description: Sign build provenance (and the SBOM) for the release files with artifact attestations.
+        type: boolean
+        default: true
     outputs:
       tag:
         description: The tag that was (or, in a dry run, would be) created.
@@ -53,6 +69,7 @@ on:
 permissions: {}
 
 env:
+  CYCLONEDX_BOM_VERSION: "9.0.2"
   COREFORGE_REF: "5e2e9eb5bff8bde6c41e4be800eb147a74e58ea1" # v0.17.0
 
 jobs:
@@ -61,6 +78,8 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write # create the tag and its release
+      id-token: write # sign the attestations (Sigstore)
+      attestations: write # store the attestations
     outputs:
       tag: ${{ steps.check.outputs.tag }}
       commit: ${{ steps.check.outputs.commit }}
@@ -127,8 +146,36 @@ jobs:
         with:
           name: ${{ inputs.artifact-name }}
           path: ${{ runner.temp }}/dist
+      - name: Write the CycloneDX SBOM
+        if: inputs.sbom-install != ''
+        env:
+          INSTALL: ${{ inputs.sbom-install }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/dist"
+          python -m venv "$RUNNER_TEMP/sbom-tool"
+          "$RUNNER_TEMP/sbom-tool/bin/python" -m pip install --quiet "cyclonedx-bom==${CYCLONEDX_BOM_VERSION}"
+          python -m venv "$RUNNER_TEMP/sbom-target"
+          (
+            # shellcheck disable=SC1091 # created two lines above
+            source "$RUNNER_TEMP/sbom-target/bin/activate"
+            bash -c "$INSTALL"
+          )
+          args=(--mc-type library --of JSON --output-reproducible)
+          if [ -f pyproject.toml ]; then args+=(--pyproject pyproject.toml); fi
+          "$RUNNER_TEMP/sbom-tool/bin/cyclonedx-py" environment "$RUNNER_TEMP/sbom-target/bin/python" "${args[@]}" \
+            -o "$RUNNER_TEMP/dist/${GITHUB_REPOSITORY#*/}-${VERSION}.cdx.json"
+          echo "- SBOM: ${GITHUB_REPOSITORY#*/}-${VERSION}.cdx.json (CycloneDX)" >> "$GITHUB_STEP_SUMMARY"
+      - name: List the release files
+        id: files
+        run: |
+          if [ -d "$RUNNER_TEMP/dist" ] && [ -n "$(find "$RUNNER_TEMP/dist" -type f -print -quit)" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Write build-info.json and SHA256SUMS
-        if: inputs.artifact-name != ''
+        if: steps.files.outputs.present == 'true'
         env:
           TARGET: ${{ steps.check.outputs.commit }}
         run: |
@@ -137,13 +184,24 @@ jobs:
           coreforge build-info "$RUNNER_TEMP/dist" --product "${GITHUB_REPOSITORY#*/}" --version "$VERSION" \
             --commit "$TARGET" --epoch "$epoch"
           coreforge verify-checksums "$RUNNER_TEMP/dist"
+      - name: Attest the build provenance of the release files
+        if: ${{ !inputs.dry-run && inputs.attest && steps.files.outputs.present == 'true' }}
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/dist/*
+      - name: Attest the SBOM
+        if: ${{ !inputs.dry-run && inputs.attest && inputs.sbom-install != '' }}
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-path: ${{ runner.temp }}/dist/*
+          sbom-path: ${{ runner.temp }}/dist/${{ github.event.repository.name }}-${{ inputs.version }}.cdx.json
       - name: Create the tag and the release
         if: ${{ !inputs.dry-run }}
         env:
           TAG: ${{ steps.check.outputs.tag }}
           TARGET: ${{ steps.check.outputs.commit }}
           TITLE: ${{ inputs.title }}
-          WITH_FILES: ${{ inputs.artifact-name != '' }}
+          WITH_FILES: ${{ steps.files.outputs.present }}
         run: |
           set -euo pipefail
           name="${TITLE:-${GITHUB_REPOSITORY#*/}} $VERSION"

@@ -322,7 +322,7 @@ def invocations(line: str, clis: Iterable[str]) -> list[tuple[str, list[str], li
     segments: list[list[str]] = [[]]
     for token in tokens:
         if token in {"&&", "||", ";", "|"} or token.endswith(";"):
-            if token.endswith(";") and token != ";":
+            if token.endswith(";") and token != ";":  # noqa: S105 (a shell token, not a secret)
                 segments[-1].append(token[:-1])
             segments.append([])
         else:

@@ -28,6 +28,8 @@ jobs:
   release:
     permissions:
       contents: write # create the tag and its release
+      id-token: write # sign the artifact attestations
+      attestations: write # store the artifact attestations
     uses: cesarcastrocuba/coreforge/.github/workflows/reusable-release.yml@COMMIT # vX.Y.Z
     with:
       version: ${{ inputs.version }}
@@ -35,3 +37,6 @@ jobs:
       dry-run: ${{ inputs.dry_run }}
       version-files: |
         pyproject.toml
+      # A CycloneDX SBOM of what this command installs, attached to the release and attested
+      # (CF-DEC-013); empty = no SBOM. Every release file gets a build-provenance attestation.
+      sbom-install: python -m pip install .

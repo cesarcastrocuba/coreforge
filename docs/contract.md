@@ -67,7 +67,9 @@ Every build that publishes artifacts writes, next to them:
 
 No wall-clock time is written; paths are relative with `/`; keys are sorted. Two builds of the
 same commit with the same tools give the same file. `verify_checksums` (and
-`coreforge verify-checksums DIR`) checks a directory against its `SHA256SUMS`.
+`coreforge verify-checksums DIR`) checks a directory against its `SHA256SUMS`: a listed path that
+is absolute or leaves the directory is `checksums-unsafe-path` (error), a digest that is not 64
+hexadecimal characters makes the file invalid (`checksums-invalid`).
 
 ## Pins (`coreforge.pins`)
 
@@ -131,7 +133,7 @@ in DesignForge, which supports several selectable themes.
 | `add_head_metadata(markup, canonical=, og_type=, json_ld=)` | Adds the canonical link, `og:url`, `og:type` and JSON-LD a page lacks, never replacing what is there; `website_ld`, `breadcrumb_ld` and `json_ld_script` build the payloads |
 | `set_head_tags(markup, tags, remove=, json_ld=)` | Replaces a page's description, Open Graph and Twitter `<meta>` tags (`HeadTag(attr, key, content)`) and, when given, its JSON-LD (`serialize_json_ld`), keeping `</head>` onward byte-identical; for forges that own those tags (book SEO, `CF-DEC-010`) |
 | `hidden_site_paths(names)` | Paths a static host does not publish (a component starting with `.`) |
-| `check_site(url, pages)` / `coreforge site-check URL --page P` | After a deployment, every page and every stylesheet, script and image it loads from its own origin answers 200; retries while the host catches up. Problems `site-page-missing`, `site-asset-missing` |
+| `check_site(url, pages)` / `coreforge site-check URL --page P` | After a deployment, every page and every stylesheet, script and image it loads from its own origin answers 200; retries while the host catches up. Problems `site-page-missing`, `site-asset-missing`, `site-mixed-content` (an HTTPS page that loads a stylesheet, script or image over HTTP, `insecure_assets(url, html)`) |
 | `contrast_ratio(fg, bg)`, `check_contrast(pairs)` | WCAG 2.2 contrast; `contrast-low` for a pair below its minimum (4.5 text, 3.0 large text and graphics) |
 
 Redirect pages (`http-equiv="refresh"`, Quarto aliases) get no metadata and no sitemap entry.
@@ -241,6 +243,12 @@ report: `coverage-below-floor` (error), `coverage-no-floor` and `coverage-floor-
 [--root .] [--registry FILE] [--path P ...] [--json] [--github]`, `coreforge coverage REPORT
 --repo NAME [--registry FILE] [--floor N] [--json]` and `coreforge testing [--repo NAME] [--json]`;
 without `--registry` they read `sdlc/repos.json` if present, else the packaged registry.
+
+`coreforge.scorecard.check_scorecard(reports, minimum=5)` reads OpenSSF Scorecard JSON results
+(`scorecard --format=json`), one per repository: `scorecard-check-low` (warning) for a check below
+`minimum`, `scorecard-report` (error) for a file it cannot read; `data` holds `minimum` and `repos`
+(`repo`, `score`, `checks`). `summary_table(result)` is the job-summary table. CLI: `coreforge
+scorecard FILE... [--minimum N] [--summary FILE] [--json]`; it never fails on a score.
 
 ## Versioning
 

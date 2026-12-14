@@ -135,14 +135,14 @@ def parse_checksums(text: str) -> dict[str, str]:
         if not raw.strip():
             continue
         digest, sep, name = raw.partition("  ")
-        if not sep or len(digest) != 64:
+        if not sep or len(digest) != 64 or any(c not in "0123456789abcdefABCDEF" for c in digest):
             raise ValueError(f"line {number}: not '<sha256>  <path>'")
         entries[name.lstrip("*")] = digest
     return entries
 
 
 def verify_checksums(root: Path, product: str = "coreforge") -> Result:
-    """Check every file listed in ``root/SHA256SUMS``. Missing or changed files are errors."""
+    """Check every file listed in ``root/SHA256SUMS``. Missing, changed or outside files are errors."""
 
     root = Path(root)
     result = Result(command="verify-checksums", product=product)
@@ -155,9 +155,13 @@ def verify_checksums(root: Path, product: str = "coreforge") -> Result:
     except ValueError as exc:
         result.add("checksums-invalid", str(exc), file=CHECKSUMS_FILE)
         return result
+    resolved_root = root.resolve()
     for name, digest in sorted(entries.items()):
         target = root / name
-        if not target.is_file():
+        # Input safety (PLAT-DEC-007): a listed path never leads outside the folder it describes.
+        if not name or Path(name).is_absolute() or not target.resolve().is_relative_to(resolved_root):
+            result.add("checksums-unsafe-path", "the path leaves the folder", file=name)
+        elif not target.is_file():
             result.add("artifact-missing", "listed but not found", file=name)
         elif sha256_file(target) != digest:
             result.add("artifact-changed", "SHA-256 does not match", file=name)

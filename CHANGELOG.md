@@ -5,6 +5,28 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Security tests (`PLAT-DEC-007`, `CF-DEC-013`): the code tier runs Ruff's security rules (`S`,
+  inputs `security`, `security-paths`, `security-ignore`, `security-enforce`; report-only by
+  default); `scorecard-audit.yml` runs OpenSSF Scorecard 5.7.0 weekly on every active repository
+  and `coreforge scorecard` summarises it (report only); `reusable-release.yml` adds a CycloneDX
+  SBOM of the release (`sbom-install`, cyclonedx-bom 9.0.2) and build-provenance and SBOM
+  attestations (`attest`, default on); `coreforge site-check` reports `site-mixed-content`.
+- Input-safety tests with Hypothesis (`tests/test_input_safety.py`); `verify-checksums` refuses a
+  listed path that leaves its folder (`checksums-unsafe-path`) and a digest that is not hexadecimal.
+- Coverage job input `apt-packages`. Registry floors: HandbookForge 75, hub 95, MediaForge 90;
+  stack tools `cyclonedx-bom`, `hypothesis`, `scorecard`; actions `attest-build-provenance` and
+  `attest-sbom`.
+
+### Changed
+
+- Breaking for callers: "Architecture" and "Coverage" block by default (`architecture-enforce`,
+  `coverage-enforce` default `true`) and join the code tier's required checks; a caller's release
+  job must grant `id-token: write` and `attestations: write`
+  ([`sdlc/templates/release.yml`](sdlc/templates/release.yml)).
+- `pr-comment` refuses an API URL that is not HTTPS.
+
 ## [0.18.0] - 2026-12-14
 
 ### Added

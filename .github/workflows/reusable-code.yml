@@ -35,6 +35,26 @@ on:
         description: Also check `ruff format --check` on the same paths.
         type: boolean
         default: false
+      security:
+        description: >-
+          Run Ruff's security rules (`S`, from Bandit) on `security-paths` (PLAT-DEC-007, security).
+        type: boolean
+        default: true
+      security-paths:
+        description: Paths the security rules check, separated by spaces; a path that does not exist is left out.
+        type: string
+        default: "src scripts"
+      security-ignore:
+        description: >-
+          Security rules left out on purpose: S101 (assert), S603/S607 (subprocess with an argument
+          list, the safe form; S602/S604/S605 still catch a shell), S110/S112 (try-except-pass and
+          -continue) and S314 (xml.etree, which never resolves external entities).
+        type: string
+        default: S101,S110,S112,S314,S603,S607
+      security-enforce:
+        description: Fail the job on a security finding (false = report only).
+        type: boolean
+        default: false
       mypy-paths:
         description: Paths mypy checks, separated by spaces; empty skips mypy.
         type: string
@@ -62,9 +82,9 @@ on:
         type: boolean
         default: true
       architecture-enforce:
-        description: Fail the "Architecture" job on a finding (false = report only, the default while it is rolled out).
+        description: Fail the "Architecture" job on a finding (false = report only).
         type: boolean
-        default: false
+        default: true
       test-command:
         description: >-
           A pytest command (such as `python -m pytest -q -m "not network and not slow"`) run after
@@ -78,9 +98,15 @@ on:
       coverage-enforce:
         description: >-
           Fail the "Coverage" job when coverage is below the registry's `coverage.floor` for this
-          repository (false = report only, the default while it is rolled out).
+          repository (false = report only). With no floor in the registry it only reports.
         type: boolean
-        default: false
+        default: true
+      apt-packages:
+        description: >-
+          Ubuntu packages the "Coverage" job installs before the tests (such as `qpdf poppler-utils`),
+          separated by spaces; empty installs none.
+        type: string
+        default: ""
       minimum-python-command:
         description: >-
           Shell command run after `install` on `minimum-python`, such as the fast tests; empty skips
@@ -141,6 +167,25 @@ jobs:
           ruff check --select "$SELECT" --output-format github $PATHS || status=$?
           echo "- ruff check (${SELECT}): exit code ${status}" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: ruff check, security rules (S)
+        if: inputs.security
+        env:
+          PATHS: ${{ inputs.security-paths }}
+          IGNORE: ${{ inputs.security-ignore }}
+          SECURITY_ENFORCE: ${{ inputs.security-enforce }}
+        run: |
+          existing=()
+          for path in $PATHS; do
+            if [ -e "$path" ]; then existing+=("$path"); fi
+          done
+          if [ "${#existing[@]}" -eq 0 ]; then
+            echo "- ruff security (S): no path to check" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          status=0
+          ruff check --select S --ignore "$IGNORE" --output-format github "${existing[@]}" || status=$?
+          echo "- ruff security (S, without ${IGNORE}): exit code ${status}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$SECURITY_ENFORCE" = "true" ]; then exit "$status"; fi
       - name: ruff format --check
         if: inputs.ruff-format
         env:
@@ -243,6 +288,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ inputs.python-version }}
+      - name: Install the Ubuntu packages the tests need
+        if: inputs.apt-packages != ''
+        env:
+          PACKAGES: ${{ inputs.apt-packages }}
+        run: |
+          sudo apt-get update -q
+          # shellcheck disable=SC2086 # PACKAGES is a space-separated list on purpose.
+          sudo apt-get install -y -q --no-install-recommends $PACKAGES
       - name: Install the project and pytest-cov
         env:
           INSTALL: ${{ inputs.install }}

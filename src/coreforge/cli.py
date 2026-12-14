@@ -188,6 +188,16 @@ def _coverage(args: argparse.Namespace) -> int:
     return _emit(check_coverage(Path(args.report), product=args.repo, floor=floor), args.json)
 
 
+def _scorecard(args: argparse.Namespace) -> int:
+    from .scorecard import check_scorecard, summary_table
+
+    result = check_scorecard([Path(report) for report in args.report], minimum=args.minimum)
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as handle:
+            handle.write(summary_table(result))
+    return _emit(result, args.json)
+
+
 def _testing(args: argparse.Namespace) -> int:
     registry = _registry(args.registry)
     rows: list[dict[str, Any]] = [
@@ -542,6 +552,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--floor", type=float, help="use this floor instead of the registry's")
     common(p)
     p.set_defaults(func=_coverage)
+
+    p = sub.add_parser("scorecard", help="summarise OpenSSF Scorecard JSON results (report only)")
+    p.add_argument("report", nargs="+", help="scorecard --format=json files, one per repository")
+    p.add_argument("--minimum", type=float, default=5, help="warn about checks below this score (default 5)")
+    p.add_argument("--summary", help="append a Markdown table to this file (the job summary)")
+    common(p)
+    p.set_defaults(func=_scorecard)
 
     p = sub.add_parser("testing", help="print the test types, layer and coverage floor of each repository")
     p.add_argument("--repo", help="only this repository")
