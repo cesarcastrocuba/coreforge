@@ -3,3 +3,7 @@ __pycache__/
 *.egg-info/
 _site/
 _theme/
+build/
+.coverage
+.coverage.*
+coverage.xml
