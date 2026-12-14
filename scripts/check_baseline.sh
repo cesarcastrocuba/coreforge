@@ -24,7 +24,7 @@ if grep -qE '^(ALL_REPOS=\(|declare -A REQUIRED_CHECKS|CODE_REPOS=)' sdlc/repo-s
 fi
 
 # 3. Every inline workflow input of the reusable workflow is documented in sdlc/README.md.
-for input in enforce spelling branch-pattern title-pattern stack; do
+for input in enforce spelling branch-pattern title-pattern stack docs docs-enforce docs-install; do
   grep -q "^      $input:" .github/workflows/reusable-hygiene.yml || err "reusable-hygiene.yml lost input $input"
   grep -q "$input" sdlc/README.md || err "sdlc/README.md does not mention input $input"
 done
