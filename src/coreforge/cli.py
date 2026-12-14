@@ -293,6 +293,147 @@ def _stack_audit(args: argparse.Namespace) -> int:
     return _emit(result, args.json)
 
 
+def _registry_json(path: str) -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(Path(path).read_text(encoding="utf-8"))
+    return data
+
+
+def _annotate(result: Result, github: bool) -> None:
+    if github:
+        from .result import github_annotations
+
+        sys.stdout.write(github_annotations(result))
+
+
+def _docs_check(args: argparse.Namespace) -> int:
+    import tempfile
+
+    from .docs import clone_trees, docs_check
+
+    registry = _registry_json(args.registry)
+    root = Path(args.root)
+    with tempfile.TemporaryDirectory() as tmp:
+        trees = {}
+        if args.clone:
+            names = [str(r["name"]) for r in registry.get("repos", []) if r.get("status") == "active"]
+            names = [name for name in names if name != args.repo]
+            trees = clone_trees(registry, names, Path(tmp), base=args.base)
+        result = docs_check(root, registry, args.repo, trees=trees, commands=not args.no_commands)
+    _annotate(result, args.github)
+    return _emit(result, args.json)
+
+
+def _docs_blocks(args: argparse.Namespace) -> int:
+    from .docs import check_blocks, load_settings
+
+    root = Path(args.root)
+    settings = load_settings(root)
+    result = check_blocks(
+        root, _registry_json(args.registry), args.repo, write=args.write, exclude=settings.get("history", [])
+    )
+    if args.write and not args.json:
+        written = result.data["written"]
+        print(f"{len(written)} file(s) updated" + (f": {', '.join(written)}" if written else ""))
+        return 0
+    return _emit(result, args.json)
+
+
+def _doc_commands(args: argparse.Namespace) -> int:
+    from .docs import check_commands, load_settings
+
+    root = Path(args.root)
+    settings = load_settings(root)
+    clis = (
+        args.cli
+        or settings.get("clis")
+        or [str(r["name"]) for r in _registry_json(args.registry).get("repos", []) if r.get("kind") == "forge"]
+    )
+    exclude = [*settings.get("exclude", []), *settings.get("history", [])]
+    result = check_commands(root, clis, exclude=exclude)
+    _annotate(result, args.github)
+    return _emit(result, args.json)
+
+
+def _doc_links(args: argparse.Namespace) -> int:
+    import tempfile
+
+    from .docs import check_links, clone_trees, load_settings
+
+    registry = _registry_json(args.registry)
+    root = Path(args.root)
+    settings = load_settings(root)
+    exclude = [*settings.get("exclude", []), *settings.get("history", [])]
+    with tempfile.TemporaryDirectory() as tmp:
+        trees = {}
+        if args.clone:
+            names = [str(r["name"]) for r in registry.get("repos", []) if r.get("status") == "active"]
+            trees = clone_trees(registry, [n for n in names if n != args.repo], Path(tmp), base=args.base)
+        result = check_links(root, registry, args.repo, trees, exclude=exclude)
+    _annotate(result, args.github)
+    return _emit(result, args.json)
+
+
+def _docs_touched(args: argparse.Namespace) -> int:
+    from .docs import check_docs_touched
+
+    if args.files:
+        changed = args.files
+    else:
+        out = subprocess.run(
+            ["git", "-C", args.root, "diff", "--name-only", f"{args.base_ref}...{args.head_ref}"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        changed = out.splitlines()
+    body = Path(args.body_file).read_text(encoding="utf-8") if args.body_file else ""
+    result = check_docs_touched(changed, body)
+    _annotate(result, args.github)
+    return _emit(result, args.json)
+
+
+def _docs_audit(args: argparse.Namespace) -> int:
+    import os
+    import tempfile
+
+    from .docs import audit_docs, sync_issues
+    from .prcomment import API, _http
+
+    raw = _registry_json(args.registry)
+    registry = parse_registry(raw)
+    names = args.repo or [repo.name for repo in registry.repos if repo.active]
+    base = args.base.rstrip("/")
+    with tempfile.TemporaryDirectory() as tmp:
+        checkouts = {}
+        for name in names:
+            target = Path(tmp) / name
+            subprocess.run(
+                ["git", "clone", "--quiet", "--depth", "1", f"{base}/{registry.owner}/{name}.git", str(target)],
+                check=True,
+            )
+            checkouts[name] = target
+        result = audit_docs(raw, checkouts)
+    if args.summary:
+        rows = result.data["repos"]
+        lines = ["## Documentation audit", "", "| Repository | Findings |", "| --- | --- |"]
+        lines += [f"| {name} | {len(found) or 'clean'} |" for name, found in sorted(rows.items())]
+        with open(args.summary, "a", encoding="utf-8") as handle:
+            handle.write("\n".join(lines) + "\n")
+    if args.issues:
+        token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+        if not token:
+            raise ValueError("set GITHUB_TOKEN (or GH_TOKEN) to open audit issues")
+        server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+        run = os.environ.get("GITHUB_RUN_ID")
+        run_url = f"{server}/{args.issues}/actions/runs/{run}" if run else ""
+        actions = sync_issues(
+            args.issues, result.data["repos"], owner=registry.owner, http=_http(token), api=API, run_url=run_url
+        )
+        result.data["issues"] = actions
+    _annotate(result, args.github)
+    return _emit(result, args.json)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="coreforge", description=__doc__.splitlines()[0])
     parser.add_argument("--version", action="version", version=f"coreforge {__version__}")
@@ -461,6 +602,61 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--github", action="store_true", help="also print GitHub annotations")
     common(p)
     p.set_defaults(func=_stack_audit)
+
+    def registry_args(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--registry", default="sdlc/repos.json", help="CoreForge's registry")
+        p.add_argument("--repo", help="the repository's registry name")
+        p.add_argument("--root", default=".", help="the checkout to read (default .)")
+
+    p = sub.add_parser("docs-check", help="generated blocks, doc currency, commands and links of the documentation")
+    registry_args(p)
+    p.add_argument("--clone", action="store_true", help="clone the other active repositories to check links to them")
+    p.add_argument("--base", default="https://github.com", help="git host to clone from")
+    p.add_argument("--no-commands", action="store_true", help="do not run the CLIs to check commands")
+    p.add_argument("--github", action="store_true", help="also print GitHub annotations")
+    common(p)
+    p.set_defaults(func=_docs_check)
+
+    p = sub.add_parser("docs-blocks", help="check or write the generated blocks of the documentation")
+    registry_args(p)
+    p.add_argument("--write", action="store_true", help="write or refresh every block")
+    common(p)
+    p.set_defaults(func=_docs_blocks)
+
+    p = sub.add_parser("doc-commands", help="check commands in shell code blocks against the CLIs' --help")
+    registry_args(p)
+    p.add_argument("--cli", action="append", default=[], help="a CLI to check (default: the forges)")
+    p.add_argument("--github", action="store_true", help="also print GitHub annotations")
+    common(p)
+    p.set_defaults(func=_doc_commands)
+
+    p = sub.add_parser("doc-links", help="check links to files of the registered repositories")
+    registry_args(p)
+    p.add_argument("--clone", action="store_true", help="clone the other active repositories (paths only)")
+    p.add_argument("--base", default="https://github.com", help="git host to clone from")
+    p.add_argument("--github", action="store_true", help="also print GitHub annotations")
+    common(p)
+    p.set_defaults(func=_doc_links)
+
+    p = sub.add_parser("docs-touched", help="require a reason when code changes without documentation")
+    p.add_argument("--root", default=".")
+    p.add_argument("--base-ref", default="origin/main", help="the pull request base (default origin/main)")
+    p.add_argument("--head-ref", default="HEAD")
+    p.add_argument("--file", dest="files", action="append", default=[], help="a changed file (instead of git diff)")
+    p.add_argument("--body-file", help="the pull request description")
+    p.add_argument("--github", action="store_true", help="also print GitHub annotations")
+    common(p)
+    p.set_defaults(func=_docs_touched)
+
+    p = sub.add_parser("docs-audit", help="clone every active repository and check its documentation")
+    p.add_argument("--registry", default="sdlc/repos.json", help="CoreForge's registry")
+    p.add_argument("--repo", action="append", help="only this repository (repeatable)")
+    p.add_argument("--base", default="https://github.com", help="git host to clone from")
+    p.add_argument("--summary", help="append a Markdown table to this file (e.g. $GITHUB_STEP_SUMMARY)")
+    p.add_argument("--issues", metavar="OWNER/REPO", help="open, update or close one issue per repository here")
+    p.add_argument("--github", action="store_true", help="also print GitHub annotations")
+    common(p)
+    p.set_defaults(func=_docs_audit)
 
     p = sub.add_parser("ci-report", help="annotations and a job summary from result JSON files")
     p.add_argument("results", nargs="+")

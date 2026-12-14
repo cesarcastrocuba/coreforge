@@ -1,0 +1,53 @@
+# The documentation audit (PLAT-DEC-008, CF-DEC-012): clone every active repository of the
+# registry and check its documentation (generated blocks, doc-currency.toml and links between the
+# repositories) against CoreForge's main. A release elsewhere can make a repository's documents
+# stale without any change in it; this finds that the next morning. Each repository with findings
+# gets one open issue here, titled "docs-audit: <repository>", updated every day and closed when
+# the repository is clean. Commands are not checked here: they need each repository's CLIs, and
+# the "Documentation" job of its own pull requests checks them.
+name: docs-audit
+
+on:
+  schedule:
+    - cron: "53 5 * * *"
+  push:
+    branches: [main]
+    paths: [sdlc/repos.json, src/coreforge/docs.py]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: docs-audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Documentation audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install coreforge
+        run: python -m pip install --quiet .
+      - name: coreforge docs-audit (one issue per repository with findings)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python -m coreforge docs-audit --summary "$GITHUB_STEP_SUMMARY" \
+            --issues "$GITHUB_REPOSITORY" --json > docs-audit.json
+      - name: Upload the audit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-audit
+          path: docs-audit.json
+          retention-days: 30

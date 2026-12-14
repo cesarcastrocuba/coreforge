@@ -29,6 +29,28 @@ on:
           block of CONTRIBUTING.md), at the CoreForge commit the repository pins.
         type: boolean
         default: true
+      docs:
+        description: >-
+          Check the documentation (coreforge docs-check, PLAT-DEC-008: generated blocks,
+          doc-currency.toml, commands in shell blocks, links to the other repositories) and, on a
+          pull request, that code changes come with documentation or a reason (docs-touched).
+        type: boolean
+        default: true
+      docs-enforce:
+        description: >-
+          Fail the Documentation job on a finding. Separate from `enforce` so that a repository
+          already blocking on the other jobs adopts the documentation checks report-only first
+          (PLAT-DEC-008: one week, then true).
+        type: boolean
+        default: false
+      docs-install:
+        description: >-
+          Shell command that installs the CLIs the documentation shows (for example
+          "pip install ." in a forge or "pip install -r requirements.txt" in a book), so that their
+          commands are checked against --help. Empty: commands of CLIs that are not installed are
+          skipped.
+        type: string
+        default: ""
       title-pattern:
         description: Extended regular expression for pull request titles (Conventional Commits).
         type: string
@@ -108,6 +130,75 @@ jobs:
           PYTHONPATH="$RUNNER_TEMP/coreforge" python -m coreforge stack-check ${exact:-} \
             --registry "$RUNNER_TEMP/repos.json" --repo "${GITHUB_REPOSITORY#*/}" --github || status=$?
           echo "- stack-check: exit code ${status} (0 = matches the stack)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+
+  docs:
+    name: Documentation
+    if: inputs.docs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Install the repository's CLIs (docs-install)
+        if: inputs.docs-install != ''
+        env:
+          INSTALL: ${{ inputs.docs-install }}
+        run: bash -c "$INSTALL"
+      - name: Install coreforge (the release this repository pins)
+        run: |
+          ref=$(grep -rhoE 'cesarcastrocuba/coreforge/\.github/workflows/reusable-hygiene\.yml@[0-9a-f]{40}' \
+            .github/workflows | head -n 1 | cut -d@ -f2 || true)
+          python -m venv "$RUNNER_TEMP/cf"
+          if [ "${GITHUB_REPOSITORY}" = "cesarcastrocuba/coreforge" ]; then
+            "$RUNNER_TEMP/cf/bin/python" -m pip install --quiet --no-deps .
+            cp sdlc/repos.json "$RUNNER_TEMP/repos.json"
+          else
+            ref=${ref:-$COREFORGE_REF}
+            "$RUNNER_TEMP/cf/bin/python" -m pip install --quiet --no-deps \
+              "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${ref}"
+            curl -fsSL -o "$RUNNER_TEMP/repos.json" \
+              "https://raw.githubusercontent.com/cesarcastrocuba/coreforge/${ref}/sdlc/repos.json"
+          fi
+      - name: coreforge docs-check (blocks, doc currency, commands, links between repositories)
+        env:
+          ENFORCE: ${{ inputs.docs-enforce }}
+        run: |
+          cf="$RUNNER_TEMP/cf/bin/python -m coreforge"
+          if ! $cf docs-check --help > /dev/null 2>&1; then
+            echo "::notice::The pinned CoreForge has no docs-check yet; repin the hygiene workflow to check the documentation."
+            echo "- docs-check: skipped (pinned CoreForge predates it)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          status=0
+          # The CLIs installed by docs-install come first on PATH; the pinned coreforge is last.
+          PATH="$PATH:$RUNNER_TEMP/cf/bin" $cf docs-check --registry "$RUNNER_TEMP/repos.json" --repo "${GITHUB_REPOSITORY#*/}" \
+            --clone --github > docs-check.out || status=$?
+          if [ "$ENFORCE" = "true" ]; then cat docs-check.out; else sed -E 's/^::error /::warning /' docs-check.out; fi
+          echo "- docs-check: $(grep -c '^::' docs-check.out || true) finding(s); exit code ${status}" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
+      - name: coreforge docs-touched (code changed without documentation needs a reason)
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          ENFORCE: ${{ inputs.docs-enforce }}
+          BASE_REF: ${{ github.base_ref }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          cf="$RUNNER_TEMP/cf/bin/python -m coreforge"
+          if ! $cf docs-touched --help > /dev/null 2>&1; then exit 0; fi
+          printf '%s' "$BODY" > "$RUNNER_TEMP/body.md"
+          status=0
+          $cf docs-touched --base-ref "origin/${BASE_REF}" --body-file "$RUNNER_TEMP/body.md" --github \
+            > touched.out || status=$?
+          if [ "$ENFORCE" = "true" ]; then cat touched.out; else sed -E 's/^::error /::warning /' touched.out; fi
+          echo "- docs-touched: exit code ${status} (0 = documented or a reason given)" >> "$GITHUB_STEP_SUMMARY"
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
 
   secrets:
