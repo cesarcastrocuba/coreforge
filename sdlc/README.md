@@ -15,7 +15,7 @@ them.
 
 | Tier | Repositories | Checks |
 | --- | --- | --- |
-| Common | all | Branch name and Conventional Commit title, workflow lint (actionlint), workflow security (zizmor), the technical stack (`coreforge stack-check`), secret scan of the history (gitleaks), spelling (typos), `.editorconfig`; Dependabot; actions pinned by commit; `SECURITY.md`; repository settings below |
+| Common | all | Branch name and Conventional Commit title, workflow lint (actionlint), workflow security (zizmor), the technical stack (`coreforge stack-check`), the documentation (`coreforge docs-check` and, on pull requests, `docs-touched`; see [Verified documentation](#verified-documentation)), secret scan of the history (gitleaks), spelling (typos), `.editorconfig`; Dependabot; actions pinned by commit; `SECURITY.md`; repository settings below |
 | Code | CoreForge, HandbookForge, hub, DocForge, MediaForge | Ruff lint and format, gradual type checks (mypy), CodeQL, dependency audit (pip-audit), architecture from the registry (`coreforge arch-check`) and coverage held to the registry's floor (`coreforge coverage`); see [Testing strategy](#testing-strategy) |
 | Content | template, books, case sites | `reusable-content.yml`: build of the edition preview on every pull request (books) with an offline link check of the built HTML, Markdown lint and an offline link and anchor check of the repository documentation, Ruff on helper scripts; spelling comes from the common tier; `external-links: true` on the weekly scheduled run adds the external link check |
 
@@ -32,6 +32,9 @@ them.
 | `sdlc/templates/content.yml` | Its caller for a book; a case site keeps only `enforce`. |
 | `sdlc/templates/dependabot-actions.yml` | Dependabot for content repositories (actions only). Code repositories add their package ecosystem. |
 | `sdlc/templates/_typos.toml` | Shared spelling exceptions (commit hashes, RTO, PDF and PNG terms, cited authors). Copy as `_typos.toml` and add the repository's words. |
+| `sdlc/templates/doc-currency.toml` | The documentation facts of a repository (`coreforge doc-currency`, `docs-check`): copy to the root and name its versions and the phrases that must not come back. |
+| `sdlc/templates/pull_request_template.md` | The common pull request template; its Documentation section is what `docs-touched` reads. Copy to `.github/pull_request_template.md` (a repository may add sections). |
+| `.github/workflows/docs-audit.yml` | The daily documentation audit of every active repository, with one issue per repository in CoreForge. |
 | `sdlc/templates/SECURITY.md` | The security policy: private reporting through the Security tab. |
 | `sdlc/repo-settings.sh` | The repository settings, applied by the Owner (cloud agents cannot change settings). |
 | `sdlc/repos.json` | The repository registry: every repository of the project, its kind, title, site, own CI checks, baseline tiers and status. `repo-settings.sh` reads it; see [The repository registry](#the-repository-registry). |
@@ -246,6 +249,42 @@ same order, faster.
 5. Each repository switches to `enforce: true` once it is clean, and the Owner marks the checks
    as required in the `main` ruleset (`CF-DEC-004`: done for every repository on 2026-12-11).
 
+## Verified documentation
+
+`PLAT-DEC-008` (`CF-DEC-012`): every version, command or link that a document repeats has an
+owner, and CI compares the document with it. The common tier's "Documentation" job runs on every
+push and pull request; `docs-audit.yml` runs every morning across the registry.
+
+| Check | Command | What it compares | Owner of the fact |
+| --- | --- | --- | --- |
+| Generated blocks | `coreforge docs-blocks [--write]` | Text between `<!-- coreforge:<name>:begin -->` and `<!-- coreforge:<name>:end -->` in any Markdown file: `versions` (this product and the forges it pins), `links` (site, repository, platform, products it depends on, decisions), `testing` (layer, coverage floor and test types, `PLAT-DEC-007`), `stack` (the stack table; in `CONTRIBUTING.md` it belongs to `stack-docs`) | The registry and the repository's pins |
+| Documentation currency | `coreforge doc-currency` | Versions written in prose and phrases that must not come back, from `doc-currency.toml` (every repository has one; copy `sdlc/templates/doc-currency.toml`) | The files the TOML names |
+| Commands | `coreforge doc-commands` | Each line of a `bash`, `sh`, `shell`, `console` or `zsh` block that runs a forge CLI: its subcommands and long options must appear in the installed CLI's `--help` (a CLI that is not installed is skipped) | The CLI |
+| Links between repositories | `coreforge doc-links [--clone]` | Links to `https://github.com/<owner>/<repo>/blob/main/<path>` or `tree/main/` of a registered repository: the path must exist on `main` | The linked repository |
+| Code without documentation | `coreforge docs-touched` | A pull request that changes code (`src/`, scripts, workflows, `pyproject.toml`, lock and requirements files) and no documentation must say why in its description: `Docs: not needed because <reason>` | The author |
+
+`coreforge docs-check --repo NAME [--clone]` runs the first four together. History files
+(`CHANGELOG.md`, `docs/decisions.md` and the `history` list of `doc-currency.toml`) are never
+checked; a line or a code fence that carries `coreforge: no-check` is skipped, and the `[docs]`
+table of `doc-currency.toml` can `exclude` files and name the `clis` to check.
+
+**Inputs of `reusable-hygiene.yml`.** `docs` (default `true`) turns the job on;
+`docs-install` is a shell command that installs the CLIs the documentation shows, so that their
+commands are checked (for example `pip install .` in a forge or `pip install -r requirements.txt`
+in a book). The job checks the documentation with the CoreForge commit the repository pins; an
+older pin skips it with a notice.
+
+**Every morning.** `docs-audit.yml` clones every active repository, runs the blocks, currency and
+link checks against CoreForge's `main` (a release elsewhere can make a document stale without
+any change in its repository) and keeps one issue per repository with findings in CoreForge,
+titled `docs-audit: <repository>` and labelled `docs-audit`; the issue is closed when the
+repository is clean. Commands are checked in each repository's own pull requests, where its CLIs
+are installed.
+
+**Fixing a finding.** `coreforge docs-blocks --write --repo NAME` refreshes the generated
+blocks; a command or link finding is fixed in the document (or marked `coreforge: no-check`
+when the example is meant to fail); a `doc-currency` finding names the fact and its source.
+
 ## Adopting the baseline in a repository
 
 1. Copy `sdlc/templates/hygiene.yml` to `.github/workflows/hygiene.yml` and set the commit of the
@@ -254,7 +293,10 @@ same order, faster.
 2. Copy `sdlc/templates/dependabot-actions.yml` to `.github/dependabot.yml`; a code repository
    adds its `pip` or `uv` entry.
 3. Copy `sdlc/templates/SECURITY.md` and `sdlc/templates/_typos.toml` to the repository root.
-4. Mention the `hygiene` check in the repository's `CONTRIBUTING.md` or `README.md`.
+4. Mention the `hygiene` check in the repository's `CONTRIBUTING.md` or `README.md`, copy
+   `sdlc/templates/doc-currency.toml` and `sdlc/templates/pull_request_template.md`, and put the
+   generated `versions` and `links` blocks in `README.md` or `STATUS.md` (`coreforge docs-blocks
+   --write`).
 5. A code repository also copies `sdlc/templates/code.yml` and sets `install`, `ruff-paths` and
    `mypy-paths` and `minimum-python-command` (the tests, or a fast subset, run on the stack's
    minimum Python) for its layout (for example `install: python -m pip install -r

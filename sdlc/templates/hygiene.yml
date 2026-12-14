@@ -23,3 +23,6 @@ jobs:
     uses: cesarcastrocuba/coreforge/.github/workflows/reusable-hygiene.yml@COMMIT # vX.Y.Z
     with:
       enforce: false
+      # Installs the CLIs the documentation shows, so the Documentation job checks their commands
+      # (for example "pip install ." in a forge, "pip install -r requirements.txt" in a book).
+      # docs-install: ""

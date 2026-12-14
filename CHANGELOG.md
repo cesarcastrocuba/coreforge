@@ -7,6 +7,18 @@ use semantic versioning.
 
 ### Added
 
+- Verified documentation (`PLAT-DEC-008`, `CF-DEC-012`, module `coreforge.docs`):
+  `coreforge docs-blocks` checks or writes generated blocks (`versions`, `links`, `testing`,
+  `stack`) between `<!-- coreforge:<name>:begin/end -->` markers in any Markdown file;
+  `coreforge doc-commands` checks the platform commands of shell code blocks against the installed
+  CLIs' `--help`; `coreforge doc-links` checks links to `github.com/<owner>/<repo>/blob|tree/main/`
+  paths (other repositories through blob-less clones with `--clone`); `coreforge docs-check` runs
+  them with `doc-currency.toml`, which every repository now needs; `coreforge docs-touched` asks
+  for "Docs: not needed because ..." when a pull request changes code without documentation;
+  `coreforge docs-audit` and the daily `docs-audit.yml` keep one issue per repository with
+  findings. The common tier gains the "Documentation" job (inputs `docs`, `docs-install`),
+  report-only unless `enforce: true`. New templates: `sdlc/templates/doc-currency.toml` and
+  `sdlc/templates/pull_request_template.md` (with a Documentation section).
 - The testing strategy in the registry (`PLAT-DEC-007`, `CF-DEC-011`): `layers` and a `layer` per
   repository, `site_only`, `stdlib_only`, `coverage.floor` (CoreForge 85, DesignForge 90,
   DiagramForge 65) and `testing` (twelve test types, required or recommended by kind).
