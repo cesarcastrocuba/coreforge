@@ -5,6 +5,10 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- Registry `stack.forges.coreforge` at v0.18.0; reusable workflows fall back to `COREFORGE_REF` v0.18.0.
+
 ## [0.18.0] - 2026-12-14
 
 ### Added
