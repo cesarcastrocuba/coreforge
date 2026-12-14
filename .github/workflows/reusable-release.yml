@@ -70,7 +70,7 @@ permissions: {}
 
 env:
   CYCLONEDX_BOM_VERSION: "9.0.2"
-  COREFORGE_REF: "5e2e9eb5bff8bde6c41e4be800eb147a74e58ea1" # v0.17.0
+  COREFORGE_REF: "10604bbf295c7299272dc404cc921aa9fd148cc6" # v0.18.0
 
 jobs:
   release:
