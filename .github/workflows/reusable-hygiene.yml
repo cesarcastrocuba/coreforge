@@ -36,6 +36,13 @@ on:
           pull request, that code changes come with documentation or a reason (docs-touched).
         type: boolean
         default: true
+      docs-enforce:
+        description: >-
+          Fail the Documentation job on a finding. Separate from `enforce` so that a repository
+          already blocking on the other jobs adopts the documentation checks report-only first
+          (PLAT-DEC-008: one week, then true).
+        type: boolean
+        default: false
       docs-install:
         description: >-
           Shell command that installs the CLIs the documentation shows (for example
@@ -162,7 +169,7 @@ jobs:
           fi
       - name: coreforge docs-check (blocks, doc currency, commands, links between repositories)
         env:
-          ENFORCE: ${{ inputs.enforce }}
+          ENFORCE: ${{ inputs.docs-enforce }}
         run: |
           cf="$RUNNER_TEMP/cf/bin/python -m coreforge"
           if ! $cf docs-check --help > /dev/null 2>&1; then
@@ -180,7 +187,7 @@ jobs:
       - name: coreforge docs-touched (code changed without documentation needs a reason)
         if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
         env:
-          ENFORCE: ${{ inputs.enforce }}
+          ENFORCE: ${{ inputs.docs-enforce }}
           BASE_REF: ${{ github.base_ref }}
           BODY: ${{ github.event.pull_request.body }}
         run: |

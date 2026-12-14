@@ -26,3 +26,5 @@ jobs:
       # Installs the CLIs the documentation shows, so the Documentation job checks their commands
       # (for example "pip install ." in a forge, "pip install -r requirements.txt" in a book).
       # docs-install: ""
+      # Report-only for the first week after adopting the Documentation job, then true.
+      docs-enforce: false

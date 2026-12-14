@@ -39,7 +39,7 @@ Row updates go to `docs/roadmap.md` in `cesarcastrocuba/forge-platform`.
    own clean-up pull request.
 5. Verified documentation (`CF-DEC-012`): release with the testing strategy, then one pull
    request per repository adds `doc-currency.toml`, the generated blocks in `README.md` and
-   `STATUS.md`, the pull request template and `docs-install`; a week later `enforce: true` and
+   `STATUS.md`, the pull request template and `docs-install`; a week later `docs-enforce: true` and
    "hygiene / Documentation" in the registry's required checks (the Owner re-runs
    `repo-settings.sh`).
 4. Testing strategy (`CF-DEC-011`): release, then each forge and the hub repin, set

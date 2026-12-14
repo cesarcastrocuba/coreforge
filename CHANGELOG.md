@@ -16,8 +16,8 @@ use semantic versioning.
   them with `doc-currency.toml`, which every repository now needs; `coreforge docs-touched` asks
   for "Docs: not needed because ..." when a pull request changes code without documentation;
   `coreforge docs-audit` and the daily `docs-audit.yml` keep one issue per repository with
-  findings. The common tier gains the "Documentation" job (inputs `docs`, `docs-install`),
-  report-only unless `enforce: true`. New templates: `sdlc/templates/doc-currency.toml` and
+  findings. The common tier gains the "Documentation" job (inputs `docs`, `docs-enforce`,
+  `docs-install`), report-only unless `docs-enforce: true`. New templates: `sdlc/templates/doc-currency.toml` and
   `sdlc/templates/pull_request_template.md` (with a Documentation section).
 - The testing strategy in the registry (`PLAT-DEC-007`, `CF-DEC-011`): `layers` and a `layer` per
   repository, `site_only`, `stdlib_only`, `coverage.floor` (CoreForge 85, DesignForge 90,

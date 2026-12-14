@@ -269,6 +269,8 @@ checked; a line or a code fence that carries `coreforge: no-check` is skipped, a
 table of `doc-currency.toml` can `exclude` files and name the `clis` to check.
 
 **Inputs of `reusable-hygiene.yml`.** `docs` (default `true`) turns the job on;
+`docs-enforce` (default `false`, separate from `enforce`) makes a finding fail it, after the
+week in report-only mode;
 `docs-install` is a shell command that installs the CLIs the documentation shows, so that their
 commands are checked (for example `pip install .` in a forge or `pip install -r requirements.txt`
 in a book). The job checks the documentation with the CoreForge commit the repository pins; an
