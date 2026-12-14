@@ -37,12 +37,12 @@ Row updates go to `docs/roadmap.md` in `cesarcastrocuba/forge-platform`.
    request.
 3. Raise the Ruff rule set to `B,I` and add `ruff-format: true` per repository, each after its
    own clean-up pull request.
-5. Verified documentation (`CF-DEC-012`): release with the testing strategy, then one pull
-   request per repository adds `doc-currency.toml`, the generated blocks in `README.md` and
-   `STATUS.md`, the pull request template and `docs-install`; a week later `docs-enforce: true` and
-   "hygiene / Documentation" in the registry's required checks (the Owner re-runs
-   `repo-settings.sh`).
 4. Testing strategy (`CF-DEC-011`): release, then each forge and the hub repin, set
    `test-command` and their floor, and mark their tests by type; the two new jobs become required
    once every forge is clean. Then the security additions of `PLAT-DEC-007` (Ruff `S`, OpenSSF
    Scorecard, SBOM and provenance attestation, security rules in `site-check`).
+5. Verified documentation (`CF-DEC-012`): release (CoreForge `0.18.0`), then one pull
+   request per repository adds `doc-currency.toml`, the generated blocks in `README.md` and
+   `STATUS.md`, the pull request template and `docs-install`; a week later `docs-enforce: true` and
+   "hygiene / Documentation" in the registry's required checks (the Owner re-runs
+   `repo-settings.sh`).
