@@ -22,6 +22,10 @@ use semantic versioning.
   `docs-install`), report-only unless `docs-enforce: true`. New templates: `sdlc/templates/doc-currency.toml` and
   `sdlc/templates/pull_request_template.md` (with a Documentation section).
 
+### Changed
+
+- Registry `stack.forges.coreforge` at v0.17.0; reusable workflows fall back to `COREFORGE_REF` v0.17.0.
+
 ## [0.17.0] - 2026-12-13
 
 ### Added
