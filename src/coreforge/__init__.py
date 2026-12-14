@@ -17,9 +17,10 @@ Stdlib only (``coreforge.docsite`` needs the optional ``site`` extra). The modul
 - :mod:`coreforge.contrast`: WCAG colour contrast;
 - :mod:`coreforge.arch`: imports against the registry's layers and ``uses``;
 - :mod:`coreforge.coverage`: test coverage against the registry's floor;
+- :mod:`coreforge.docs`: documentation checked against its owners (blocks, commands, links);
 - :mod:`coreforge.currency`: versions stated in documentation match their sources;
 - :mod:`coreforge.evidence`: screenshots, PDF pages and visual diffs (optional ``evidence`` extra, Playwright);
 - :mod:`coreforge.docsite`: a forge's documentation site (optional ``site`` extra, Python-Markdown).
 """
 
-__version__ = "0.17.0"
+__version__ = "0.18.0"

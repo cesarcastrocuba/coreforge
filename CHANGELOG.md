@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-14
+
 ### Added
 
 - Verified documentation (`PLAT-DEC-008`, `CF-DEC-012`, module `coreforge.docs`):
