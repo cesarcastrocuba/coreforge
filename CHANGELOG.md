@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-15
+
 ### Added
 
 - `coreforge-docsite` draws the shared site chrome (`CF-DEC-014`): a hero band with breadcrumbs
