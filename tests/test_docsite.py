@@ -165,3 +165,101 @@ def test_a_link_without_url_is_refused(tmp_path):
     config.write_text(config.read_text(encoding="utf-8") + '[[links]]\ntitle = "Nowhere"\n', encoding="utf-8")
     with pytest.raises(ValueError, match="links"):
         docsite.load_site(config)
+
+
+def _png(path: Path, width: int = 1200, height: int = 630) -> Path:
+    header = b"\x89PNG\r\n\x1a\n" + (13).to_bytes(4, "big") + b"IHDR"
+    path.write_bytes(header + width.to_bytes(4, "big") + height.to_bytes(4, "big") + b"\x08\x02\x00\x00\x00")
+    return path
+
+
+def test_every_page_names_the_site_and_a_twitter_card(tmp_path):
+    repo = _repo(tmp_path / "repo")
+    out = tmp_path / "out"
+    docsite.build_site(docsite.load_site(repo / "site.toml"), out)
+    for name in ("index.html", "contract.html"):
+        page = (out / name).read_text(encoding="utf-8")
+        assert '<meta property="og:site_name" content="Tool">' in page
+        assert '<meta name="twitter:card" content="summary">' in page
+        assert 'property="og:image"' not in page
+
+
+def test_a_site_image_becomes_the_link_preview(tmp_path):
+    repo = _repo(tmp_path / "repo")
+    (repo / "assets").mkdir()
+    _png(repo / "assets" / "og-image.png")
+    config = repo / "site.toml"
+    config.write_text(
+        'image = "assets/og-image.png"\nimage_alt = "Tool: one thing"\n' + config.read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+    out = tmp_path / "out"
+    written = docsite.build_site(docsite.load_site(config), out)
+    assert out / "og-image.png" in written
+    assert (out / "og-image.png").read_bytes() == (repo / "assets" / "og-image.png").read_bytes()
+    page = (out / "contract.html").read_text(encoding="utf-8")
+    assert '<meta property="og:image" content="https://e.org/tool/og-image.png">' in page
+    assert '<meta property="og:image:width" content="1200">' in page
+    assert '<meta property="og:image:height" content="630">' in page
+    assert '<meta property="og:image:alt" content="Tool: one thing">' in page
+    assert '<meta name="twitter:card" content="summary_large_image">' in page
+    assert '<meta name="twitter:image" content="https://e.org/tool/og-image.png">' in page
+    sitemap = (out / "sitemap.xml").read_text(encoding="utf-8")
+    assert "og-image" not in sitemap
+
+
+def test_the_image_must_be_an_existing_png(tmp_path):
+    repo = _repo(tmp_path)
+    config = repo / "site.toml"
+    body = config.read_text(encoding="utf-8")
+    config.write_text('image = "card.jpg"\n' + body, encoding="utf-8")
+    with pytest.raises(ValueError, match="PNG"):
+        docsite.load_site(config)
+    config.write_text('image = "card.png"\n' + body, encoding="utf-8")
+    with pytest.raises(ValueError, match="not found"):
+        docsite.load_site(config)
+    (repo / "card.png").write_text("not a png", encoding="utf-8")
+    with pytest.raises(ValueError, match="not a PNG"):
+        docsite.build_site(docsite.load_site(config), tmp_path / "out")
+
+
+def test_lastmod_from_dates_a_generated_page(tmp_path):
+    repo = _repo(tmp_path / "repo")
+    config = repo / "site.toml"
+    config.write_text(
+        config.read_text(encoding="utf-8").replace(
+            'source = "docs/contract.md"\n', 'source = "build/contract.md"\nlastmod_from = "docs/contract.md"\n'
+        ),
+        encoding="utf-8",
+    )
+    (repo / "build").mkdir()
+    (repo / "build" / "contract.md").write_text("# Contract\n", encoding="utf-8")
+    (repo / ".gitignore").write_text("build/\n", encoding="utf-8")
+
+    def git(*args: str, date: str = "2026-01-02T00:00:00") -> None:
+        env = {"GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date, "HOME": str(tmp_path), "PATH": "/usr/bin:/bin"}
+        subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, env=env)
+
+    git("init", "-q")
+    git("-c", "user.name=t", "-c", "user.email=t@e.org", "add", ".")
+    git("-c", "user.name=t", "-c", "user.email=t@e.org", "commit", "-q", "-m", "one")
+    site = docsite.load_site(config)
+    assert site.pages[1].lastmod_from == ("docs/contract.md",)
+    out = tmp_path / "out"
+    docsite.build_site(site, out, lastmod=docsite._git_lastmod(site))
+    root = ElementTree.parse(out / "sitemap.xml").getroot()
+    dates = {
+        url.findtext(f"{{{SITEMAP_NAMESPACE}}}loc"): url.findtext(f"{{{SITEMAP_NAMESPACE}}}lastmod") for url in root
+    }
+    assert dates == {"https://e.org/tool/": "2026-01-02", "https://e.org/tool/build-contract.html": "2026-01-02"}
+
+
+def test_lastmod_from_must_list_paths(tmp_path):
+    repo = _repo(tmp_path)
+    config = repo / "site.toml"
+    config.write_text(
+        config.read_text(encoding="utf-8").replace('title = "Contract"\n', 'title = "Contract"\nlastmod_from = [1]\n'),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="lastmod_from"):
+        docsite.load_site(config)

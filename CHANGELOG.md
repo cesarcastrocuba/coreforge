@@ -5,6 +5,14 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- `coreforge-docsite` writes `og:site_name` and a Twitter Card on every page, and with the new
+  `site.toml` key `image` (a PNG, plus optional `image_alt`) copies the image into the site and
+  names it in `og:image` (size and alt) and `twitter:image` (`summary_large_image`).
+- `site.toml` pages take `lastmod_from`: the tracked files that date a page generated before the
+  build, so its sitemap entry gets a `lastmod`.
+
 ### Changed
 
 - Registry `stack.forges.coreforge` at v0.19.0; reusable workflows fall back to `COREFORGE_REF` v0.19.0.
