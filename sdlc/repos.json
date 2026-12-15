@@ -366,7 +366,10 @@
         "coreforge",
         "designforge",
         "diagramforge"
-      ]
+      ],
+      "coverage": {
+        "floor": 85
+      }
     },
     {
       "name": "designforge",
