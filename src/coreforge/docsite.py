@@ -20,6 +20,8 @@ plain built-in stylesheet is used. Needs the ``site`` extra (Python-Markdown); t
     repository = "https://github.com/cesarcastrocuba/coreforge"
     lead = "CoreForge — the common base."  # optional: the footer's first line
     footer = "Code: MIT"                    # optional: the footer's licence line
+    image = "assets/og-image.png"          # optional: the 1200x630 PNG link previews show
+    image_alt = "CoreForge: the common base" # optional: its text alternative (default: the title)
     [[pages]]
     source = "README.md"                   # the first page becomes index.html
     title = "Overview"
@@ -28,10 +30,20 @@ plain built-in stylesheet is used. Needs the ``site`` extra (Python-Markdown); t
     source = "docs/contract.md"
     title = "Contract"
     menu = "Reference"                     # optional: pages with the same menu share a dropdown
+    lastmod_from = ["docs/contract.md", "scripts/build.py"]  # optional: what dates the page
     [[links]]                              # optional: links to other sites, after the pages
     title = "Forge Platform"
     url = "https://cesarcastrocuba.github.io/forge-platform/"
     icon = "signpost-split"                # optional, like a page's icon
+
+Every page gets a title, a description, a canonical link, Open Graph (``og:title``,
+``og:description``, ``og:url``, ``og:type``, ``og:site_name``) and Twitter Card tags, and JSON-LD
+(``WebSite`` on the home page, ``BreadcrumbList`` elsewhere). With ``image``, the PNG is copied into
+the site and named by ``og:image`` (with its size and ``og:image:alt``) and ``twitter:image``; the
+card is then ``summary_large_image``. DesignForge draws the forges' cards
+(``python -m designforge.social``). A page's sitemap ``lastmod`` is the date of the last commit
+that changed its source; a page generated before the build (its source is not tracked) names the
+tracked files it comes from in ``lastmod_from``.
 
 Links between listed Markdown files point to their pages; any other relative link points to the
 file on GitHub. GitHub alerts (``> [!NOTE]``) become ``div.callout.callout-note``. Raw HTML in the
@@ -85,6 +97,7 @@ class Page:
     description: str = ""
     icon: str = ""
     menu: str = ""
+    lastmod_from: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -108,6 +121,8 @@ class Site:
     footer: str = ""
     lead: str = ""
     links: list[NavLink] = field(default_factory=list)
+    image: str = ""
+    image_alt: str = ""
 
 
 def _output_name(source: str, first: bool) -> str:
@@ -132,6 +147,11 @@ def load_site(config: Path) -> Site:
     pages = []
     for index, entry in enumerate(raw_pages):
         source = str(entry["source"])
+        dated_by = entry.get("lastmod_from") or []
+        if isinstance(dated_by, str):
+            dated_by = [dated_by]
+        if not isinstance(dated_by, list) or not all(isinstance(item, str) and item.strip() for item in dated_by):
+            raise ValueError(f"{config}: 'lastmod_from' of {source} must be a list of paths")
         pages.append(
             Page(
                 source=source,
@@ -140,6 +160,7 @@ def load_site(config: Path) -> Site:
                 description=str(entry.get("description") or ""),
                 icon=str(entry.get("icon") or ""),
                 menu=str(entry.get("menu") or ""),
+                lastmod_from=tuple(dated_by),
             )
         )
     links = []
@@ -148,6 +169,12 @@ def load_site(config: Path) -> Site:
         if not isinstance(title, str) or not title.strip() or not isinstance(url, str) or not url.strip():
             raise ValueError(f"{config}: each [[links]] entry needs a 'title' and a 'url'")
         links.append(NavLink(title=title, url=url, icon=str(entry.get("icon") or "")))
+    image = str(data.get("image") or "")
+    if image:
+        if PurePosixPath(image).suffix.lower() != ".png":
+            raise ValueError(f"{config}: 'image' must be a PNG file")
+        if not (config.parent / image).is_file():
+            raise ValueError(f"{config}: image {image} not found")
     outputs = [p.output for p in pages]
     if len(set(outputs)) != len(outputs):
         raise ValueError(f"{config}: two pages write the same file")
@@ -162,6 +189,8 @@ def load_site(config: Path) -> Site:
         footer=str(data.get("footer") or ""),
         lead=str(data.get("lead") or ""),
         links=links,
+        image=image,
+        image_alt=str(data.get("image_alt") or ""),
     )
 
 
@@ -288,6 +317,7 @@ def _page_html(
     credit: str = "",
     favicon: bool = False,
     icons: dict[str, str] | None = None,
+    image: SocialImage | None = None,
 ) -> str:
     icon = '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n' if favicon else ""
     nav = _nav(site, page, icons or {})
@@ -308,7 +338,8 @@ def _page_html(
 <link rel="canonical" href="{escape(canonical, quote=True)}">
 <meta property="og:title" content="{escape(title, quote=True)}">
 <meta property="og:description" content="{escape(description, quote=True)}">
-{icon}<link rel="stylesheet" href="site.css">
+<meta property="og:site_name" content="{escape(site.title, quote=True)}">
+{_social_tags(image)}{icon}<link rel="stylesheet" href="site.css">
 </head>
 <body>
 <a class="site-skip" href="#content">Skip to content</a>
@@ -325,6 +356,56 @@ def _page_html(
 </body>
 </html>
 """
+
+
+@dataclass(frozen=True)
+class SocialImage:
+    """The link-preview image of a site: its absolute URL, size in pixels and text alternative."""
+
+    url: str
+    width: int
+    height: int
+    alt: str
+
+
+_PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+
+
+def png_size(path: Path) -> tuple[int, int]:
+    """Width and height of a PNG, read from its header."""
+
+    with path.open("rb") as handle:
+        header = handle.read(24)
+    if len(header) < 24 or header[:8] != _PNG_SIGNATURE or header[12:16] != b"IHDR":
+        raise ValueError(f"{path} is not a PNG file")
+    return int.from_bytes(header[16:20], "big"), int.from_bytes(header[20:24], "big")
+
+
+def _social_tags(image: SocialImage | None) -> str:
+    if image is None:
+        return '<meta name="twitter:card" content="summary">\n'
+    url, alt = escape(image.url, quote=True), escape(image.alt, quote=True)
+    return (
+        f'<meta property="og:image" content="{url}">\n'
+        f'<meta property="og:image:width" content="{image.width}">\n'
+        f'<meta property="og:image:height" content="{image.height}">\n'
+        f'<meta property="og:image:alt" content="{alt}">\n'
+        '<meta name="twitter:card" content="summary_large_image">\n'
+        f'<meta name="twitter:image" content="{url}">\n'
+        f'<meta name="twitter:image:alt" content="{alt}">\n'
+    )
+
+
+def copy_image(site: Site, out: Path) -> tuple[Path, SocialImage] | None:
+    """Copy the site's ``image`` into the site root; return the copy and its metadata."""
+
+    if not site.image:
+        return None
+    source = site.root / site.image
+    width, height = png_size(source)
+    target = out / PurePosixPath(site.image).name
+    shutil.copyfile(source, target)
+    return target, SocialImage(page_url(site.url, target.name), width, height, site.image_alt or site.title)
 
 
 DEFAULT_CSS = """body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#1d2a2c;background:#fff}
@@ -383,13 +464,17 @@ def build_site(
     else:
         (out / "site.css").write_text(DEFAULT_CSS, encoding="utf-8")
         written.append(out / "site.css")
+    image = None
+    if copied_image := copy_image(site, out):
+        written.append(copied_image[0])
+        image = copied_image[1]
 
     links = []
     for page in site.pages:
         text = (site.root / page.source).read_text(encoding="utf-8")
         body = render_markdown(text, page, site)
         description = page.description or _first_paragraph(body) or site.description
-        html = _page_html(site, page, body, description, credit, (out / "favicon.svg").is_file(), icons)
+        html = _page_html(site, page, body, description, credit, (out / "favicon.svg").is_file(), icons, image)
         url = page_url(site.url, page.output)
         if page.output == "index.html":
             ld = [website_ld(site.title, site.url, site.description)]
@@ -415,14 +500,14 @@ def build_site(
 def _git_lastmod(site: Site) -> Callable[[str], str | None]:
     import subprocess
 
-    sources = {p.output: p.source for p in site.pages}
+    sources = {p.output: list(p.lastmod_from or (p.source,)) for p in site.pages}
 
     def lastmod(relative: str) -> str | None:
-        source = sources.get(relative)
-        if source is None:
+        paths = sources.get(relative)
+        if paths is None:
             return None
         result = subprocess.run(
-            ["git", "-C", str(site.root), "log", "-1", "--format=%cs", "--", source],
+            ["git", "-C", str(site.root), "log", "-1", "--format=%cs", "--", *paths],
             capture_output=True,
             text=True,
             check=False,

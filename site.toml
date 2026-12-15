@@ -6,6 +6,9 @@ url = "https://cesarcastrocuba.github.io/coreforge/"
 repository = "https://github.com/cesarcastrocuba/coreforge"
 lead = "CoreForge · the common base of the forges"
 footer = "Code: MIT License"
+# The link-preview card, drawn with DesignForge: python -m designforge.social (designforge[images]).
+image = "assets/og-image.png"
+image_alt = "CoreForge: the common base of the forges"
 
 # The platform home, in the header of every forge site (Forge Platform PLAT-DEC-006).
 [[links]]

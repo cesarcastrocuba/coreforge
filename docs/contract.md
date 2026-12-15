@@ -185,6 +185,15 @@ sites (DesignForge `DF-DEC-003`):
   repository link comes last, with the `github` icon.
 - The footer has a bold `lead` line naming the site, then the `footer` licence line, the source
   link, `llms.txt` and the theme credit.
+- Every page carries a title, a description, a canonical link, Open Graph tags (`og:title`,
+  `og:description`, `og:url`, `og:type`, `og:site_name`), a Twitter Card and JSON-LD (`WebSite`
+  on the home page, `BreadcrumbList` elsewhere). `image` names a PNG (1200x630, drawn with
+  `python -m designforge.social`) that is copied into the site and becomes `og:image` (with its
+  size and `image_alt`, default the title) and `twitter:image`; the card is then
+  `summary_large_image`, otherwise `summary`.
+- A page generated before the build has an untracked source and so no sitemap date: its
+  `lastmod_from` lists the tracked files it comes from (paths or git pathspecs), and the date is the
+  last commit that changed any of them.
 
 The generator needs Python-Markdown, so it ships as the optional `site` extra (`coreforge[site]`);
 the rest of the package stays stdlib-only. CoreForge's own site is `site.toml` at the repository
