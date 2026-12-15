@@ -48,7 +48,7 @@ tracked files it comes from in ``lastmod_from``.
 A page that opens with a ``# title`` and a paragraph gets a *hero*: both go into a
 ``site-hero`` band with the breadcrumbs (Home, the page's menu, the page); the home page's is
 ``site-hero-home``. A page that writes its own ``site-hero`` keeps it. A page with five ``##``
-sections or more gets an "On this page" row (``site-toc``) under it. The site gets a
+sections or more gets an "On this page" row (``site-toc``) under it, except the home page. The site gets a
 ``search.json`` in Quarto's format (one record per page and per ``##``/``###`` section) and a
 ``404.html`` with the site's header and footer. A theme whose ``theme.json`` lists ``scripts`` gets
 them loaded on every page and, in the header, the theme toggle, the search button and the phone
@@ -619,7 +619,9 @@ def build_site(
         body = render_markdown(text, page, site)
         description = page.description or _first_paragraph(body) or site.description
         records += search_records(page, body)
-        body = contents(hero(body, site, page))
+        body = hero(body, site, page)
+        if page.output != "index.html":
+            body = contents(body)
         html = _page_html(site, page, body, description, credit, favicon, icons, image, scripts)
         url = page_url(site.url, page.output)
         if page.output == "index.html":
