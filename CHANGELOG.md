@@ -8,6 +8,7 @@ use semantic versioning.
 ### Changed
 
 - Registry `stack.forges.coreforge` at v0.19.0; reusable workflows fall back to `COREFORGE_REF` v0.19.0.
+- Registry `stack.forges.handbookforge` at v0.35.0 (`43e9173`, on CoreForge 0.19.0).
 
 ## [0.19.0] - 2026-12-15
 

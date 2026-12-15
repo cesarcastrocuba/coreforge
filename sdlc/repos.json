@@ -69,8 +69,8 @@
         "sha": "cd0ac4082eda34bfefa5b971eddfa2c793720f9d"
       },
       "handbookforge": {
-        "version": "v0.34.0",
-        "sha": "21db683d83270ef7854bbb148d7607d27ced7b58"
+        "version": "v0.35.0",
+        "sha": "43e91734702d031c4ccf0d7244c130d12af70434"
       }
     },
     "tools": {
