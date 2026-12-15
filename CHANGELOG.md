@@ -7,6 +7,15 @@ use semantic versioning.
 
 ### Added
 
+- `coreforge-docsite` draws the shared site chrome (`CF-DEC-014`): a hero band with breadcrumbs
+  from a page's leading `# title` and paragraph (a page's own `site-hero` is kept), an "On this
+  page" row on pages with five `##` sections or more, `search.json` in Quarto's format (one record
+  per page and per `##`/`###` section) and a `404.html` with `<base>` and `noindex`, left out of
+  the sitemap. A site theme whose `theme.json` lists `scripts` gets them on every page, with the
+  header tools (theme toggle, search, phone menu) and an early head script that sets `html.js`
+  and the stored theme. Changes the HTML of every docs site; without such a theme only the hero,
+  the contents row, `search.json` and `404.html` are new.
+
 - `coreforge-docsite` writes `og:site_name` and a Twitter Card on every page, and with the new
   `site.toml` key `image` (a PNG, plus optional `image_alt`) copies the image into the site and
   names it in `og:image` (size and alt) and `twitter:image` (`summary_large_image`).

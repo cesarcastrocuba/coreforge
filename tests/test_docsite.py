@@ -51,7 +51,16 @@ def test_build_without_theme(tmp_path):
     site = docsite.load_site(repo / "site.toml")
     written = docsite.build_site(site, out, lastmod={"index.html": "2026-12-11"}.get)
     names = {p.relative_to(out).as_posix() for p in written}
-    assert names == {"index.html", "contract.html", "site.css", "llms.txt", "robots.txt", "sitemap.xml"}
+    assert names == {
+        "index.html",
+        "contract.html",
+        "site.css",
+        "llms.txt",
+        "robots.txt",
+        "sitemap.xml",
+        "search.json",
+        "404.html",
+    }
 
     index = (out / "index.html").read_text(encoding="utf-8")
     assert 'href="contract.html#rules"' in index
@@ -263,3 +272,88 @@ def test_lastmod_from_must_list_paths(tmp_path):
     )
     with pytest.raises(ValueError, match="lastmod_from"):
         docsite.load_site(config)
+
+
+def _themed(tmp_path: Path) -> Path:
+    theme = tmp_path / "theme"
+    theme.mkdir()
+    (theme / "site.css").write_text("body{}", encoding="utf-8")
+    (theme / "site.js").write_text("", encoding="utf-8")
+    (theme / "theme.json").write_text(
+        json.dumps({"credit": "Look", "scripts": ["site.js"], "icons": {"search": "<svg q/>", "list": "<svg m/>"}}),
+        encoding="utf-8",
+    )
+    return theme
+
+
+def test_a_leading_title_and_paragraph_become_the_hero_with_crumbs(tmp_path):
+    repo = _repo(tmp_path / "repo")
+    (repo / "docs" / "contract.md").write_text("# Contract\n\nWhat the tool promises.\n\n## Rules\n\nText.\n")
+    text = (
+        (repo / "site.toml")
+        .read_text(encoding="utf-8")
+        .replace('title = "Contract"\n', 'title = "Contract"\nmenu = "Reference"\n')
+    )
+    (repo / "site.toml").write_text(text, encoding="utf-8")
+    out = tmp_path / "out"
+    docsite.build_site(docsite.load_site(repo / "site.toml"), out)
+    home = (out / "index.html").read_text(encoding="utf-8")
+    assert (
+        '<section class="site-hero site-hero-home"><div class="site-hero-in"><h1 id="tool">Tool</h1><p>The tool' in home
+    )
+    page = (out / "contract.html").read_text(encoding="utf-8")
+    assert (
+        '<nav class="site-crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>Reference</span>'
+        '<span aria-current="page">Contract</span></nav><h1 id="contract">Contract</h1><p>What the tool promises.</p>'
+    ) in page
+    assert page.count("site-hero") == 2  # the band and its inner box, once
+
+
+def test_a_page_keeps_its_own_hero_and_long_pages_get_contents(tmp_path):
+    body = docsite.hero('<section class="site-hero"><h1>Mine</h1></section><p>x</p>', None, None)  # type: ignore[arg-type]
+    assert body.startswith('<section class="site-hero"><h1>Mine</h1>')
+    sections = "".join(f'<h2 id="s{n}">S{n}</h2><p>t</p>' for n in range(5))
+    with_hero = '<section class="site-hero"><div>x</div></section>\n' + sections
+    out = docsite.contents(with_hero)
+    assert out.index("site-toc") > out.index("</section>")
+    assert '<a href="#s4">S4</a>' in out
+    assert "site-toc" not in docsite.contents(sections.replace('id="s4"', 'id="s4x"').replace("<h2", "<h3"))
+
+
+def test_search_index_is_in_quarto_format(tmp_path):
+    repo = _repo(tmp_path / "repo")
+    out = tmp_path / "out"
+    docsite.build_site(docsite.load_site(repo / "site.toml"), out)
+    records = json.loads((out / "search.json").read_text(encoding="utf-8"))
+    assert {"objectID", "href", "title", "section", "text"} == set(records[0])
+    assert records[0]["href"] == "index.html" and "one thing" in records[0]["text"]
+    assert {
+        "objectID": "contract.html#rules",
+        "href": "contract.html#rules",
+        "title": "Contract",
+        "section": "Rules",
+        "text": "Back to the overview .",
+    } in records
+
+
+def test_theme_scripts_bring_the_header_tools_and_a_not_found_page(tmp_path):
+    repo = _repo(tmp_path / "repo")
+    out = tmp_path / "out"
+    docsite.build_site(docsite.load_site(repo / "site.toml"), out, theme_dir=_themed(tmp_path))
+    page = (out / "contract.html").read_text(encoding="utf-8")
+    assert '<script src="site.js" defer></script>' in page
+    assert "classList.add('js')" in page and page.index("classList.add('js')") < page.index('href="site.css"')
+    assert '<meta name="quarto:offset" content="./">' in page
+    assert 'data-handbook-search title="Search (Ctrl+K or /)" aria-label="Search"><svg q/></button>' in page
+    assert 'aria-controls="site-nav"' in page and 'id="site-nav"' in page
+    lost = (out / "404.html").read_text(encoding="utf-8")
+    assert '<base href="https://e.org/tool/">' in lost and 'name="robots" content="noindex"' in lost
+    assert "data-handbook-search>Search the site</button>" in lost and "canonical" not in lost
+    assert "404.html" not in (out / "sitemap.xml").read_text(encoding="utf-8")
+
+
+def test_a_theme_must_ship_the_scripts_it_lists(tmp_path):
+    theme = _themed(tmp_path)
+    (theme / "site.js").unlink()
+    with pytest.raises(ValueError, match="missing scripts: site.js"):
+        docsite.copy_theme(theme, tmp_path / "out")
