@@ -18,8 +18,9 @@ use semantic versioning.
 - Input-safety tests with Hypothesis (`tests/test_input_safety.py`); `verify-checksums` refuses a
   listed path that leaves its folder (`checksums-unsafe-path`) and a digest that is not hexadecimal.
 - Coverage job input `apt-packages`. Registry floors: HandbookForge 75, hub 95, MediaForge 90, DocForge 85 (88 % in its CI);
-  stack tools `cyclonedx-bom`, `hypothesis`, `scorecard`; actions `attest-build-provenance` and
-  `attest-sbom`.
+  stack tools `cyclonedx-bom`, `hypothesis`, `scorecard`; action `actions/attest` v4.2.2
+  (provenance and SBOM; `attest-sbom` is deprecated and its SBOM check needs a `serialNumber`,
+  so the SBOM is no longer written with `--output-reproducible`).
 
 ### Changed
 
