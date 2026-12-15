@@ -10,13 +10,9 @@
     "uv": "0.13.14",
     "runner": "ubuntu-24.04",
     "actions": {
-      "actions/attest-build-provenance": {
+      "actions/attest": {
         "version": "v4.2.2",
-        "sha": "4d101475d8b20a2381f78447822ac1eab6504dd8"
-      },
-      "actions/attest-sbom": {
-        "version": "v4.1.0",
-        "sha": "c604332985a26aa8cf1bdc465b92731239ec6b9e"
+        "sha": "1e69f48acb82d1966a394da916b4c1698aa569d6"
       },
       "actions/checkout": {
         "version": "v7.0.1",
