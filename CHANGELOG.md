@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-15
+
 ### Added
 
 - Security tests (`PLAT-DEC-007`, `CF-DEC-013`): the code tier runs Ruff's security rules (`S`,
@@ -27,7 +29,7 @@ use semantic versioning.
   ([`sdlc/templates/release.yml`](sdlc/templates/release.yml)).
 - `pr-comment` refuses an API URL that is not HTTPS.
 
-## [0.18.1] - 2026-12-14
+## [0.18.1] - 2026-12-14 (not tagged; its fix ships in 0.19.0)
 
 ### Fixed
 
