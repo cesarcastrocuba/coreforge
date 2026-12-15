@@ -45,6 +45,16 @@ card is then ``summary_large_image``. DesignForge draws the forges' cards
 that changed its source; a page generated before the build (its source is not tracked) names the
 tracked files it comes from in ``lastmod_from``.
 
+A page that opens with a ``# title`` and a paragraph gets a *hero*: both go into a
+``site-hero`` band with the breadcrumbs (Home, the page's menu, the page); the home page's is
+``site-hero-home``. A page that writes its own ``site-hero`` keeps it. A page with five ``##``
+sections or more gets an "On this page" row (``site-toc``) under it. The site gets a
+``search.json`` in Quarto's format (one record per page and per ``##``/``###`` section) and a
+``404.html`` with the site's header and footer. A theme whose ``theme.json`` lists ``scripts`` gets
+them loaded on every page and, in the header, the theme toggle, the search button and the phone
+menu button (``site-tools``); the page's head sets ``html.js`` and the stored theme first
+(``localStorage["site-theme"]`` to ``html[data-theme]``), so the page does not flash.
+
 Links between listed Markdown files point to their pages; any other relative link points to the
 file on GitHub. GitHub alerts (``> [!NOTE]``) become ``div.callout.callout-note``. Raw HTML in the
 Markdown is kept, so a forge can generate showcase pages before the build.
@@ -52,9 +62,12 @@ Markdown is kept, so a forge can generate showcase pages before the build.
 The page template uses these classes, which a site theme styles: ``site-header``, ``site-wrap``,
 ``site-bar``, ``site-brand``, ``site-nav`` (a list; ``aria-current="page"`` on the current link),
 ``site-menu`` (a ``<details>`` dropdown), ``site-chevron``, ``site-source``, ``site-main``,
-``site-footer``, ``site-footer-lead``, ``site-footer-links``, ``site-skip``, ``callout``,
-``callout-<kind>``, ``callout-title``. A theme's ``theme.json`` may carry ``icons`` (name to inline
-SVG): pages name one with ``icon``, the repository link uses ``github`` and menus ``chevron-down``.
+``site-footer``, ``site-footer-lead``, ``site-footer-links``, ``site-skip``, ``site-hero``,
+``site-hero-in``, ``site-hero-home``, ``site-crumbs``, ``site-toc``, ``site-tools``, ``site-tool``,
+``site-menu-toggle``, ``site-404``, ``site-actions``, ``site-btn``, ``callout``, ``callout-<kind>``,
+``callout-title``. A theme's ``theme.json`` may carry ``icons`` (name to inline SVG): pages name one
+with ``icon``, the repository link uses ``github``, menus ``chevron-down`` and the header tools
+``circle-half``, ``search`` and ``list``.
 """
 
 from __future__ import annotations
@@ -67,7 +80,7 @@ import sys
 import tomllib
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from html import escape
+from html import escape, unescape
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
 
@@ -318,9 +331,14 @@ def _page_html(
     favicon: bool = False,
     icons: dict[str, str] | None = None,
     image: SocialImage | None = None,
+    scripts: Sequence[str] = (),
 ) -> str:
     icon = '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n' if favicon else ""
-    nav = _nav(site, page, icons or {})
+    icons = icons or {}
+    nav = _nav(site, page, icons)
+    head_script = _HEAD_SCRIPT if scripts else ""
+    tools = _tools(icons, scripts)
+    loads = "".join(f'<script src="{escape(name, quote=True)}" defer></script>\n' for name in scripts)
     title = site.title if page.output == "index.html" else f"{page.title} · {site.title}"
     canonical = page_url(site.url, page.output)
     lead = f'<p class="site-footer-lead">{escape(site.lead)}</p>\n' if site.lead else ""
@@ -339,14 +357,15 @@ def _page_html(
 <meta property="og:title" content="{escape(title, quote=True)}">
 <meta property="og:description" content="{escape(description, quote=True)}">
 <meta property="og:site_name" content="{escape(site.title, quote=True)}">
-{_social_tags(image)}{icon}<link rel="stylesheet" href="site.css">
-</head>
+{_social_tags(image)}{icon}<meta name="quarto:offset" content="./">
+{head_script}<link rel="stylesheet" href="site.css">
+{loads}</head>
 <body>
 <a class="site-skip" href="#content">Skip to content</a>
 <header class="site-header"><div class="site-wrap site-bar">
 <a class="site-brand" href="index.html">{escape(site.title)}</a>
-<nav class="site-nav" aria-label="Site"><ul>{nav}</ul></nav>
-</div></header>
+<nav class="site-nav" id="site-nav" aria-label="Site"><ul>{nav}</ul></nav>
+{tools}</div></header>
 <main id="content" class="site-wrap site-main">
 {body}
 </main>
@@ -356,6 +375,123 @@ def _page_html(
 </body>
 </html>
 """
+
+
+_HEAD_SCRIPT = (
+    "<script>document.documentElement.classList.add('js');"
+    "try{var t=localStorage.getItem('site-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}"
+    "</script>\n"
+)
+"""Set before the stylesheet: ``html.js`` (the phone menu folds) and the stored theme, so no flash."""
+
+
+def _tools(icons: dict[str, str], scripts: Sequence[str]) -> str:
+    """The header tools a theme's scripts drive: theme toggle, search and the phone menu button."""
+
+    if not scripts:
+        return ""
+    buttons = [
+        '<button class="site-tool" type="button" data-site-theme title="Toggle dark mode" '
+        f'aria-label="Toggle dark mode">{icons.get("circle-half", "")}</button>',
+        '<button class="site-tool" type="button" data-handbook-search title="Search (Ctrl+K or /)" '
+        f'aria-label="Search">{icons.get("search", "")}</button>',
+        '<button class="site-tool site-menu-toggle" type="button" aria-controls="site-nav" '
+        f'aria-expanded="false" aria-label="Menu">{icons.get("list", "")}</button>',
+    ]
+    return f'<div class="site-tools">{"".join(buttons)}</div>\n'
+
+
+# --- hero, contents, search, not found -------------------------------------------------------
+
+_LEAD = re.compile(r"\A\s*<h1( id=\"[^\"]*\")?>(.*?)</h1>\s*(<p>.*?</p>)?", re.S)
+_SECTION = re.compile(r'<h([23]) id="([^"]+)">(.*?)</h\1>', re.S)
+TOC_MIN_SECTIONS = 5
+"""A page with this many ``##`` sections or more gets an "On this page" row."""
+
+
+def crumbs(site: Site, page: Page) -> str:
+    """Home, the page's menu and the page, as the hero shows them; empty on the home page."""
+
+    if page.output == "index.html":
+        return ""
+    parts = ['<a href="index.html">Home</a>']
+    if page.menu:
+        parts.append(f"<span>{escape(page.menu)}</span>")
+    parts.append(f'<span aria-current="page">{escape(page.title)}</span>')
+    return f'<nav class="site-crumbs" aria-label="Breadcrumb">{"".join(parts)}</nav>'
+
+
+def hero(body: str, site: Site, page: Page) -> str:
+    """Put a leading ``<h1>`` and its paragraph in the hero band; keep a page's own hero."""
+
+    if 'class="site-hero' in body:
+        return body
+    match = _LEAD.match(body)
+    if not match:
+        return body
+    home = " site-hero-home" if page.output == "index.html" else ""
+    title_id = match.group(1) or ""
+    lead = match.group(3) or ""
+    band = (
+        f'<section class="site-hero{home}"><div class="site-hero-in">{crumbs(site, page)}'
+        f"<h1{title_id}>{match.group(2)}</h1>{lead}</div></section>\n"
+    )
+    return band + body[match.end() :]
+
+
+def contents(body: str) -> str:
+    """An "On this page" row after the hero, for a page with many ``##`` sections."""
+
+    sections = [(anchor, title) for level, anchor, title in _SECTION.findall(body) if level == "2"]
+    if len(sections) < TOC_MIN_SECTIONS or 'class="site-toc' in body:
+        return body
+    links = "".join(f'<a href="#{escape(anchor, quote=True)}">{_plain(title)}</a>' for anchor, title in sections)
+    row = f'<nav class="site-toc" aria-label="On this page"><span>On this page</span>{links}</nav>\n'
+    end = body.find("</section>") + len("</section>\n") if body.startswith('<section class="site-hero') else 0
+    return body[:end] + row + body[end:]
+
+
+def _plain(html: str) -> str:
+    return escape(" ".join(unescape(re.sub(r"<[^>]+>", " ", html)).split()))
+
+
+_DROP = re.compile(r"<(script|style|svg|nav|button)\b.*?</\1>", re.S)
+SEARCH_TEXT_LIMIT = 1500
+"""Characters of text kept per search record: enough to match on and to show an excerpt."""
+
+
+def search_records(page: Page, body: str) -> list[dict[str, str]]:
+    """A page's records for ``search.json`` in Quarto's format: the page, then each section."""
+
+    text = _DROP.sub(" ", body)
+    parts = _SECTION.split(text)
+    records = []
+
+    def add(href: str, section: str, html: str) -> None:
+        plain = " ".join(unescape(re.sub(r"<[^>]+>", " ", html)).split())[:SEARCH_TEXT_LIMIT]
+        records.append({"objectID": href, "href": href, "title": page.title, "section": section, "text": plain})
+
+    add(page.output, "", re.sub(r"<h1\b.*?</h1>", " ", parts[0], flags=re.S))
+    for index in range(1, len(parts) - 1, 4):
+        anchor, title, rest = parts[index + 1], parts[index + 2], parts[index + 3]
+        add(f"{page.output}#{anchor}", " ".join(unescape(re.sub(r"<[^>]+>", " ", title)).split()), rest)
+    return records
+
+
+NOT_FOUND = """<section class="site-hero"><div class="site-hero-in">
+<nav class="site-crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>404</span></nav>
+<h1>This page is not here</h1>
+<p>The address may be old or mistyped. Search the site, or go back to the home page.</p>
+<p class="site-actions">{search}<a class="site-btn{ghost}" href="index.html">Home</a></p>
+</div></section>
+"""
+
+
+def not_found_body(searchable: bool) -> str:
+    search = (
+        '<button class="site-btn" type="button" data-handbook-search>Search the site</button>' if searchable else ""
+    )
+    return NOT_FOUND.format(search=search, ghost=" site-btn-ghost" if searchable else "")
 
 
 @dataclass(frozen=True)
@@ -421,14 +557,15 @@ DEFAULT_CSS = """body{margin:0;font:16px/1.55 system-ui,sans-serif;color:#1d2a2c
 """The stylesheet used when no site theme is given: readable, not branded."""
 
 
-def copy_theme(theme_dir: Path, out: Path) -> tuple[list[Path], str, dict[str, str]]:
-    """Copy a site theme's files into the site; return them, the credit line and the icons."""
+def copy_theme(theme_dir: Path, out: Path) -> tuple[list[Path], str, dict[str, str], tuple[str, ...]]:
+    """Copy a site theme's files into the site; return them, the credit line, the icons and the scripts."""
 
     if not (theme_dir / "site.css").is_file():
         raise ValueError(f"site theme {theme_dir} has no site.css")
     written = []
     credit = ""
     icons: dict[str, str] = {}
+    scripts: tuple[str, ...] = ()
     for path in sorted(theme_dir.rglob("*")):
         relative = path.relative_to(theme_dir).as_posix()
         if not path.is_file() or hidden_site_paths([relative]):
@@ -437,12 +574,16 @@ def copy_theme(theme_dir: Path, out: Path) -> tuple[list[Path], str, dict[str, s
             data = json.loads(path.read_text(encoding="utf-8"))
             credit = str(data.get("credit") or "")
             icons = {str(k): str(v) for k, v in (data.get("icons") or {}).items()}
+            scripts = tuple(str(name) for name in data.get("scripts") or ())
             continue
         target = out / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, target)
         written.append(target)
-    return written, credit, icons
+    missing = [name for name in scripts if not (theme_dir / name).is_file()]
+    if missing:
+        raise ValueError(f"site theme {theme_dir} lists missing scripts: {', '.join(missing)}")
+    return written, credit, icons, scripts
 
 
 def build_site(
@@ -458,8 +599,9 @@ def build_site(
     written: list[Path] = []
     credit = ""
     icons: dict[str, str] = {}
+    scripts: tuple[str, ...] = ()
     if theme_dir is not None:
-        copied, credit, icons = copy_theme(theme_dir, out)
+        copied, credit, icons, scripts = copy_theme(theme_dir, out)
         written += copied
     else:
         (out / "site.css").write_text(DEFAULT_CSS, encoding="utf-8")
@@ -470,11 +612,15 @@ def build_site(
         image = copied_image[1]
 
     links = []
+    records: list[dict[str, str]] = []
+    favicon = (out / "favicon.svg").is_file()
     for page in site.pages:
         text = (site.root / page.source).read_text(encoding="utf-8")
         body = render_markdown(text, page, site)
         description = page.description or _first_paragraph(body) or site.description
-        html = _page_html(site, page, body, description, credit, (out / "favicon.svg").is_file(), icons, image)
+        records += search_records(page, body)
+        body = contents(hero(body, site, page))
+        html = _page_html(site, page, body, description, credit, favicon, icons, image, scripts)
         url = page_url(site.url, page.output)
         if page.output == "index.html":
             ld = [website_ld(site.title, site.url, site.description)]
@@ -492,8 +638,18 @@ def build_site(
         encoding="utf-8",
     )
     (out / "robots.txt").write_text(robots_txt(site.url), encoding="utf-8")
-    stamp_sitemap(out, site_url=site.url, lastmod=lastmod)
-    written += [out / "llms.txt", out / "robots.txt", out / "sitemap.xml"]
+    (out / "search.json").write_text(json.dumps(records, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    missing = Page(source="", title="Page not found", output="404.html")
+    lost = _page_html(
+        site, missing, not_found_body(bool(scripts)), site.description, credit, favicon, icons, None, scripts
+    )
+    lost = lost.replace(
+        "<head>\n", f'<head>\n<base href="{escape(site.url, quote=True)}">\n<meta name="robots" content="noindex">\n', 1
+    )
+    lost = re.sub(r'<link rel="canonical"[^>]*>\n', "", lost)
+    (out / "404.html").write_text(lost, encoding="utf-8")
+    stamp_sitemap(out, site_url=site.url, lastmod=lastmod, exclude=["404.html"])
+    written += [out / "llms.txt", out / "robots.txt", out / "sitemap.xml", out / "search.json", out / "404.html"]
     return sorted(set(written))
 
 
