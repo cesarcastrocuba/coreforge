@@ -5,6 +5,10 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The documentation site uses DesignForge `v0.9.0` (`d081ab9`): the shared hero, cards, search, dark toggle, phone menu and Copy buttons (`DF-DEC-005`).
+
 ## [0.20.0] - 2026-12-15
 
 ### Added
