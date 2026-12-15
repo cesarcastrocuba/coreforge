@@ -122,7 +122,7 @@ env:
   PIP_AUDIT_VERSION: "2.10.1"
   PYTEST_COV_VERSION: "7.1.0"
   # The CoreForge release that provides `coreforge licenses` (moved with each CoreForge release).
-  COREFORGE_REF: "10604bbf295c7299272dc404cc921aa9fd148cc6" # v0.18.0
+  COREFORGE_REF: "c4ab4f01ca9819c9e5212117caf9191abb1bcae2" # v0.19.0
 
 jobs:
   code:

@@ -53,8 +53,8 @@
     },
     "forges": {
       "coreforge": {
-        "version": "v0.18.0",
-        "sha": "10604bbf295c7299272dc404cc921aa9fd148cc6"
+        "version": "v0.19.0",
+        "sha": "c4ab4f01ca9819c9e5212117caf9191abb1bcae2"
       },
       "designforge": {
         "version": "v0.8.0",
