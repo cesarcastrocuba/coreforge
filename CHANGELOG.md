@@ -7,7 +7,7 @@ use semantic versioning.
 
 ### Changed
 
-- The registry lists the three security case sites (`kind: cases`, pack `security`): `docforge-security-architecture` and `docforge-secure-software-delivery` active, `docforge-detection-response` pending its first release; none has a read branch yet. The stack names DocForge `v0.9.2` (`4462cf3`). Which case sites are published, and at which release, is the hub catalog's (`case_sites`, hub `HUB-DEC-068`); the registry keeps each repository's technical role.
+- The registry lists the three security case sites (`kind: cases`, pack `security`): `docforge-security-architecture` and `docforge-secure-software-delivery` active, `docforge-detection-response` active since its v1.0.1 release; none has a read branch yet. The stack names DocForge `v0.9.2` (`4462cf3`). Which case sites are published, and at which release, is the hub catalog's (`case_sites`, hub `HUB-DEC-068`); the registry keeps each repository's technical role.
 - DesignForge `v0.9.3` (`896a8ec`, `DF-DEC-006`; 0.9.3 keeps site cards visible): the site moves like the Quarto sites (theme change revealed in a circle from the toggle, page transition, scroll reveals, link underline, button lift, CSS reading progress) and a `site-diagram` figure turns to light lines in dark mode.
 - The documentation site uses DesignForge `v0.9.1` (`fcd258c`): the shared hero, cards, search, dark toggle, phone menu and Copy buttons (`DF-DEC-005`). The registry's stack names DesignForge `v0.9.0`.
 
