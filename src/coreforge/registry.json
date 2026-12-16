@@ -65,8 +65,8 @@
         "sha": "541d1335ee472627130f1762e4f5c5586d8989c7"
       },
       "docforge": {
-        "version": "v0.8.0",
-        "sha": "cd0ac4082eda34bfefa5b971eddfa2c793720f9d"
+        "version": "v0.9.2",
+        "sha": "4462cf3ce6fa2892a2bcad3b4b6e2f604c277bf2"
       },
       "handbookforge": {
         "version": "v0.35.0",
@@ -646,6 +646,63 @@
       "pack": "architecture",
       "read_branch": "read",
       "companion_of": "handbook-enterprise-architecture"
+    },
+    {
+      "name": "docforge-security-architecture",
+      "kind": "cases",
+      "layer": "library",
+      "title": "Security architecture cases",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-security-architecture/",
+      "checks": [
+        "documents"
+      ],
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
+      ],
+      "pack": "security",
+      "companion_of": "handbook-security-architecture"
+    },
+    {
+      "name": "docforge-secure-software-delivery",
+      "kind": "cases",
+      "layer": "library",
+      "title": "Secure software delivery cases",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-secure-software-delivery/",
+      "checks": [
+        "documents"
+      ],
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
+      ],
+      "pack": "security",
+      "companion_of": "handbook-secure-software-delivery"
+    },
+    {
+      "name": "docforge-detection-response",
+      "kind": "cases",
+      "layer": "library",
+      "title": "Detection and response cases",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "documents"
+      ],
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
+      ],
+      "pack": "security",
+      "companion_of": "handbook-detection-response"
     }
   ]
 }
