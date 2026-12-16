@@ -41,11 +41,12 @@ NEW = {
     "forge-platform": ["checks", *HYGIENE, *CONTENT],
     # Active since 2026-12-11, once its CI ran green on the shared stack.
     "handbook-security-architecture": ["Fast checks", *HYGIENE, *CONTENT],
-    # The security case sites (2026-12-16); the detection and response one is pending its release.
+    # The security case sites (2026-12-16).
     "docforge-security-architecture": ["documents", *HYGIENE, *CONTENT],
     "docforge-secure-software-delivery": ["documents", *HYGIENE, *CONTENT],
+    "docforge-detection-response": ["documents", *HYGIENE, *CONTENT],
 }
-PENDING = ["handbook-secure-software-delivery", "handbook-detection-response", "docforge-detection-response"]
+PENDING = ["handbook-secure-software-delivery", "handbook-detection-response"]
 
 
 def _data() -> dict:

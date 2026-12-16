@@ -690,8 +690,8 @@
       "kind": "cases",
       "layer": "library",
       "title": "Detection and response cases",
-      "status": "pending",
-      "site": null,
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-detection-response/",
       "checks": [
         "documents"
       ],
