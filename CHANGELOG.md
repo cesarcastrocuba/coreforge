@@ -7,7 +7,7 @@ use semantic versioning.
 
 ### Changed
 
-- DesignForge `v0.9.2` (`d2c8aed`, `DF-DEC-006`): the site moves like the Quarto sites (theme change revealed in a circle from the toggle, page transition, scroll reveals, link underline, button lift, CSS reading progress) and a `site-diagram` figure turns to light lines in dark mode.
+- DesignForge `v0.9.3` (`896a8ec`, `DF-DEC-006`; 0.9.3 keeps site cards visible): the site moves like the Quarto sites (theme change revealed in a circle from the toggle, page transition, scroll reveals, link underline, button lift, CSS reading progress) and a `site-diagram` figure turns to light lines in dark mode.
 - The documentation site uses DesignForge `v0.9.1` (`fcd258c`): the shared hero, cards, search, dark toggle, phone menu and Copy buttons (`DF-DEC-005`). The registry's stack names DesignForge `v0.9.0`.
 
 ## [0.20.0] - 2026-12-15
