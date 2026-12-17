@@ -10,13 +10,24 @@ Problems: ``site-page-missing`` and ``site-asset-missing`` (errors), and ``site-
 (error, a security rule of ``PLAT-DEC-007``): an HTTPS page that loads a stylesheet, script or
 image over plain HTTP, which browsers block or flag. A URL that is not HTTPS
 (``http`` only for ``localhost``) raises :class:`SiteCheckError`: the check cannot run.
+
+:func:`check_built_site` runs the same check on a built site before it is deployed
+(``coreforge site-check --dir _site --base /repo/``): the folder is served on this machine under
+the path the host will serve it from, so a pull request finds a missing stylesheet or page before
+the merge instead of after the deployment (``CF-DEC-015``). Assets outside that path belong to
+other sites of the same host and are not requested.
 """
 
 from __future__ import annotations
 
+import os
+import threading
 import time
 from collections.abc import Callable, Sequence
+from functools import partial
 from html.parser import HTMLParser
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urldefrag, urljoin, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -116,8 +127,9 @@ def insecure_assets(page_url: str, html: str) -> list[str]:
     return found
 
 
-def _once(base: str, pages: Sequence[str], timeout: float, get: Fetch, product: str) -> Result:
+def _once(base: str, pages: Sequence[str], timeout: float, get: Fetch, product: str, scope: str = "") -> Result:
     result = Result(command="site-check", product=product)
+    skipped: set[str] = set()
     statuses: dict[str, int] = {}
     for page in pages:
         url = urljoin(base, page)
@@ -129,6 +141,9 @@ def _once(base: str, pages: Sequence[str], timeout: float, get: Fetch, product: 
         for insecure in insecure_assets(url, html):
             result.add("site-mixed-content", f"{insecure} is loaded over HTTP by {url}", file=page or "/")
         for asset in local_assets(url, html):
+            if scope and not asset.startswith(scope):
+                skipped.add(asset)
+                continue
             if asset not in statuses:
                 statuses[asset] = get(asset, timeout)[0]
             if statuses[asset] != 200:
@@ -138,6 +153,8 @@ def _once(base: str, pages: Sequence[str], timeout: float, get: Fetch, product: 
                     file=page or "/",
                 )
     result.data.update({"pages": len(pages), "assets": len(statuses)})
+    if scope:
+        result.data["outside"] = len(skipped)
     return result
 
 
@@ -169,3 +186,65 @@ def check_site(
             return result
         sleep(wait)
     raise AssertionError("unreachable")
+
+
+def normalize_base(base_path: str) -> str:
+    """``/repo/`` from ``repo``, ``/repo`` or ``/``: the path the host serves the site from."""
+
+    parts = [part for part in base_path.strip().split("/") if part]
+    if any(part in {".", ".."} for part in parts):
+        raise SiteCheckError(f"base path must not contain . or ..: {base_path}")
+    return "/" + "".join(f"{part}/" for part in parts)
+
+
+class _BuiltSite(SimpleHTTPRequestHandler):
+    """Serves the built folder under ``base`` only; anything else answers 404, as a host would."""
+
+    base = "/"
+
+    def translate_path(self, path: str) -> str:
+        clean = path.split("?", 1)[0].split("#", 1)[0]
+        if not clean.startswith(self.base) and clean + "/" != self.base:
+            return str(Path(self.directory) / ".coreforge-outside-base" / "missing")
+        return super().translate_path("/" + clean[len(self.base) :])
+
+    def list_directory(self, path: str | os.PathLike[str]) -> None:
+        # A host answers 404 for a folder without index.html; it never lists files.
+        self.send_error(404)
+        return None
+
+    def log_message(self, format: str, *args: object) -> None:  # noqa: A002 - signature of the base class
+        return
+
+
+def check_built_site(
+    site_dir: str | Path,
+    pages: Sequence[str] = ("",),
+    *,
+    base_path: str = "/",
+    timeout: float = 20.0,
+    product: str = "coreforge",
+) -> Result:
+    """Check a built site folder as :func:`check_site` checks the deployed one, served on this machine.
+
+    ``base_path`` is the path the host serves the site from (``/repo/`` for a GitHub Pages project
+    site), so root-relative links resolve as they will once deployed. ``data`` has ``pages``,
+    ``assets``, ``outside`` (assets of other sites on the same host, not requested) and ``base``.
+    """
+
+    root = Path(site_dir)
+    if not (root / "index.html").is_file():
+        raise SiteCheckError(f"no index.html in {root}")
+    base = normalize_base(base_path)
+    handler = type("BuiltSite", (_BuiltSite,), {"base": base})
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(handler, directory=str(root)))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        origin = f"http://127.0.0.1:{server.server_address[1]}"
+        result = _once(origin + base, pages, timeout, fetch, product, scope=origin + base)
+    finally:
+        server.shutdown()
+        server.server_close()
+    result.data.update({"attempts": 1, "base": base, "dir": str(root)})
+    return result

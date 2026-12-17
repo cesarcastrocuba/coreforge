@@ -17,6 +17,10 @@ releases, reading URL) stays in the hub catalog. A book entry names its catalog 
 - ``testing`` names the test types and, per kind, whether each is required or recommended
   (``PLAT-DEC-007``); a repository's ``coverage.floor`` is the line-and-branch coverage its
   tests must keep (``coreforge coverage``);
+- ``site_check`` names the pull-request check that builds a repository's site the way its deployment
+  builds it (``CF-DEC-015``): an active repository with a ``site`` must name one, and it must be one
+  of its ``checks``, so the ``main`` ruleset requires it and a site that would fail to deploy fails
+  before the merge;
 - ``status: pending`` marks a repository that exists but has no CI yet: it gets the settings and
   the rulesets, but no required checks and no CodeQL, so its first pull request is not blocked.
 """
@@ -58,6 +62,7 @@ class Repo:
     coverage_floor: float | None = None
     stdlib_only: bool = False
     site_only: tuple[str, ...] = ()
+    site_check: str | None = None
 
     @property
     def code_uses(self) -> tuple[str, ...]:
@@ -177,6 +182,7 @@ def parse_registry(data: Mapping[str, Any]) -> Registry:
                 coverage_floor=coverage.get("floor") if isinstance(coverage, Mapping) else None,
                 stdlib_only=bool(entry.get("stdlib_only", False)),
                 site_only=tuple(entry.get("site_only", ())),
+                site_check=entry.get("site_check"),
             )
         )
     return registry
@@ -252,6 +258,15 @@ def check_registry(data: Mapping[str, Any], *, file: str | None = None) -> Resul
                 error("repos-tier-unknown", f"{label}: unknown tier {tier!r}")
         if repo.active and not repo.checks:
             error("repos-checks", f"{label}: an active repository names its own CI checks")
+        if repo.active and repo.site and not repo.site_check:
+            error(
+                "repos-site-check",
+                f"{label}: an active repository with a site names the pull-request check that builds it (site_check)",
+            )
+        if repo.site_check and repo.site_check not in repo.checks:
+            error("repos-site-check", f"{label}: site_check {repo.site_check!r} is not one of its checks")
+        if repo.site_check and not repo.site:
+            error("repos-site-check", f"{label}: site_check without a site")
         if repo.catalog and repo.kind != "book":
             error("repos-catalog", f"{label}: only a book has a catalog slug")
         for field_name, field_value in (

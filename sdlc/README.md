@@ -26,7 +26,7 @@ them.
 | `.github/workflows/reusable-hygiene.yml` | The common tier, called with `uses:` and pinned by commit. `enforce: false` reports findings as warnings; `enforce: true` fails the job. |
 | `.github/workflows/reusable-code.yml` | The code tier: Ruff with an explicit rule list (and optionally `ruff format --check`), Ruff's security rules (`S`, report-only unless `security-enforce`), mypy on chosen paths, pip-audit on the installed packages and `coreforge licenses`; report-only unless `enforce: true`. Two more jobs: "Architecture" (`coreforge arch-check`, on unless `architecture: false`) and "Coverage" (`test-command` with coverage, then `coreforge coverage`; skipped while `test-command` is empty), both blocking unless `architecture-enforce` / `coverage-enforce` is `false`. The repository's own tests stay in its CI. |
 | `.github/workflows/reusable-release.yml` | The release step: `coreforge release-check` (version files, changelog section, new tag), optional release files and a CycloneDX SBOM (`sbom-install`) with `build-info.json` and `SHA256SUMS`, build-provenance and SBOM attestations (`attest`), then the tag and the GitHub release. Dry run by default; never moves a tag. |
-| `.github/workflows/reusable-pages.yml` | The documentation-site step: runs the caller's `build-command` (with optional `quarto-version`, `uv-version`, `apt-packages`, `pip-requirements` and `expose-token`), uploads `site-dir`, and when `deploy: true` deploys it to Pages and runs `coreforge site-check` on the home page and `check-pages` (`product` names the result). The check installs the CoreForge commit the caller pins for this workflow. |
+| `.github/workflows/reusable-pages.yml` | The documentation-site step: runs the caller's `build-command` (with optional `quarto-version`, `uv-version`, `apt-packages`, `pip-requirements` and `expose-token`), checks the built folder with `coreforge site-check --dir` served under `base-path` (default `/<repository>/`; `local-check: false` turns it off), uploads `site-dir`, and when `deploy: true` deploys it to Pages and runs `coreforge site-check` on the home page and `check-pages` of the deployed site (`product` names the result). Callers run it on `pull_request` too, so its "Build the site" job is a check of every pull request ([Sites: the pull request builds what the deployment builds](#sites-the-pull-request-builds-what-the-deployment-builds)). The checks install the CoreForge commit the caller pins for this workflow. |
 | `sdlc/templates/hygiene.yml`, `code.yml`, `release.yml`, `pages.yml` | The caller workflows to copy into a repository; replace `COMMIT` and `vX.Y.Z`. |
 | `.github/workflows/reusable-content.yml` | The content tier (see [Content tier](#content-tier)), called the same way. |
 | `sdlc/templates/content.yml` | Its caller for a book; a case site keeps only `enforce`. |
@@ -86,6 +86,7 @@ and the tests read it, so nobody edits the script.
 | `title` | The name a site or portal shows for the repository |
 | `status` | `active`, or `pending` for a repository that exists but has no CI yet: it gets the settings and the rulesets, but no required checks and no CodeQL, so nothing blocks its first pull request. Switch it to `active` once its CI is green, then run `repo-settings.sh <repository>` |
 | `site` | The published site (GitHub Pages), or `null` |
+| `site_check` | An active repository with a `site`: the pull-request check that builds the site as its deployment does. It must be one of `checks`, so the `main` ruleset requires it (`CF-DEC-015`) |
 | `checks` | The repository's own CI gate, as its jobs report on pull requests |
 | `tiers` | Optional: overrides the kind's tiers (CoreForge also runs `content`). `tiers` at the top of the file maps each tier to its job names |
 | `catalog` | A book listed in the hub catalog names its catalog slug |
@@ -178,6 +179,36 @@ entities). A finding that is a false positive gets `# noqa: S<number> (reason)` 
 A release's attestations are checked with `gh attestation verify FILE --repo OWNER/REPO`; the
 caller's release job needs `id-token: write` and `attestations: write`
 ([`sdlc/templates/release.yml`](templates/release.yml)).
+
+## Sites: the pull request builds what the deployment builds
+
+`CF-DEC-015` (forge-platform `PLAT-DEC-010`): a change must not be able to pass its pull request
+and then break the deployment of the site. Every repository that publishes a site runs, on every
+pull request, the same build and the same audits that its deployment runs, without deploying:
+
+| Repository | Pull-request check (`site_check`) | What it runs |
+| --- | --- | --- |
+| Forges, Forge Platform | `pages / Build the site` | `reusable-pages.yml` on `pull_request` with `deploy: false`: the caller's whole `build-command` (DocForge's includes `docforge site audit`), then `coreforge site-check --dir` on the built folder |
+| Hub | `portal-preview` | The `portal-pages` build: catalog verification, portal, library context |
+| Case sites | `Site build` | The release's `docforge site build`, `docforge site check`, `quarto render` and `docforge site audit`, without the release URL and the upload |
+| Books with a site | `Site build` | The release's `handbookforge build-book` on the pull request's commit, then the HTML edition's check |
+
+Rules:
+
+- The deploy runs the same command as the pull request; a step added to one is added to the other
+  in the same pull request. `reusable-pages.yml` makes this automatic: the build job is one job
+  for both, and only `deploy` differs.
+- `coreforge site-check --dir SITE --base /repo/` serves the built folder on the runner under the
+  path Pages will serve it from and checks the home page, the `check-pages` and every stylesheet,
+  script and image they load from the site. Assets of other sites on the same host (`/designforge/`
+  from `/docforge/`) are counted as `outside` and not requested. After the deployment, the same
+  check runs against the live URL.
+- No `paths` filter on the pull-request trigger: a required check that does not run leaves the pull
+  request waiting. A slow build (DocForge's is about 15 minutes, shorter than its tests) runs on
+  every pull request; long runs belong in CI (Owner decision 2026-12-08).
+- The registry names the check (`site_check`) and lists it in `checks`; `coreforge repos` fails when
+  an active repository with a site names none. The Owner re-runs `repo-settings.sh` after the
+  repositories adopt it, so the `main` ruleset requires it.
 
 ## The technical stack
 

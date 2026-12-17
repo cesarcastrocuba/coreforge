@@ -22,7 +22,14 @@ from coreforge.site import (
     stamp_sitemap,
     website_ld,
 )
-from coreforge.sitecheck import SiteCheckError, check_site, insecure_assets, local_assets
+from coreforge.sitecheck import (
+    SiteCheckError,
+    check_built_site,
+    check_site,
+    insecure_assets,
+    local_assets,
+    normalize_base,
+)
 
 NS = f"{{{SITEMAP_NAMESPACE}}}"
 
@@ -263,3 +270,56 @@ def test_mixed_content_is_reported():
 
     result = check_site("https://e.org", [""], attempts=1, get=get)
     assert [p.code for p in result.problems] == ["site-mixed-content", "site-mixed-content"]
+
+
+def _built_site(root: Path) -> Path:
+    site = root / "_site"
+    (site / "css").mkdir(parents=True)
+    (site / "empty").mkdir()
+    (site / "index.html").write_text(
+        '<link rel="stylesheet" href="/repo/css/s.css"><script src="js/missing.js"></script>'
+        '<link rel="stylesheet" href="/designforge/theme.css"><img src="https://cdn.example/x.png">'
+    )
+    (site / "css" / "s.css").write_text("body{}")
+    (site / "guide.html").write_text('<img src="../repo/css/s.css">')
+    return site
+
+
+def test_check_built_site_serves_the_folder_under_its_base(tmp_path: Path) -> None:
+    site = _built_site(tmp_path)
+    result = check_built_site(site, ["", "guide.html", "nope.html", "empty/"], base_path="repo", product="x")
+    codes = sorted((p.code, p.file) for p in result.problems)
+    assert codes == [
+        ("site-asset-missing", "/"),
+        ("site-page-missing", "empty/"),
+        ("site-page-missing", "nope.html"),
+    ]
+    assert "js/missing.js" in result.problems[0].message
+    # /repo/css/s.css is requested once; /designforge/ belongs to another site of the host.
+    assert result.data["assets"] == 2 and result.data["outside"] == 1
+    assert result.data["base"] == "/repo/"
+
+
+def test_check_built_site_passes_a_complete_site(tmp_path: Path) -> None:
+    site = _built_site(tmp_path)
+    (site / "js").mkdir()
+    (site / "js" / "missing.js").write_text("")
+    assert check_built_site(site, ["", "guide.html"], base_path="/repo/").ok
+
+
+def test_check_built_site_refuses_a_folder_without_a_home_page(tmp_path: Path) -> None:
+    with pytest.raises(SiteCheckError):
+        check_built_site(tmp_path)
+    with pytest.raises(SiteCheckError):
+        normalize_base("/a/../b/")
+    assert normalize_base("") == "/" and normalize_base("/a//b") == "/a/b/"
+
+
+def test_cli_site_check_dir(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    site = _built_site(tmp_path)
+    code = main(["site-check", "--dir", str(site), "--base", "/repo/", "--page", "guide.html", "--json"])
+    data = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert [p["code"] for p in data["problems"]] == ["site-asset-missing"]
+    assert main(["site-check"]) == 2
+    assert main(["site-check", "https://e.org/", "--dir", str(site)]) == 2

@@ -301,8 +301,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/coreforge/",
       "checks": [
-        "checks"
+        "checks",
+        "pages / Build the site"
       ],
+      "site_check": "pages / Build the site",
       "uses": [
         "python",
         "designforge"
@@ -331,8 +333,10 @@
         "checks",
         "quickstart",
         "template-install",
-        "publication-build"
+        "publication-build",
+        "pages / Build the site"
       ],
+      "site_check": "pages / Build the site",
       "uses": [
         "python",
         "quarto",
@@ -353,8 +357,10 @@
       "site": "https://cesarcastrocuba.github.io/docforge/",
       "checks": [
         "tests",
-        "sensitive-data"
+        "sensitive-data",
+        "pages / Build the site"
       ],
+      "site_check": "pages / Build the site",
       "uses": [
         "python",
         "quarto",
@@ -375,8 +381,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/designforge/",
       "checks": [
-        "checks"
+        "checks",
+        "pages / Build the site"
       ],
+      "site_check": "pages / Build the site",
       "uses": [
         "python",
         "coreforge"
@@ -393,8 +401,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/diagramforge/",
       "checks": [
-        "checks"
+        "checks",
+        "pages / Build the site"
       ],
+      "site_check": "pages / Build the site",
       "uses": [
         "python",
         "coreforge",
@@ -412,8 +422,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/mediaforge/",
       "checks": [
-        "checks"
+        "checks",
+        "pages / Build the site"
       ],
+      "site_check": "pages / Build the site",
       "uses": [
         "python",
         "coreforge",
@@ -431,8 +443,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/forge-platform/",
       "checks": [
-        "checks"
+        "checks",
+        "pages / Build the site"
       ],
+      "site_check": "pages / Build the site",
       "uses": [
         "python",
         "coreforge",
@@ -451,6 +465,7 @@
         "checks",
         "portal-preview"
       ],
+      "site_check": "portal-preview",
       "uses": [
         "python",
         "quarto",
@@ -486,8 +501,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/handbook-sample-01/",
       "checks": [
-        "Fast checks"
+        "Fast checks",
+        "Site build"
       ],
+      "site_check": "Site build",
       "uses": [
         "python",
         "quarto",
@@ -504,8 +521,10 @@
       "catalog": "solutions-architecture-handbook",
       "site": "https://cesarcastrocuba.github.io/handbook-solutions-architecture/",
       "checks": [
-        "Fast checks"
+        "Fast checks",
+        "Site build"
       ],
+      "site_check": "Site build",
       "uses": [
         "python",
         "quarto",
@@ -522,8 +541,10 @@
       "catalog": "software-architecture-handbook",
       "site": "https://cesarcastrocuba.github.io/handbook-software-architecture/",
       "checks": [
-        "Fast checks"
+        "Fast checks",
+        "Site build"
       ],
+      "site_check": "Site build",
       "uses": [
         "python",
         "quarto",
@@ -540,8 +561,10 @@
       "catalog": "enterprise-architecture-handbook",
       "site": "https://cesarcastrocuba.github.io/handbook-enterprise-architecture/",
       "checks": [
-        "Fast checks"
+        "Fast checks",
+        "Site build"
       ],
+      "site_check": "Site build",
       "uses": [
         "python",
         "quarto",
@@ -596,8 +619,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/docforge-solutions-architecture/",
       "checks": [
-        "documents"
+        "documents",
+        "Site build"
       ],
+      "site_check": "Site build",
       "uses": [
         "quarto",
         "uv",
@@ -616,8 +641,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/docforge-software-architecture/",
       "checks": [
-        "documents"
+        "documents",
+        "Site build"
       ],
+      "site_check": "Site build",
       "uses": [
         "quarto",
         "uv",
@@ -636,8 +663,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/docforge-enterprise-architecture/",
       "checks": [
-        "documents"
+        "documents",
+        "Site build"
       ],
+      "site_check": "Site build",
       "uses": [
         "quarto",
         "uv",
@@ -656,8 +685,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/docforge-security-architecture/",
       "checks": [
-        "documents"
+        "documents",
+        "Site build"
       ],
+      "site_check": "Site build",
       "uses": [
         "quarto",
         "uv",
@@ -675,8 +706,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/docforge-secure-software-delivery/",
       "checks": [
-        "documents"
+        "documents",
+        "Site build"
       ],
+      "site_check": "Site build",
       "uses": [
         "quarto",
         "uv",
@@ -694,8 +727,10 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/docforge-detection-response/",
       "checks": [
-        "documents"
+        "documents",
+        "Site build"
       ],
+      "site_check": "Site build",
       "uses": [
         "quarto",
         "uv",

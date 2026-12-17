@@ -19,32 +19,36 @@ CONTENT = ["content / Documentation lint", "content / Preview build"]
 # "code / Minimum Python" joined the code tier in 0.12.0 (CF-DEC-008); "code / Architecture" and
 # "code / Coverage" in 0.19.0, when they started to block (CF-DEC-013).
 CODE = ["code / Code checks", "code / Minimum Python", "code / Architecture", "code / Coverage"]
+# Each active repository with a site also requires the pull-request check that builds the site as
+# its deployment does (`site_check`, CF-DEC-015, 0.21.0); the hub's portal-preview already was one.
+PAGES = "pages / Build the site"
+SITE = "Site build"
 # What repo-settings.sh required before the registry existed: the registry must not change it.
 BEFORE = {
-    "coreforge": ["checks", *HYGIENE, *CONTENT, *CODE],
-    "handbookforge": ["checks", "quickstart", "template-install", "publication-build", *HYGIENE, *CODE],
+    "coreforge": ["checks", PAGES, *HYGIENE, *CONTENT, *CODE],
+    "handbookforge": ["checks", "quickstart", "template-install", "publication-build", PAGES, *HYGIENE, *CODE],
     "handbooks-hub": ["checks", "portal-preview", *HYGIENE, *CODE],
     "handbooks-template": ["Fast checks", *HYGIENE, *CONTENT],
-    "handbook-sample-01": ["Fast checks", *HYGIENE, *CONTENT],
-    "handbook-solutions-architecture": ["Fast checks", *HYGIENE, *CONTENT],
-    "handbook-software-architecture": ["Fast checks", *HYGIENE, *CONTENT],
-    "handbook-enterprise-architecture": ["Fast checks", *HYGIENE, *CONTENT],
-    "docforge": ["tests", "sensitive-data", *HYGIENE, *CODE],
-    "docforge-solutions-architecture": ["documents", *HYGIENE, *CONTENT],
-    "docforge-software-architecture": ["documents", *HYGIENE, *CONTENT],
-    "docforge-enterprise-architecture": ["documents", *HYGIENE, *CONTENT],
-    "designforge": ["checks", *HYGIENE, *CODE],
-    "diagramforge": ["checks", *HYGIENE, *CODE],
-    "mediaforge": ["checks", *HYGIENE, *CODE],
+    "handbook-sample-01": ["Fast checks", SITE, *HYGIENE, *CONTENT],
+    "handbook-solutions-architecture": ["Fast checks", SITE, *HYGIENE, *CONTENT],
+    "handbook-software-architecture": ["Fast checks", SITE, *HYGIENE, *CONTENT],
+    "handbook-enterprise-architecture": ["Fast checks", SITE, *HYGIENE, *CONTENT],
+    "docforge": ["tests", "sensitive-data", PAGES, *HYGIENE, *CODE],
+    "docforge-solutions-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
+    "docforge-software-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
+    "docforge-enterprise-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
+    "designforge": ["checks", PAGES, *HYGIENE, *CODE],
+    "diagramforge": ["checks", PAGES, *HYGIENE, *CODE],
+    "mediaforge": ["checks", PAGES, *HYGIENE, *CODE],
 }
 NEW = {
-    "forge-platform": ["checks", *HYGIENE, *CONTENT],
+    "forge-platform": ["checks", PAGES, *HYGIENE, *CONTENT],
     # Active since 2026-12-11, once its CI ran green on the shared stack.
     "handbook-security-architecture": ["Fast checks", *HYGIENE, *CONTENT],
     # The security case sites (2026-12-16).
-    "docforge-security-architecture": ["documents", *HYGIENE, *CONTENT],
-    "docforge-secure-software-delivery": ["documents", *HYGIENE, *CONTENT],
-    "docforge-detection-response": ["documents", *HYGIENE, *CONTENT],
+    "docforge-security-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
+    "docforge-secure-software-delivery": ["documents", SITE, *HYGIENE, *CONTENT],
+    "docforge-detection-response": ["documents", SITE, *HYGIENE, *CONTENT],
 }
 PENDING = ["handbook-secure-software-delivery", "handbook-detection-response"]
 
@@ -223,3 +227,19 @@ def test_case_fields_are_checked():
             entry["companion_of"] = "nowhere"
     codes = {problem.code for problem in check_registry(data).problems}
     assert {"repos-cases-field", "repos-companion"} <= codes
+
+
+def test_a_site_names_the_check_that_builds_it():
+    data = _data()
+    for entry in data["repos"]:
+        if entry["name"] == "docforge":
+            entry.pop("site_check")
+        if entry["name"] == "designforge":
+            entry["site_check"] = "nowhere"
+        if entry["name"] == "handbooks-template":
+            entry["site_check"] = "Fast checks"
+    messages = sorted(p.message for p in check_registry(data).problems if p.code == "repos-site-check")
+    assert len(messages) == 3
+    assert any(m.startswith("docforge:") for m in messages)
+    assert any("'nowhere' is not one of its checks" in m for m in messages)
+    assert any(m.startswith("handbooks-template: site_check without a site") for m in messages)
