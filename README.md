@@ -1,8 +1,10 @@
 # CoreForge
 
-The common base of the forges (the whole family: <https://cesarcastrocuba.github.io/forge-platform/>).
-CoreForge holds what every repository shares, so each forge keeps only its own product logic.
-Documentation site: <https://cesarcastrocuba.github.io/coreforge/>.
+The common base of the forges: CoreForge holds what every repository shares, so each forge keeps
+only its own product logic.
+
+The whole family is on the [Forge Platform](https://cesarcastrocuba.github.io/forge-platform/); this
+repository's documentation site is <https://cesarcastrocuba.github.io/coreforge/>.
 
 | Part | State | Where |
 | --- | --- | --- |

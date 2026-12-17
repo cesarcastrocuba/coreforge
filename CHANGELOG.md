@@ -5,6 +5,16 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- `coreforge.site.is_redirect` counts only a `<meta http-equiv="refresh">` element in the `<head>`. A page that quotes the attribute in its text (this repository's `docs/contract.md`) was taken for a redirect and lost its sitemap entry and its head metadata.
+- The docs-site generator keeps a page's hero band and breadcrumbs when HTML comments come before its `# title` (DesignForge's generated "do not edit" pages had neither).
+
+### Changed
+
+- Registry: MediaForge `v0.2.0` in `stack.forges`, so the platform shows it as released.
+- The site's footer names the documentation licence (CC BY-SA 4.0) beside the code licence, and the README's first paragraph no longer shows bare addresses on the site's home band.
+
 ## [0.21.0] - 2026-12-17
 
 ### Added

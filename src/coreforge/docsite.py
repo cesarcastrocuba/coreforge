@@ -403,7 +403,8 @@ def _tools(icons: dict[str, str], scripts: Sequence[str]) -> str:
 
 # --- hero, contents, search, not found -------------------------------------------------------
 
-_LEAD = re.compile(r"\A\s*<h1( id=\"[^\"]*\")?>(.*?)</h1>\s*(<p>.*?</p>)?", re.S)
+# HTML comments before the title (a generated page's "do not edit" note) do not hide it.
+_LEAD = re.compile(r"\A\s*(?:<!--.*?-->\s*)*<h1( id=\"[^\"]*\")?>(.*?)</h1>\s*(<p>.*?</p>)?", re.S)
 _SECTION = re.compile(r'<h([23]) id="([^"]+)">(.*?)</h\1>', re.S)
 TOC_MIN_SECTIONS = 5
 """A page with this many ``##`` sections or more gets an "On this page" row."""

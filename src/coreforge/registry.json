@@ -71,6 +71,10 @@
       "handbookforge": {
         "version": "v0.39.0",
         "sha": "a1177a5bbdf93b020596a73df005917c7c2abf6f"
+      },
+      "mediaforge": {
+        "version": "v0.2.0",
+        "sha": "20cbb477effd9b460005b59b81952d88d1efcf75"
       }
     },
     "tools": {

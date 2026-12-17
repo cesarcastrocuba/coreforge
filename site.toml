@@ -5,7 +5,7 @@ description = "The common base of the forges: the SDLC baseline every repository
 url = "https://cesarcastrocuba.github.io/coreforge/"
 repository = "https://github.com/cesarcastrocuba/coreforge"
 lead = "CoreForge · the common base of the forges"
-footer = "Code: MIT License"
+footer = "Content: CC BY-SA 4.0 · Code: MIT License"
 # The link-preview card, drawn with DesignForge: python -m designforge.social (designforge[images]).
 image = "assets/og-image.png"
 image_alt = "CoreForge: the common base of the forges"

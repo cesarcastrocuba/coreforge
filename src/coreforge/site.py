@@ -30,6 +30,7 @@ from xml.etree import ElementTree
 
 SITEMAP_NAMESPACE = "http://www.sitemaps.org/schemas/sitemap/0.9"
 REDIRECT_MARKER = 'http-equiv="refresh"'
+_REDIRECT_META = re.compile(r"<meta\b[^>]*\bhttp-equiv\s*=\s*[\"']?refresh\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -92,9 +93,14 @@ def robots_txt(site_url: str, *, sitemap: str = "sitemap.xml") -> str:
 
 
 def is_redirect(markup: str) -> bool:
-    """A page that only forwards the reader (Quarto ``aliases``) gets no metadata or sitemap entry."""
+    """A page that only forwards the reader (Quarto ``aliases``) gets no metadata or sitemap entry.
 
-    return REDIRECT_MARKER in markup
+    Only a ``<meta http-equiv="refresh">`` element in the ``<head>`` counts: a page that quotes
+    the attribute in its text (CoreForge's own contract page does) is an ordinary page.
+    """
+
+    head = markup.split("</head>", 1)[0]
+    return bool(_REDIRECT_META.search(head))
 
 
 def _pages(site: Path) -> list[Path]:

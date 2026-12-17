@@ -111,6 +111,16 @@ def test_stamp_sitemap_writes_a_new_one(tmp_path):
     ]
 
 
+def test_a_page_that_quotes_the_refresh_attribute_is_not_a_redirect(tmp_path):
+    from coreforge.site import is_redirect
+
+    quoted = '<html><head><title>C</title></head><body><code>http-equiv="refresh"</code></body></html>'
+    assert not is_redirect(quoted)
+    assert is_redirect("<html><head><META HTTP-EQUIV='Refresh' content='0; url=a.html'></head></html>")
+    (tmp_path / "contract.html").write_text(quoted)
+    assert stamp_sitemap(tmp_path, site_url="https://e.org/") == ["https://e.org/contract.html"]
+
+
 def test_head_metadata_is_added_once():
     page = '<html><head><link rel="canonical" href="https://e.org/a.html"><meta property="og:title" content="A"></head></html>'
     ld = [
