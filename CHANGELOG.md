@@ -7,6 +7,7 @@ use semantic versioning.
 
 ### Changed
 
+- The registry's stack lists the viewer releases (`DF-DEC-008`: the viewer only for a book's inner parts): DesignForge `v0.11.0` (`7c1cb66`, mode `pages` removed), HandbookForge `v0.39.0` (`a1177a5`, no `browse/`) and DocForge `v0.11.0` (`47a2161`, no page viewer). CoreForge's own site builds with DesignForge `v0.11.0`.
 - The registry's stack lists the study-products releases: DesignForge `v0.10.0` (`53e30e4`, the document viewer, `DF-DEC-007`), DiagramForge `v0.6.0` (`590c7ec`, `mindmap` and the `infographic` pack), HandbookForge `v0.38.0` (`5351be2`, study data and pages, `browse/`, EPUB) and DocForge `v0.10.0` (`d38bd3f`, the `learning` pack and the `viewer` format). CoreForge's own site builds with DesignForge `v0.10.0`.
 
 ## [0.20.1] - 2026-12-17
