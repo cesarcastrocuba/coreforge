@@ -403,8 +403,9 @@ def _tools(icons: dict[str, str], scripts: Sequence[str]) -> str:
 
 # --- hero, contents, search, not found -------------------------------------------------------
 
-# HTML comments before the title (a generated page's "do not edit" note) do not hide it.
-_LEAD = re.compile(r"\A\s*(?:<!--.*?-->\s*)*<h1( id=\"[^\"]*\")?>(.*?)</h1>\s*(<p>.*?</p>)?", re.S)
+_LEAD = re.compile(r"\A\s*<h1( id=\"[^\"]*\")?>(.*?)</h1>\s*(<p>.*?</p>)?", re.S)
+_LEADING_COMMENT = re.compile(r"\A\s*<!--.*?-->", re.S)
+"""An HTML comment before the title (a generated page's "do not edit" note) does not hide it."""
 _SECTION = re.compile(r'<h([23]) id="([^"]+)">(.*?)</h\1>', re.S)
 TOC_MIN_SECTIONS = 5
 """A page with this many ``##`` sections or more gets an "On this page" row."""
@@ -427,7 +428,10 @@ def hero(body: str, site: Site, page: Page) -> str:
 
     if 'class="site-hero' in body:
         return body
-    match = _LEAD.match(body)
+    rest = body
+    while comment := _LEADING_COMMENT.match(rest):
+        rest = rest[comment.end() :]
+    match = _LEAD.match(rest)
     if not match:
         return body
     home = " site-hero-home" if page.output == "index.html" else ""
@@ -437,7 +441,7 @@ def hero(body: str, site: Site, page: Page) -> str:
         f'<section class="site-hero{home}"><div class="site-hero-in">{crumbs(site, page)}'
         f"<h1{title_id}>{match.group(2)}</h1>{lead}</div></section>\n"
     )
-    return band + body[match.end() :]
+    return band + rest[match.end() :]
 
 
 def contents(body: str) -> str:
