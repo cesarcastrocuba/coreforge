@@ -1,7 +1,9 @@
 name: pages
 
-# Builds the documentation site on every pull request and deploys it to GitHub Pages from main,
-# then checks the deployed pages. Source: https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md
+# Builds and checks the documentation site on every pull request (the same build the deployment
+# runs, then `site-check --dir` on the built folder) and deploys it to GitHub Pages from main, then
+# checks the deployed pages (CF-DEC-015). Keep pull_request without a paths filter: the build job
+# "pages / Build the site" is a required check. Source: https://github.com/cesarcastrocuba/coreforge/blob/main/sdlc/README.md
 on:
   pull_request:
   push:

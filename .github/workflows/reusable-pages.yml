@@ -5,6 +5,9 @@ name: reusable-pages
 # (`coreforge site-check`). A caller's pages workflow calls it pinned by a released commit; copy
 # sdlc/templates/pages.yml. The caller decides when to deploy (`deploy: true`, normally pushes to
 # main); otherwise the site is only built, so a pull request proves the build without publishing.
+# Every run, pull requests included, also checks the built folder the way the deployed site is
+# checked (`coreforge site-check --dir`): a pull request fails on what would fail after the merge
+# (CF-DEC-015). Callers run this workflow on pull_request, so the build is one of its checks.
 
 on:
   workflow_call:
@@ -49,6 +52,14 @@ on:
         description: Give the build the run's read-only token as GITHUB_TOKEN (for example to read star counts).
         type: boolean
         default: false
+      local-check:
+        description: Check the built folder, served under base-path, with site-check before uploading it.
+        type: boolean
+        default: true
+      base-path:
+        description: Path the host serves the site from; empty = /<repository name>/ (a project site).
+        type: string
+        default: ""
       timeout-minutes:
         description: Time limit of the build job.
         type: number
@@ -114,6 +125,34 @@ jobs:
           bash -euo pipefail -c "$BUILD_COMMAND"
           test -f "$SITE_DIR/index.html" || { echo "::error::the build wrote no $SITE_DIR/index.html"; exit 1; }
           echo "- site: $(find "$SITE_DIR" -type f | wc -l) files in $SITE_DIR" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install the CoreForge release this repository pins for this workflow
+        if: inputs.local-check
+        run: |
+          ref=$(grep -rhoE 'cesarcastrocuba/coreforge/\.github/workflows/reusable-pages\.yml@[0-9a-f]{40}' \
+            .github/workflows | head -n 1 | cut -d@ -f2 || true)
+          if [ "${GITHUB_REPOSITORY}" = "cesarcastrocuba/coreforge" ]; then
+            python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge-check" .
+          else
+            ref=${ref:-$COREFORGE_REF}
+            python -m pip install --quiet --no-deps --target "$RUNNER_TEMP/coreforge-check" \
+              "coreforge @ git+https://github.com/cesarcastrocuba/coreforge@${ref}"
+          fi
+      # The same check the deployed site gets below, on the folder about to be uploaded: a page or
+      # an asset the deployment would miss fails here, before the merge.
+      - name: Check the built site as it will be served
+        if: inputs.local-check
+        env:
+          SITE_DIR: ${{ inputs.site-dir }}
+          PAGES: ${{ inputs.check-pages }}
+          PRODUCT: ${{ inputs.product }}
+          BASE_PATH: ${{ inputs.base-path }}
+        run: |
+          args=()
+          read -r -a pages <<< "$PAGES"
+          for page in "${pages[@]}"; do args+=(--page "$page"); done
+          PYTHONPATH="$RUNNER_TEMP/coreforge-check" python -m coreforge site-check --dir "$SITE_DIR" \
+            --base "${BASE_PATH:-/${GITHUB_REPOSITORY#*/}/}" "${args[@]}" \
+            --product "${PRODUCT:-${GITHUB_REPOSITORY#*/}}"
       - name: Upload the exact generated site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

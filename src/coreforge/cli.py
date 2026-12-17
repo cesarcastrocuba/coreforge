@@ -27,7 +27,7 @@ from .release import release_check
 from .repos import Registry, check_catalog, check_registry, load_registry, packaged_registry, parse_registry
 from .reproducible import source_date_epoch
 from .result import EXIT_ERROR, Result, Severity, exit_code, render_text
-from .sitecheck import SiteCheckError, check_site
+from .sitecheck import SiteCheckError, check_built_site, check_site
 from .stack import audit_markdown, audit_stack, check_stack, latest_release, write_stack_docs
 
 
@@ -120,6 +120,13 @@ def _epoch(args: argparse.Namespace) -> int:
 
 def _site_check(args: argparse.Namespace) -> int:
     try:
+        if (args.url is None) == (args.dir is None):
+            raise SiteCheckError("give either the URL of the deployed site or --dir with the built folder")
+        if args.dir is not None:
+            result = check_built_site(
+                args.dir, ["", *args.page], base_path=args.base, timeout=args.timeout, product=args.product
+            )
+            return _emit(result, args.json)
         result = check_site(
             args.url,
             ["", *args.page],
@@ -515,8 +522,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--commit", default="HEAD")
     p.set_defaults(func=_epoch)
 
-    p = sub.add_parser("site-check", help="check that a deployed site serves its pages and their assets")
-    p.add_argument("url", help="base URL of the deployed site (HTTPS)")
+    p = sub.add_parser("site-check", help="check that a site serves its pages and their assets")
+    p.add_argument("url", nargs="?", help="base URL of the deployed site (HTTPS)")
+    p.add_argument("--dir", help="check a built site folder instead, served on this machine (no URL)")
+    p.add_argument("--base", default="/", help="with --dir: the path the host serves the site from, such as /repo/")
     p.add_argument("--page", action="append", default=[], help="a page path besides the home page")
     p.add_argument("--attempts", type=int, default=5, help="tries before failing (default 5)")
     p.add_argument("--wait", type=float, default=10.0, help="seconds between tries (default 10)")
