@@ -19,6 +19,7 @@ use semantic versioning.
 
 ### Changed
 
+- The registry's stack names DesignForge `v0.12.1` (`8874e70`, the Forges menu, the footer family line and series rows, `DF-DEC-009`); CoreForge's own site builds with it.
 - Registry: MediaForge `v0.2.0` in `stack.forges`, so the platform shows it as released.
 - The site's footer names the documentation licence (CC BY-SA 4.0) beside the code licence, and the README's first paragraph no longer shows bare addresses on the site's home band.
 
