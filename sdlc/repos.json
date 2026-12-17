@@ -57,20 +57,20 @@
         "sha": "c4ab4f01ca9819c9e5212117caf9191abb1bcae2"
       },
       "designforge": {
-        "version": "v0.9.3",
-        "sha": "896a8ec3d9c2a45075fee88c4485cbf778a9c39e"
+        "version": "v0.10.0",
+        "sha": "53e30e482b4ded0a13b4e3f1f61276141bd05653"
       },
       "diagramforge": {
-        "version": "v0.3.0",
-        "sha": "541d1335ee472627130f1762e4f5c5586d8989c7"
+        "version": "v0.6.0",
+        "sha": "590c7ec7ed26c3a2e9dd706f40dfba5d13b53ce3"
       },
       "docforge": {
-        "version": "v0.9.2",
-        "sha": "4462cf3ce6fa2892a2bcad3b4b6e2f604c277bf2"
+        "version": "v0.10.0",
+        "sha": "d38bd3f75325ed159e1f953924eca0ce4c73db1e"
       },
       "handbookforge": {
-        "version": "v0.35.0",
-        "sha": "43e91734702d031c4ccf0d7244c130d12af70434"
+        "version": "v0.38.0",
+        "sha": "5351be257c472279e67e2ddde2fdc2cde8deae66"
       }
     },
     "tools": {

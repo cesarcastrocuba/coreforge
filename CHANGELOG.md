@@ -5,6 +5,10 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The registry's stack lists the study-products releases: DesignForge `v0.10.0` (`53e30e4`, the document viewer, `DF-DEC-007`), DiagramForge `v0.6.0` (`590c7ec`, `mindmap` and the `infographic` pack), HandbookForge `v0.38.0` (`5351be2`, study data and pages, `browse/`, EPUB) and DocForge `v0.10.0` (`d38bd3f`, the `learning` pack and the `viewer` format). CoreForge's own site builds with DesignForge `v0.10.0`.
+
 ## [0.20.1] - 2026-12-17
 
 ### Changed
