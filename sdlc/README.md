@@ -1,7 +1,7 @@
 # SDLC baseline
 
 One way of working for every repository of the project: CoreForge, HandbookForge, the hub, the
-template, the books, DocForge, the DocForge case sites and, when it starts, MediaForge. CoreForge
+template, the books, DocForge, the DocForge case sites, DesignForge, DiagramForge and MediaForge. CoreForge
 ships the shared pieces; each repository pins them by commit, so nothing is copied by hand and an
 update is one Dependabot pull request.
 

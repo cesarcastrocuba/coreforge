@@ -10,7 +10,8 @@ footer = "Content: CC BY-SA 4.0 · Code: MIT License"
 image = "assets/og-image.png"
 image_alt = "CoreForge: the common base of the forges"
 
-# The platform home, in the header of every forge site (Forge Platform PLAT-DEC-006).
+# The platform home, in the header of every forge site (Forge Platform PLAT-DEC-006). A site theme
+# with a family (DesignForge 0.12.0, DF-DEC-009) shows it in the Forges menu instead.
 [[links]]
 title = "Forge Platform"
 url = "https://cesarcastrocuba.github.io/forge-platform/"
@@ -20,6 +21,7 @@ icon = "signpost-split"
 source = "README.md"
 title = "Overview"
 icon = "house"
+nav = false
 
 [[pages]]
 source = "sdlc/README.md"

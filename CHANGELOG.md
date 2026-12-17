@@ -5,6 +5,13 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-18
+
+### Added
+
+- Docs-site family (DesignForge `DF-DEC-009`): when the site theme's `theme.json` has `family`, every page gets its menu (Forges) before Source, and the footer gets the family line (`site-footer-family`); a `[[links]]` entry to one of those sites is left to the menu. `coreforge.docsite.read_family`.
+- A page with `nav = false` stays out of the navbar; the brand already links the home page. This site's Overview uses it.
+
 ### Fixed
 
 - `coreforge.site.is_redirect` counts only a `<meta http-equiv="refresh">` element in the `<head>`. A page that quotes the attribute in its text (this repository's `docs/contract.md`) was taken for a redirect and lost its sitemap entry and its head metadata.

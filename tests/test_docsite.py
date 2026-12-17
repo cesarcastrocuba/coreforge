@@ -168,6 +168,53 @@ def test_links_to_other_sites_come_after_the_pages(tmp_path):
     assert html.index('href="contract.html"') < html.index(link) < html.index('class="site-source"')
 
 
+def test_a_theme_family_adds_the_menu_and_the_footer_line_and_replaces_the_platform_link(tmp_path):
+    repo = _repo(tmp_path / "repo")
+    config = repo / "site.toml"
+    config.write_text(
+        config.read_text(encoding="utf-8").replace('title = "Overview"', 'title = "Overview"\nnav = false')
+        + '[[links]]\ntitle = "Forge Platform"\nurl = "https://e.org/platform/"\nicon = "signpost-split"\n',
+        encoding="utf-8",
+    )
+    theme = tmp_path / "theme"
+    theme.mkdir()
+    (theme / "site.css").write_text("body{}", encoding="utf-8")
+    (theme / "theme.json").write_text(
+        json.dumps(
+            {
+                "family": {
+                    "menu": "Forges",
+                    "icon": "signpost-split",
+                    "sites": [
+                        {"title": "Forge Platform", "url": "https://e.org/platform/"},
+                        {"title": "Tool", "url": "https://e.org/tool/"},
+                    ],
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    site = docsite.load_site(config)
+    assert site.pages[0].nav is False
+    family = docsite.read_family(theme)
+    assert family is not None and [m.title for m in family.sites] == ["Forge Platform", "Tool"]
+    html = docsite._page_html(site, site.pages[1], "<p>x</p>", "d", family=family)
+    nav = html[html.index('<nav class="site-nav"') : html.index("</nav>")]
+    assert "Overview" not in nav
+    assert 'class="site-link"' not in nav
+    assert '<li class="site-menu site-family"><details><summary><span>Forges</span>' in nav
+    assert '<li><a href="https://e.org/tool/"><span>Tool</span></a></li>' in nav
+    assert nav.index("site-family") < nav.index("site-source")
+    footer = html[html.index('<footer class="site-footer">') :]
+    assert '<span class="site-footer-family"><a href="https://e.org/platform/">Forge Platform</a>' in footer
+    assert '<span aria-current="page">Tool</span></span>' in footer
+
+
+def test_a_theme_without_family_reads_none(tmp_path):
+    (tmp_path / "theme.json").write_text('{"credit": "x"}', encoding="utf-8")
+    assert docsite.read_family(tmp_path) is None
+
+
 def test_a_link_without_url_is_refused(tmp_path):
     repo = _repo(tmp_path / "repo")
     config = repo / "site.toml"
