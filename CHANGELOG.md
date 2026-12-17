@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.20.1] - 2026-12-17
+
 ### Changed
 
 - The registry lists `diagramforge` in MediaForge's `uses`: its chapter videos draw and reveal the books' figures with DiagramForge (MediaForge `MF-DEC-014`, proposed).
