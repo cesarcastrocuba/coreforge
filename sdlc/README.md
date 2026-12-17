@@ -86,7 +86,7 @@ and the tests read it, so nobody edits the script.
 | `title` | The name a site or portal shows for the repository |
 | `status` | `active`, or `pending` for a repository that exists but has no CI yet: it gets the settings and the rulesets, but no required checks and no CodeQL, so nothing blocks its first pull request. Switch it to `active` once its CI is green, then run `repo-settings.sh <repository>` |
 | `site` | The published site (GitHub Pages), or `null` |
-| `site_check` | An active repository with a `site`: the pull-request check that builds the site as its deployment does. It must be one of `checks`, so the `main` ruleset requires it (`CF-DEC-015`) |
+| `site_check` | An active repository with a `site`: the pull-request check that builds the site as its deployment does. It must be one of its required checks (its `checks` or a check of its tiers), so the `main` ruleset requires it (`CF-DEC-015`) |
 | `checks` | The repository's own CI gate, as its jobs report on pull requests |
 | `tiers` | Optional: overrides the kind's tiers (CoreForge also runs `content`). `tiers` at the top of the file maps each tier to its job names |
 | `catalog` | A book listed in the hub catalog names its catalog slug |
@@ -191,7 +191,7 @@ pull request, the same build and the same audits that its deployment runs, witho
 | Forges, Forge Platform | `pages / Build the site` | `reusable-pages.yml` on `pull_request` with `deploy: false`: the caller's whole `build-command` (DocForge's includes `docforge site audit`), then `coreforge site-check --dir` on the built folder |
 | Hub | `portal-preview` | The `portal-pages` build: catalog verification, portal, library context |
 | Case sites | `Site build` | The release's `docforge site build`, `docforge site check`, `quarto render` and `docforge site audit`, without the release URL and the upload |
-| Books with a site | `Site build` | The release's `handbookforge build-book` on the pull request's commit, then the HTML edition's check |
+| Books with a site | `content / Preview build` (the sample: `Fast checks`) | The release's `handbookforge build-book` on the pull request's commit, in release mode (no `--preview`; `--require-page-numbers`, `--github-edition`), then the offline link check of its HTML edition |
 
 Rules:
 
@@ -206,8 +206,8 @@ Rules:
 - No `paths` filter on the pull-request trigger: a required check that does not run leaves the pull
   request waiting. A slow build (DocForge's is about 15 minutes, shorter than its tests) runs on
   every pull request; long runs belong in CI (Owner decision 2026-12-08).
-- The registry names the check (`site_check`) and lists it in `checks`; `coreforge repos` fails when
-  an active repository with a site names none. The Owner re-runs `repo-settings.sh` after the
+- The registry names the check (`site_check`), which must be one of the repository's required checks;
+  `coreforge repos` fails when an active repository with a site names none. The Owner re-runs `repo-settings.sh` after the
   repositories adopt it, so the `main` ruleset requires it.
 
 ## The technical stack

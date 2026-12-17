@@ -501,10 +501,9 @@
       "status": "active",
       "site": "https://cesarcastrocuba.github.io/handbook-sample-01/",
       "checks": [
-        "Fast checks",
-        "Site build"
+        "Fast checks"
       ],
-      "site_check": "Site build",
+      "site_check": "Fast checks",
       "uses": [
         "python",
         "quarto",
@@ -521,10 +520,9 @@
       "catalog": "solutions-architecture-handbook",
       "site": "https://cesarcastrocuba.github.io/handbook-solutions-architecture/",
       "checks": [
-        "Fast checks",
-        "Site build"
+        "Fast checks"
       ],
-      "site_check": "Site build",
+      "site_check": "content / Preview build",
       "uses": [
         "python",
         "quarto",
@@ -541,10 +539,9 @@
       "catalog": "software-architecture-handbook",
       "site": "https://cesarcastrocuba.github.io/handbook-software-architecture/",
       "checks": [
-        "Fast checks",
-        "Site build"
+        "Fast checks"
       ],
-      "site_check": "Site build",
+      "site_check": "content / Preview build",
       "uses": [
         "python",
         "quarto",
@@ -561,10 +558,9 @@
       "catalog": "enterprise-architecture-handbook",
       "site": "https://cesarcastrocuba.github.io/handbook-enterprise-architecture/",
       "checks": [
-        "Fast checks",
-        "Site build"
+        "Fast checks"
       ],
-      "site_check": "Site build",
+      "site_check": "content / Preview build",
       "uses": [
         "python",
         "quarto",

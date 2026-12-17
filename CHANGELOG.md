@@ -9,7 +9,7 @@ use semantic versioning.
 
 - `coreforge site-check --dir SITE --base /repo/`: checks a built site folder before it is deployed, served on the runner under the path the host will use; assets of other sites on the same host are counted as `outside` (`CF-DEC-015`).
 - `reusable-pages.yml` runs that check on the built folder before the upload, on pull requests and deployments (inputs `local-check`, default `true`, and `base-path`, default `/<repository>/`). A caller whose built site misses a page or an asset it loads now fails at "Build the site".
-- Registry field `site_check`: an active repository with a site names the pull-request check that builds the site as its deployment does, and lists it in `checks` (`repos-site-check`). The `main` rulesets require it once the Owner re-runs `repo-settings.sh`: `pages / Build the site` for the forges and Forge Platform, `portal-preview` for the hub, `Site build` for the case sites and the books with a site.
+- Registry field `site_check`: an active repository with a site names the pull-request check that builds the site as its deployment does; it must be one of its required checks (`repos-site-check`). New required checks once the Owner re-runs `repo-settings.sh`: `pages / Build the site` for the forges, MediaForge and Forge Platform, `Site build` for the case sites. The hub (`portal-preview`) and the books (`content / Preview build`, the sample's `Fast checks`) already required theirs; the books' preview build moves to release mode in their own pull requests.
 - `sdlc/README.md`: "Sites: the pull request builds what the deployment builds"; the caller template `sdlc/templates/pages.yml` explains why `pull_request` has no `paths` filter.
 
 ### Changed

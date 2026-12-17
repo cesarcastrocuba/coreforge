@@ -20,7 +20,8 @@ CONTENT = ["content / Documentation lint", "content / Preview build"]
 # "code / Coverage" in 0.19.0, when they started to block (CF-DEC-013).
 CODE = ["code / Code checks", "code / Minimum Python", "code / Architecture", "code / Coverage"]
 # Each active repository with a site also requires the pull-request check that builds the site as
-# its deployment does (`site_check`, CF-DEC-015, 0.21.0); the hub's portal-preview already was one.
+# its deployment does (`site_check`, CF-DEC-015, 0.21.0); the hub's portal-preview and the books'
+# "content / Preview build" (the sample's "Fast checks") already were required.
 PAGES = "pages / Build the site"
 SITE = "Site build"
 # What repo-settings.sh required before the registry existed: the registry must not change it.
@@ -29,10 +30,10 @@ BEFORE = {
     "handbookforge": ["checks", "quickstart", "template-install", "publication-build", PAGES, *HYGIENE, *CODE],
     "handbooks-hub": ["checks", "portal-preview", *HYGIENE, *CODE],
     "handbooks-template": ["Fast checks", *HYGIENE, *CONTENT],
-    "handbook-sample-01": ["Fast checks", SITE, *HYGIENE, *CONTENT],
-    "handbook-solutions-architecture": ["Fast checks", SITE, *HYGIENE, *CONTENT],
-    "handbook-software-architecture": ["Fast checks", SITE, *HYGIENE, *CONTENT],
-    "handbook-enterprise-architecture": ["Fast checks", SITE, *HYGIENE, *CONTENT],
+    "handbook-sample-01": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-solutions-architecture": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-software-architecture": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-enterprise-architecture": ["Fast checks", *HYGIENE, *CONTENT],
     "docforge": ["tests", "sensitive-data", PAGES, *HYGIENE, *CODE],
     "docforge-solutions-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
     "docforge-software-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
@@ -241,5 +242,5 @@ def test_a_site_names_the_check_that_builds_it():
     messages = sorted(p.message for p in check_registry(data).problems if p.code == "repos-site-check")
     assert len(messages) == 3
     assert any(m.startswith("docforge:") for m in messages)
-    assert any("'nowhere' is not one of its checks" in m for m in messages)
+    assert any("'nowhere' is not one of its required checks" in m for m in messages)
     assert any(m.startswith("handbooks-template: site_check without a site") for m in messages)
