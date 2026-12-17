@@ -26,6 +26,7 @@ plain built-in stylesheet is used. Needs the ``site`` extra (Python-Markdown); t
     source = "README.md"                   # the first page becomes index.html
     title = "Overview"
     icon = "house"                         # optional: a navbar icon the site theme provides
+    nav = false                            # optional: keep the page out of the navbar (the brand links home)
     [[pages]]
     source = "docs/contract.md"
     title = "Contract"
@@ -67,7 +68,11 @@ The page template uses these classes, which a site theme styles: ``site-header``
 ``site-menu-toggle``, ``site-404``, ``site-actions``, ``site-btn``, ``callout``, ``callout-<kind>``,
 ``callout-title``. A theme's ``theme.json`` may carry ``icons`` (name to inline SVG): pages name one
 with ``icon``, the repository link uses ``github``, menus ``chevron-down`` and the header tools
-``circle-half``, ``search`` and ``list``.
+``circle-half``, ``search`` and ``list``. A theme's ``theme.json`` may also carry ``family``
+(``menu``, ``icon``, ``sites``: a title and a URL each): every page then has that menu after its
+own pages (``site-menu site-family``), a ``[[links]]``
+entry to one of those sites is left to the menu, and the footer adds the family line
+(``site-footer-family``).
 """
 
 from __future__ import annotations
@@ -111,6 +116,7 @@ class Page:
     icon: str = ""
     menu: str = ""
     lastmod_from: tuple[str, ...] = ()
+    nav: bool = True
 
 
 @dataclass(frozen=True)
@@ -120,6 +126,15 @@ class NavLink:
     title: str
     url: str
     icon: str = ""
+
+
+@dataclass(frozen=True)
+class Family:
+    """The sites of one family (a theme's ``theme.json`` ``family``): a header menu and a footer line."""
+
+    menu: str
+    icon: str
+    sites: tuple[NavLink, ...]
 
 
 @dataclass
@@ -174,6 +189,7 @@ def load_site(config: Path) -> Site:
                 icon=str(entry.get("icon") or ""),
                 menu=str(entry.get("menu") or ""),
                 lastmod_from=tuple(dated_by),
+                nav=bool(entry.get("nav", True)),
             )
         )
     links = []
@@ -277,8 +293,10 @@ def _first_paragraph(html: str) -> str:
     return text[:200].rsplit(" ", 1)[0] + "…" if len(text) > 200 else text
 
 
-def _nav(site: Site, page: Page, icons: dict[str, str]) -> str:
-    """The navbar list: pages in order, pages that share a ``menu`` in one dropdown, links, then Source."""
+def _nav(site: Site, page: Page, icons: dict[str, str], family: Family | None = None) -> str:
+    """The navbar list: pages in order, pages that share a ``menu`` in one dropdown, links, the
+    family's menu, then Source. A page with ``nav = false`` stays out (the brand links home); a
+    link to a site of the family is left to the family's menu."""
 
     def link(target: Page) -> str:
         current = ' aria-current="page"' if target.output == page.output else ""
@@ -290,6 +308,8 @@ def _nav(site: Site, page: Page, icons: dict[str, str]) -> str:
     entries: list[Page | str] = []
     menus: dict[str, list[Page]] = {}
     for target in site.pages:
+        if not target.nav:
+            continue
         if not target.menu:
             entries.append(target)
         elif target.menu not in menus:
@@ -310,10 +330,22 @@ def _nav(site: Site, page: Page, icons: dict[str, str]) -> str:
             f'<li class="site-menu"><details><summary>{icon}<span>{escape(entry)}</span>{chevron}</summary>'
             f"<ul>{items}</ul></details></li>"
         )
+    family_urls = {member.url.rstrip("/") for member in family.sites} if family else set()
     for other in site.links:
+        if other.url.rstrip("/") in family_urls:
+            continue
         out.append(
             f'<li><a class="site-link" href="{escape(other.url, quote=True)}">{icons.get(other.icon, "")}'
             f"<span>{escape(other.title)}</span></a></li>"
+        )
+    if family and family.sites:
+        items = "".join(
+            f'<li><a href="{escape(member.url, quote=True)}"><span>{escape(member.title)}</span></a></li>'
+            for member in family.sites
+        )
+        out.append(
+            f'<li class="site-menu site-family"><details><summary>{icons.get(family.icon, "")}'
+            f"<span>{escape(family.menu)}</span>{chevron}</summary><ul>{items}</ul></details></li>"
         )
     out.append(
         f'<li><a class="site-source" href="{escape(site.repository, quote=True)}">{icons.get("github", "")}'
@@ -332,10 +364,11 @@ def _page_html(
     icons: dict[str, str] | None = None,
     image: SocialImage | None = None,
     scripts: Sequence[str] = (),
+    family: Family | None = None,
 ) -> str:
     icon = '<link rel="icon" href="favicon.svg" type="image/svg+xml">\n' if favicon else ""
     icons = icons or {}
-    nav = _nav(site, page, icons)
+    nav = _nav(site, page, icons, family)
     head_script = _HEAD_SCRIPT if scripts else ""
     tools = _tools(icons, scripts)
     loads = "".join(f'<script src="{escape(name, quote=True)}" defer></script>\n' for name in scripts)
@@ -346,6 +379,16 @@ def _page_html(
     links += [f'<a href="{escape(site.repository, quote=True)}">Source</a>', '<a href="llms.txt">llms.txt</a>']
     if credit:
         links.append(escape(credit))
+    family_line = ""
+    if family and family.sites:
+        here = site.url.rstrip("/")
+        members = [
+            f'<span aria-current="page">{escape(m.title)}</span>'
+            if m.url.rstrip("/") == here
+            else f'<a href="{escape(m.url, quote=True)}">{escape(m.title)}</a>'
+            for m in family.sites
+        ]
+        family_line = f'<span class="site-footer-family">{" · ".join(members)}</span>'
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -370,7 +413,7 @@ def _page_html(
 {body}
 </main>
 <footer class="site-footer"><div class="site-wrap">
-{lead}<p class="site-footer-links">{" · ".join(links)}</p>
+{lead}<p class="site-footer-links">{" · ".join(links)}{family_line}</p>
 </div></footer>
 </body>
 </html>
@@ -591,6 +634,25 @@ def copy_theme(theme_dir: Path, out: Path) -> tuple[list[Path], str, dict[str, s
     return written, credit, icons, scripts
 
 
+def read_family(theme_dir: Path) -> Family | None:
+    """The family a site theme's ``theme.json`` names (``menu``, ``icon``, ``sites``), if any."""
+
+    path = theme_dir / "theme.json"
+    if not path.is_file():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8")).get("family")
+    if not isinstance(data, dict):
+        return None
+    sites = tuple(
+        NavLink(title=str(entry["title"]), url=str(entry["url"]))
+        for entry in data.get("sites") or ()
+        if isinstance(entry, dict) and entry.get("title") and entry.get("url")
+    )
+    if not sites:
+        return None
+    return Family(menu=str(data.get("menu") or "Sites"), icon=str(data.get("icon") or ""), sites=sites)
+
+
 def build_site(
     site: Site,
     out: Path,
@@ -605,9 +667,11 @@ def build_site(
     credit = ""
     icons: dict[str, str] = {}
     scripts: tuple[str, ...] = ()
+    family: Family | None = None
     if theme_dir is not None:
         copied, credit, icons, scripts = copy_theme(theme_dir, out)
         written += copied
+        family = read_family(theme_dir)
     else:
         (out / "site.css").write_text(DEFAULT_CSS, encoding="utf-8")
         written.append(out / "site.css")
@@ -627,7 +691,7 @@ def build_site(
         body = hero(body, site, page)
         if page.output != "index.html":
             body = contents(body)
-        html = _page_html(site, page, body, description, credit, favicon, icons, image, scripts)
+        html = _page_html(site, page, body, description, credit, favicon, icons, image, scripts, family)
         url = page_url(site.url, page.output)
         if page.output == "index.html":
             ld = [website_ld(site.title, site.url, site.description)]
@@ -648,7 +712,7 @@ def build_site(
     (out / "search.json").write_text(json.dumps(records, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     missing = Page(source="", title="Page not found", output="404.html")
     lost = _page_html(
-        site, missing, not_found_body(bool(scripts)), site.description, credit, favicon, icons, None, scripts
+        site, missing, not_found_body(bool(scripts)), site.description, credit, favicon, icons, None, scripts, family
     )
     lost = lost.replace(
         "<head>\n", f'<head>\n<base href="{escape(site.url, quote=True)}">\n<meta name="robots" content="noindex">\n', 1
