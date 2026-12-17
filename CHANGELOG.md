@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-17
+
 ### Added
 
 - `coreforge site-check --dir SITE --base /repo/`: checks a built site folder before it is deployed, served on the runner under the path the host will use; assets of other sites on the same host are counted as `outside` (`CF-DEC-015`).
