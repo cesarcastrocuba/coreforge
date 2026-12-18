@@ -553,7 +553,7 @@ def repin_stack(root: Path, registry: Mapping[str, Any], *, repo: str | None = N
     comment line right above. The commit and the version both move to the registry's; pins the
     registry has no commit for and pins newer than the registry's are left alone. A
     ``docforge.lock`` gets what ``docforge lock pin --tag`` writes: its ``ref``, its ``version``
-    and the tag comment. Returns one ``{name, file, line, old, new}`` per rewritten pin.
+    and the tag comment; a book's ``book.yaml`` ``toolkit:`` follows its HandbookForge pin. Returns one ``{name, file, line, old, new}`` per rewritten pin.
     """
 
     stack = expected_stack(registry, repo)
@@ -595,7 +595,26 @@ def repin_stack(root: Path, registry: Mapping[str, Any], *, repo: str | None = N
             )
     for file, lines in edits.items():
         (root / file).write_text("\n".join(lines), encoding="utf-8")
+    _repin_book_toolkit(root, changes)
     return changes
+
+
+_BOOK_TOOLKIT = re.compile(r"""^(toolkit:\s*["']?)v?(\d+(?:\.\d+)+)(["']?\s*(?:#.*)?)$""", re.M)
+
+
+def _repin_book_toolkit(root: Path, changes: list[dict[str, Any]]) -> None:
+    """A book's ``book.yaml`` names the HandbookForge it pins (``toolkit:``); a release build
+    refuses a toolkit that differs from the installed one, so it moves with the pin."""
+
+    moved = [change for change in changes if change["name"] == "handbookforge"]
+    path = root / "book.yaml"
+    if not moved or not path.is_file():
+        return
+    text = path.read_text(encoding="utf-8")
+    new = str(moved[0]["new"]).lstrip("v")
+    updated = _BOOK_TOOLKIT.sub(lambda m: m.group(1) + new + m.group(3), text, count=1)
+    if updated != text:
+        path.write_text(updated, encoding="utf-8")
 
 
 def latest_release(url: str) -> str | None:
