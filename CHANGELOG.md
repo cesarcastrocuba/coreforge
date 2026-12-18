@@ -13,6 +13,12 @@ use semantic versioning.
 - `coreforge repin` moves a book's `book.yaml` `toolkit:` with its HandbookForge pin: a release
   build refuses a toolkit that differs from the installed HandbookForge.
 
+### Changed
+
+- `repo-settings.sh` allows auto-merge in every repository (`allow_auto_merge`), so the
+  alignment pull requests of `stack-sync` merge themselves once green (`CF-DEC-016`, Owner choice
+  2026-12-18 "Sí, fusión automática en verde").
+
 ## [0.23.0] - 2026-12-18
 
 ### Added
