@@ -5,6 +5,12 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- `coreforge repin` (and so `stack-sync`) also moves a case repository's `docforge.lock` (`ref`,
+  `version` and the tag comment, as `docforge lock pin --tag` writes them); it was left alone, so
+  the case repositories would have stayed on an old DocForge.
+
 ## [0.23.0] - 2026-12-18
 
 ### Added

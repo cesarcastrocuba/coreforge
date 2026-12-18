@@ -551,8 +551,9 @@ def repin_stack(root: Path, registry: Mapping[str, Any], *, repo: str | None = N
     A pin is ``owner/name@<sha> # vX.Y.Z`` in a workflow or ``github.com/owner/name@<sha>`` in
     ``pyproject.toml`` or ``requirements*.txt``, its version in a comment on the same line or on a
     comment line right above. The commit and the version both move to the registry's; pins the
-    registry has no commit for, pins newer than the registry's, and ``docforge.lock`` files
-    (written by ``docforge``) are left alone. Returns one ``{name, file, line, old, new}`` per rewritten pin.
+    registry has no commit for and pins newer than the registry's are left alone. A
+    ``docforge.lock`` gets what ``docforge lock pin --tag`` writes: its ``ref``, its ``version``
+    and the tag comment. Returns one ``{name, file, line, old, new}`` per rewritten pin.
     """
 
     stack = expected_stack(registry, repo)
@@ -562,7 +563,7 @@ def repin_stack(root: Path, registry: Mapping[str, Any], *, repo: str | None = N
     for kind, items in (("actions", scan["actions"]), ("forges", scan["forges"])):
         for name, commit, version, file, number in items:
             want = _pin(stack.get(kind, {}).get(name, {}))
-            if not want["sha"] or not want["version"] or Path(file).name == "docforge.lock":
+            if not want["sha"] or not want["version"]:
                 continue
             if commit == want["sha"] and version == want["version"]:
                 continue
@@ -570,6 +571,17 @@ def repin_stack(root: Path, registry: Mapping[str, Any], *, repo: str | None = N
                 continue  # never move back: the registry is behind this pin (stack-registry-behind)
             lines = edits.setdefault(file, (root / file).read_text(encoding="utf-8").split("\n"))
             index = number - 1
+            if Path(file).name == "docforge.lock":
+                bare = want["version"].lstrip("v")
+                for at, text in enumerate(lines):
+                    text = text.replace(commit, want["sha"])
+                    if version:
+                        text = re.sub(rf"(?<![\w.]){re.escape(version)}(?![\w.])", want["version"], text)
+                    lines[at] = re.sub(r"^version\s*=\s*\S+", f"version = {bare}", text)
+                changes.append(
+                    {"name": name, "file": file, "line": number, "old": version or commit[:12], "new": want["version"]}
+                )
+                continue
             lines[index] = lines[index].replace(commit, want["sha"])
             named = rf"(?<![\w.]){re.escape(version or '')}(?![\w.])"
             if version and version != want["version"]:

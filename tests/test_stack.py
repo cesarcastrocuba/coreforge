@@ -482,3 +482,27 @@ def test_open_pull_request_creates_then_updates():
     assert open_pull_request(http, "acme/book", branch="build/stack-sync", title="t", body="b2") == ("updated", 7)
     assert calls[0] == ("GET", "acme/book/pulls?state=open&head=acme:build/stack-sync&per_page=10")
     assert calls[-1] == ("PATCH", "acme/book/pulls/7")
+
+
+def test_repin_rewrites_a_docforge_lock(tmp_path):
+    from coreforge.stack import repin_stack
+
+    old, new = "7" * 40, "8" * 40
+    registry = {"owner": "acme", "stack": {"forges": {"docforge": {"version": "v0.12.0", "sha": new}}}}
+    (tmp_path / "docforge.lock").write_text(
+        "# docforge lock pin --tag vX.Y.Z\n"
+        f"# DocForge tag v0.9.2 at {old}.\n"
+        "version = 0.9.2\n"
+        "source = git+https://github.com/acme/docforge\n"
+        f"ref = {old}\n"
+    )
+    changes = repin_stack(tmp_path, registry)
+    assert [(c["name"], c["old"], c["new"]) for c in changes] == [("docforge", "v0.9.2", "v0.12.0")]
+    assert (tmp_path / "docforge.lock").read_text() == (
+        "# docforge lock pin --tag vX.Y.Z\n"
+        f"# DocForge tag v0.12.0 at {new}.\n"
+        "version = 0.12.0\n"
+        "source = git+https://github.com/acme/docforge\n"
+        f"ref = {new}\n"
+    )
+    assert check_stack(tmp_path, registry, exact=True).ok

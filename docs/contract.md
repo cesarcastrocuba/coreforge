@@ -240,7 +240,8 @@ table. CLI: `coreforge stack-check --repo NAME [--registry sdlc/repos.json] [--r
 
 `repin_stack(root, registry, repo=)` moves every action and forge pin that differs from the
 registry forward to it (commit and `# vX.Y.Z`, also on a comment line right above a pin) and
-returns the changes; a pin newer than the registry stays. `coreforge.stacksync` (`CF-DEC-016`):
+returns the changes; a pin newer than the registry stays, and a `docforge.lock` gets its `ref`,
+`version` and tag comment. `coreforge.stacksync` (`CF-DEC-016`):
 `latest_forges`, `bump_registry`, `sync_checkout` (pins, blocks, `uv lock --upgrade-package`),
 `open_pull_request` and `enable_auto_merge`. CLI: `coreforge repin --repo NAME [--root .]` and
 `coreforge stack-sync [--repo NAME ...] [--bump-registry] [--push] [--automerge] [--summary FILE]
