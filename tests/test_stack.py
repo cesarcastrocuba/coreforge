@@ -506,3 +506,16 @@ def test_repin_rewrites_a_docforge_lock(tmp_path):
         f"ref = {new}\n"
     )
     assert check_stack(tmp_path, registry, exact=True).ok
+
+
+def test_repin_moves_a_book_toolkit_with_its_handbookforge_pin(tmp_path):
+    from coreforge.stack import repin_stack
+
+    old, new = "9" * 40, "a" * 40
+    registry = {"owner": "acme", "stack": {"forges": {"handbookforge": {"version": "v0.41.0", "sha": new}}}}
+    (tmp_path / "requirements.txt").write_text(
+        f"handbookforge @ git+https://github.com/acme/handbookforge.git@{old} # v0.36.0\n"
+    )
+    (tmp_path / "book.yaml").write_text('title: Sample\ntoolkit: "0.36.0"\nprofile: standard\n')
+    assert [c["new"] for c in repin_stack(tmp_path, registry)] == ["v0.41.0"]
+    assert (tmp_path / "book.yaml").read_text() == 'title: Sample\ntoolkit: "0.41.0"\nprofile: standard\n'

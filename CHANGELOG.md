@@ -10,6 +10,8 @@ use semantic versioning.
 - `coreforge repin` (and so `stack-sync`) also moves a case repository's `docforge.lock` (`ref`,
   `version` and the tag comment, as `docforge lock pin --tag` writes them); it was left alone, so
   the case repositories would have stayed on an old DocForge.
+- `coreforge repin` moves a book's `book.yaml` `toolkit:` with its HandbookForge pin: a release
+  build refuses a toolkit that differs from the installed HandbookForge.
 
 ## [0.23.0] - 2026-12-18
 
