@@ -278,6 +278,24 @@ def _stack_docs(args: argparse.Namespace) -> int:
     return _emit(result, args.json)
 
 
+def _repin(args: argparse.Namespace) -> int:
+    from coreforge.stack import repin_stack
+
+    registry = json.loads(Path(args.registry).read_text(encoding="utf-8"))
+    root = Path(args.root)
+    changes = repin_stack(root, registry, repo=args.repo)
+    result = Result(command="repin", product="coreforge")
+    for change in changes:
+        print(f"{change['file']}:{change['line']}: {change['name']} {change['old']} -> {change['new']}")
+    contributing = root / "CONTRIBUTING.md"
+    if changes and contributing.is_file() and "coreforge:stack:begin" in contributing.read_text(encoding="utf-8"):
+        write_stack_docs(root, registry, repo=args.repo)
+    result.data["changes"] = changes
+    if not changes:
+        print("every pin already matches the registry")
+    return _emit(result, args.json) if args.json else 0
+
+
 def _stack_audit(args: argparse.Namespace) -> int:
     import subprocess
     import tempfile
@@ -307,6 +325,110 @@ def _stack_audit(args: argparse.Namespace) -> int:
         from .result import github_annotations
 
         sys.stdout.write(github_annotations(result))
+    return _emit(result, args.json)
+
+
+def _stack_sync(args: argparse.Namespace) -> int:
+    import os
+    import subprocess
+    import tempfile
+
+    from . import stacksync
+    from .prcomment import API, _http
+
+    raw = _registry_json(args.registry)
+    registry = parse_registry(raw)
+    token = os.environ.get("STACK_SYNC_TOKEN") or os.environ.get("GITHUB_TOKEN") or ""
+    if args.push and not token:
+        print("stack-sync --push needs STACK_SYNC_TOKEN or GITHUB_TOKEN", file=sys.stderr)
+        return 2
+    http = _http(token)
+    base = args.base.rstrip("/")
+    host = base.split("://", 1)[-1]
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    run_url = (
+        f"{server}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+        if os.environ.get("GITHUB_RUN_ID") and os.environ.get("GITHUB_REPOSITORY")
+        else ""
+    )
+    result = Result(command="stack-sync", product=args.product)
+    rows: list[tuple[str, str, str]] = []
+
+    def git(*command: str, cwd: Path) -> None:
+        subprocess.run(["git", *command], cwd=cwd, check=True, capture_output=True)
+
+    def clone(name: str, target: Path) -> None:
+        url = (
+            f"https://x-access-token:{token}@{host}/{registry.owner}/{name}.git"
+            if token
+            else f"{base}/{registry.owner}/{name}.git"
+        )
+        subprocess.run(["git", "clone", "--quiet", "--depth", "1", url, str(target)], check=True, capture_output=True)
+        git("config", "user.name", "github-actions[bot]", cwd=target)
+        git("config", "user.email", "41898282+github-actions[bot]@users.noreply.github.com", cwd=target)
+
+    def publish(name: str, checkout: Path, branch: str, title: str, body: str) -> str:
+        git("checkout", "-B", branch, cwd=checkout)
+        git("commit", "--quiet", "--all", "-m", title, cwd=checkout)
+        git("push", "--quiet", "--force", "origin", branch, cwd=checkout)
+        action, number = stacksync.open_pull_request(
+            http, f"{registry.owner}/{name}", branch=branch, title=title, body=body, api=API
+        )
+        if args.automerge:
+            pull = http("GET", f"{API}/repos/{registry.owner}/{name}/pulls/{number}", None)
+            try:
+                stacksync.enable_auto_merge(http, pull["node_id"], api=API)
+            except Exception as exc:  # the repository may not allow auto-merge; the PR stays open
+                result.add("stack-sync-automerge", f"{name}#{number}: auto-merge not enabled ({exc})", Severity.WARNING)
+        return f"{action} #{number}"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        if args.bump_registry:
+            bumped = json.loads(json.dumps(raw))
+            bumps = stacksync.bump_registry(bumped, stacksync.latest_forges(raw, base))
+            for line in bumps:
+                print(f"registry: {line}")
+            outcome = "current"
+            if bumps and args.push:
+                checkout = Path(tmp) / "_registry"
+                clone(args.self_repo, checkout)
+                (checkout / "sdlc" / "repos.json").write_text(
+                    json.dumps(bumped, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+                )
+                body = "The newest forge releases, from their tags:\n\n" + "".join(f"- {c}\n" for c in bumps)
+                body += "\nWritten by `coreforge stack-sync --bump-registry` (`CF-DEC-016`)."
+                body += f"\n\nRun: {run_url}\n" if run_url else "\n"
+                outcome = publish(args.self_repo, checkout, stacksync.REGISTRY_BRANCH, stacksync.REGISTRY_TITLE, body)
+            elif bumps:
+                outcome = "behind (dry run)"
+            rows.append(("registry", "; ".join(bumps) or "-", outcome))
+        names = args.repo or [repo.name for repo in registry.repos if repo.active]
+        for name in names:
+            checkout = Path(tmp) / name
+            try:
+                clone(name, checkout)
+                changes = stacksync.sync_checkout(checkout, raw, name)
+                if not changes:
+                    rows.append((name, "-", "aligned"))
+                    continue
+                moved = ", ".join(sorted({f"{c['name']} {c['new']}" for c in changes}))
+                for change in changes:
+                    print(
+                        f"{name}: {change['file']}:{change['line']}: {change['name']} {change['old']} -> {change['new']}"
+                    )
+                if args.push:
+                    body = stacksync.pull_request_body(name, changes, run_url)
+                    rows.append((name, moved, publish(name, checkout, stacksync.BRANCH, stacksync.TITLE, body)))
+                else:
+                    rows.append((name, moved, "drift (dry run)"))
+            except (subprocess.CalledProcessError, OSError, ValueError) as exc:
+                result.add("stack-sync-failed", f"{name}: {exc}")
+                rows.append((name, "-", "failed"))
+    result.data["rows"] = [{"repo": r, "changes": c, "outcome": o} for r, c, o in rows]
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as handle:
+            handle.write("## Stack sync\n\n| Repository | Moves to | Outcome |\n| --- | --- | --- |\n")
+            handle.writelines(f"| {r} | {c} | {o} |\n" for r, c, o in rows)
     return _emit(result, args.json)
 
 
@@ -591,6 +713,25 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--write", action="store_true", help="write or refresh the block")
     common(p)
     p.set_defaults(func=_stack_docs)
+
+    p = sub.add_parser("repin", help="move every action and forge pin to the registry's stack")
+    p.add_argument("--registry", default="sdlc/repos.json", help="the registry with the stack section")
+    p.add_argument("--repo", help="the repository's registry name, for its own stack overrides")
+    p.add_argument("--root", default=".", help="the checkout to rewrite (default .)")
+    common(p)
+    p.set_defaults(func=_repin)
+
+    p = sub.add_parser("stack-sync", help="open a pull request in every repository whose pins drift from the registry")
+    p.add_argument("--registry", default="sdlc/repos.json", help="the registry with the stack section")
+    p.add_argument("--repo", action="append", help="only this repository (repeatable)")
+    p.add_argument("--base", default="https://github.com", help="git host to clone from")
+    p.add_argument("--bump-registry", action="store_true", help="also move the registry to the newest forge tags")
+    p.add_argument("--self-repo", default="coreforge", help="the repository that holds the registry")
+    p.add_argument("--push", action="store_true", help="push the branches and open the pull requests")
+    p.add_argument("--automerge", action="store_true", help="let each pull request merge itself once green")
+    p.add_argument("--summary", help="append a Markdown table to this file (e.g. $GITHUB_STEP_SUMMARY)")
+    common(p)
+    p.set_defaults(func=_stack_sync)
 
     p = sub.add_parser("doc-currency", help="check that versions stated in the documentation match their sources")
     p.add_argument("--config", default="doc-currency.toml", help="facts and statements (default doc-currency.toml)")

@@ -254,11 +254,18 @@ versions are the versions in use.
   when a forge has a newer release than the registry pins. Its job summary is one table of
   versions for every product; `stack-audit.json` has the details.
 
-**Moving a version.** One pull request to the registry (CoreForge's Dependabot raises actions;
-a forge release updates `forges`; a tool moves in `tools` and in the reusable workflows' variables
-together, since CoreForge's own check is exact), then the audit names every repository to align, and one
-alignment pull request per repository moves its pins and refreshes its block with `coreforge
-stack-docs --write`. Callers' Dependabot leaves forge pins alone (`ignore: cesarcastrocuba/*` in
+**Moving a version** (automatic, `CF-DEC-016`). `stack-sync.yml` runs every six hours and on
+each registry change. `coreforge stack-sync --bump-registry` opens one pull request here
+(`build/stack-registry`) that moves `forges` to the newest release tags; once it merges, the same
+workflow opens or refreshes one alignment pull request per drifting repository (`build/stack-sync`,
+"build: align pins with the CoreForge registry"): `coreforge repin` moves its pins forward to the
+registry (never back), refreshes the stack and versions blocks and `uv.lock`, and the repository's
+own checks decide whether the new versions work there. With the repository variable
+`STACK_SYNC_AUTOMERGE=true` a green alignment pull request merges itself. The workflow needs the
+secret `STACK_SYNC_TOKEN` (a pull request opened with the workflow's own token would not start the
+checks); without it it only reports what it would change. `coreforge repin --repo NAME` does the
+same alignment in a local checkout. Actions still come from CoreForge's Dependabot; a tool moves in
+`tools` and in the reusable workflows' variables together, since CoreForge's own check is exact. Callers' Dependabot leaves forge pins alone (`ignore: cesarcastrocuba/*` in
 the template) because they move with those alignment pull requests.
 
 ## Content tier
