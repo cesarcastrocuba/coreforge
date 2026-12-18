@@ -396,3 +396,89 @@ def test_coreforge_installs_the_registry_tools():
     # Playwright is pinned by the products that drive a browser (HandbookForge's edition preview);
     # CoreForge's `evidence` extra only sets a lowest version.
     assert set(found) == set(registry["stack"]["tools"]) - {"playwright"}
+
+
+def test_repin_moves_forge_and_action_pins_to_the_registry(tmp_path):
+    from coreforge.stack import repin_stack
+
+    old_cf, new_cf = "1" * 40, "2" * 40
+    old_hf, new_hf = "3" * 40, "4" * 40
+    registry = {
+        "owner": "acme",
+        "stack": {
+            "actions": {"actions/checkout": {"version": "v7.0.1", "sha": CHECKOUT}},
+            "forges": {
+                "coreforge": {"version": "v0.22.0", "sha": new_cf},
+                "handbookforge": {"version": "v0.41.0", "sha": new_hf},
+            },
+        },
+    }
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "ci.yml").write_text(
+        f"jobs:\n  hygiene:\n    uses: acme/coreforge/.github/workflows/reusable-hygiene.yml@{old_cf} # v0.19.0\n"
+        f"  build:\n    steps:\n      - uses: actions/checkout@{OLD_CHECKOUT} # v4.4.0\n"
+    )
+    (tmp_path / "requirements.txt").write_text(
+        f"# HandbookForge v0.37.0 ({old_hf[:7]}).\nhandbookforge @ git+https://github.com/acme/handbookforge.git@{old_hf}\n"
+    )
+    changes = repin_stack(tmp_path, registry)
+    assert {(c["name"], c["old"], c["new"]) for c in changes} == {
+        ("coreforge", "v0.19.0", "v0.22.0"),
+        ("actions/checkout", "v4.4.0", "v7.0.1"),
+        ("handbookforge", "v0.37.0", "v0.41.0"),
+    }
+    workflow = (workflows / "ci.yml").read_text()
+    assert f"@{new_cf} # v0.22.0" in workflow and f"@{CHECKOUT} # v7.0.1" in workflow
+    assert (tmp_path / "requirements.txt").read_text() == (
+        f"# HandbookForge v0.41.0 ({new_hf[:7]}).\nhandbookforge @ git+https://github.com/acme/handbookforge.git@{new_hf}\n"
+    )
+    assert check_stack(tmp_path, registry, exact=True).ok
+    assert repin_stack(tmp_path, registry) == []
+
+
+def test_repin_never_moves_a_pin_back(tmp_path):
+    from coreforge.stack import repin_stack
+
+    new = "5" * 40
+    registry = {"owner": "acme", "stack": {"forges": {"coreforge": {"version": "v0.19.0", "sha": "6" * 40}}}}
+    (tmp_path / "requirements.txt").write_text(f"coreforge @ git+https://github.com/acme/coreforge@{new} # v0.22.0\n")
+    assert repin_stack(tmp_path, registry) == []
+
+
+def test_bump_registry_moves_only_forward():
+    from coreforge.stacksync import bump_registry
+
+    registry = {
+        "stack": {
+            "forges": {
+                "coreforge": {"version": "v0.19.0", "sha": "1" * 40},
+                "docforge": {"version": "v0.12.0", "sha": "2" * 40},
+            }
+        }
+    }
+    latest = {"coreforge": {"version": "v0.22.0", "sha": "3" * 40}, "docforge": {"version": "v0.11.1", "sha": "4" * 40}}
+    assert bump_registry(registry, latest) == ["coreforge v0.19.0 -> v0.22.0"]
+    assert registry["stack"]["forges"]["coreforge"] == {"version": "v0.22.0", "sha": "3" * 40}
+    assert registry["stack"]["forges"]["docforge"]["version"] == "v0.12.0"
+
+
+def test_open_pull_request_creates_then_updates():
+    from coreforge.stacksync import open_pull_request
+
+    calls = []
+    state = {"open": []}
+
+    def http(method, url, payload):
+        calls.append((method, url.split("/repos/")[1]))
+        if method == "GET":
+            return state["open"]
+        if method == "POST":
+            state["open"] = [{"number": 7}]
+            return {"number": 7}
+        return {}
+
+    assert open_pull_request(http, "acme/book", branch="build/stack-sync", title="t", body="b") == ("created", 7)
+    assert open_pull_request(http, "acme/book", branch="build/stack-sync", title="t", body="b2") == ("updated", 7)
+    assert calls[0] == ("GET", "acme/book/pulls?state=open&head=acme:build/stack-sync&per_page=10")
+    assert calls[-1] == ("PATCH", "acme/book/pulls/7")

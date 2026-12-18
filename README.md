@@ -52,7 +52,8 @@ Workflows can use the commands without a forge installed: `coreforge release-che
 `coreforge build-info`, `coreforge verify-checksums`, `coreforge check-pins` and
 `coreforge ci-report`, `coreforge conventions`, `coreforge licenses`, `coreforge pr-comment`,
 `coreforge site-check` and `coreforge source-date-epoch`, the registry and stack commands
-`coreforge repos`, `coreforge stack-check`, `coreforge stack-docs` and `coreforge stack-audit`,
+`coreforge repos`, `coreforge stack-check`, `coreforge stack-docs`, `coreforge stack-audit`,
+`coreforge repin` and `coreforge stack-sync` (automatic alignment pull requests, `CF-DEC-016`),
 the testing commands `coreforge testing`, `coreforge arch-check`, `coreforge coverage` and
 `coreforge scorecard`,
 `coreforge doc-currency`, `coreforge docs-check` with `docs-blocks`, `doc-commands`, `doc-links`, `docs-touched` and `docs-audit` (verified documentation, `CF-DEC-012`), `coreforge evidence capture|compare|pdf` (with the `evidence` extra), and

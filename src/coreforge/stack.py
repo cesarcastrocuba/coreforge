@@ -545,6 +545,47 @@ def write_stack_docs(root: Path, registry: Mapping[str, Any], *, repo: str | Non
     return True
 
 
+def repin_stack(root: Path, registry: Mapping[str, Any], *, repo: str | None = None) -> list[dict[str, Any]]:
+    """Rewrite every action and forge pin that differs from the registry's stack (CF-DEC-016).
+
+    A pin is ``owner/name@<sha> # vX.Y.Z`` in a workflow or ``github.com/owner/name@<sha>`` in
+    ``pyproject.toml`` or ``requirements*.txt``, its version in a comment on the same line or on a
+    comment line right above. The commit and the version both move to the registry's; pins the
+    registry has no commit for, pins newer than the registry's, and ``docforge.lock`` files
+    (written by ``docforge``) are left alone. Returns one ``{name, file, line, old, new}`` per rewritten pin.
+    """
+
+    stack = expected_stack(registry, repo)
+    scan = _scan(root, registry, repo)
+    changes: list[dict[str, Any]] = []
+    edits: dict[str, list[str]] = {}
+    for kind, items in (("actions", scan["actions"]), ("forges", scan["forges"])):
+        for name, commit, version, file, number in items:
+            want = _pin(stack.get(kind, {}).get(name, {}))
+            if not want["sha"] or not want["version"] or Path(file).name == "docforge.lock":
+                continue
+            if commit == want["sha"] and version == want["version"]:
+                continue
+            if version and version_key(version) > version_key(want["version"]):
+                continue  # never move back: the registry is behind this pin (stack-registry-behind)
+            lines = edits.setdefault(file, (root / file).read_text(encoding="utf-8").split("\n"))
+            index = number - 1
+            lines[index] = lines[index].replace(commit, want["sha"])
+            named = rf"(?<![\w.]){re.escape(version or '')}(?![\w.])"
+            if version and version != want["version"]:
+                if re.search(named, lines[index]):
+                    lines[index] = re.sub(named, want["version"], lines[index], count=1)
+                elif index > 0 and lines[index - 1].lstrip().startswith("#"):
+                    above = re.sub(named, want["version"], lines[index - 1], count=1)
+                    lines[index - 1] = above.replace(commit[:7], want["sha"][:7])
+            changes.append(
+                {"name": name, "file": file, "line": number, "old": version or commit[:12], "new": want["version"]}
+            )
+    for file, lines in edits.items():
+        (root / file).write_text("\n".join(lines), encoding="utf-8")
+    return changes
+
+
 def latest_release(url: str) -> str | None:
     """The highest ``vX.Y.Z`` tag of a git remote (``git ls-remote``), or None."""
 

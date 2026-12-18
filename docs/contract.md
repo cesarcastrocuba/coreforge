@@ -238,6 +238,14 @@ table. CLI: `coreforge stack-check --repo NAME [--registry sdlc/repos.json] [--r
 [--json] [--github]`, `coreforge stack-docs --repo NAME [--write]` and `coreforge stack-audit
 [--repo NAME ...] [--summary FILE] [--no-tags] [--json]`.
 
+`repin_stack(root, registry, repo=)` moves every action and forge pin that differs from the
+registry forward to it (commit and `# vX.Y.Z`, also on a comment line right above a pin) and
+returns the changes; a pin newer than the registry stays. `coreforge.stacksync` (`CF-DEC-016`):
+`latest_forges`, `bump_registry`, `sync_checkout` (pins, blocks, `uv lock --upgrade-package`),
+`open_pull_request` and `enable_auto_merge`. CLI: `coreforge repin --repo NAME [--root .]` and
+`coreforge stack-sync [--repo NAME ...] [--bump-registry] [--push] [--automerge] [--summary FILE]
+[--json]` (token from `STACK_SYNC_TOKEN` or `GITHUB_TOKEN`).
+
 ## Testing: architecture and coverage
 
 `coreforge.arch.check_architecture(root, registry, repo, paths=None)` reads the imports of the

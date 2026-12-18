@@ -1,0 +1,62 @@
+# Stack sync (CF-DEC-016): keep every repository on the registry's stack without a manual repin
+# wave. It moves the registry (sdlc/repos.json) to the newest forge releases in one pull request
+# here, and, once the registry is merged, opens or refreshes one pull request per repository whose
+# pins drift ("build: align pins with the CoreForge registry", branch build/stack-sync). Each pull
+# request runs that repository's own checks. With the repository variable STACK_SYNC_AUTOMERGE set
+# to "true", each one merges itself when its required checks pass.
+#
+# Pull requests opened with the workflow's own token do not start other workflows, so the checks
+# would never run: the job needs the secret STACK_SYNC_TOKEN (a fine-grained token or a GitHub App
+# token with contents and pull-requests write on the registered repositories). Without it the job
+# only reports, in its summary, what it would change.
+name: stack-sync
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  push:
+    branches: [main]
+    paths: [sdlc/repos.json]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: stack-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Stack sync
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          version: "0.13.14"
+      - name: Install coreforge
+        run: python -m pip install --quiet .
+      - name: coreforge stack-sync
+        env:
+          STACK_SYNC_TOKEN: ${{ secrets.STACK_SYNC_TOKEN }}
+          AUTOMERGE: ${{ vars.STACK_SYNC_AUTOMERGE }}
+        run: |
+          args=(--bump-registry --summary "$GITHUB_STEP_SUMMARY" --json)
+          if [ -n "$STACK_SYNC_TOKEN" ]; then args+=(--push); else echo "::notice::STACK_SYNC_TOKEN is not set: report only"; fi
+          if [ "$AUTOMERGE" = "true" ]; then args+=(--automerge); fi
+          python -m coreforge stack-sync "${args[@]}" > stack-sync.json
+      - name: Upload the result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stack-sync
+          path: stack-sync.json
+          retention-days: 30

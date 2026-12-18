@@ -311,6 +311,7 @@
       "site_check": "pages / Build the site",
       "uses": [
         "python",
+        "uv",
         "designforge"
       ],
       "site_only": [

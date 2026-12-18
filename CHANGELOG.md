@@ -5,6 +5,17 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-18
+
+### Added
+
+- Automatic alignment with the registry (`CF-DEC-016`): `coreforge repin` moves a checkout's
+  action and forge pins forward to the registry's stack (commit and version comment) and refreshes
+  its stack block; `coreforge stack-sync` bumps the registry to the newest forge tags and opens or
+  refreshes one alignment pull request per drifting repository (`build/stack-sync`), with
+  `--automerge` to let a green one merge itself. `stack-sync.yml` runs it every six hours and on
+  each registry change; it needs the secret `STACK_SYNC_TOKEN` and reports only without it.
+
 ## [0.22.0] - 2026-12-18
 
 ### Added
