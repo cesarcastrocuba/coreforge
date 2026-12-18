@@ -15,6 +15,9 @@ use semantic versioning.
 
 ### Changed
 
+- Registry stack: CoreForge `v0.23.0`, DesignForge `v0.13.2`, DiagramForge `v0.7.0`, DocForge
+  `v0.12.0` and HandbookForge `v0.41.0`, the releases of 2026-12-17/18; this site's theme moves to
+  DesignForge `v0.13.2`.
 - `repo-settings.sh` allows auto-merge in every repository (`allow_auto_merge`), so the
   alignment pull requests of `stack-sync` merge themselves once green (`CF-DEC-016`, Owner choice
   2026-12-18 "Sí, fusión automática en verde").
