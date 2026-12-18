@@ -15,6 +15,8 @@ use semantic versioning.
 
 ### Changed
 
+- Registry stack: DesignForge `v0.14.0` (`84a4e68`, posters and the viewer's section preview) and
+  HandbookForge `v0.42.0` (`0281219`); this site's theme pin follows.
 - Registry stack: CoreForge `v0.23.0`, DesignForge `v0.13.2`, DiagramForge `v0.7.0`, DocForge
   `v0.12.0` and HandbookForge `v0.41.0`, the releases of 2026-12-17/18; this site's theme moves to
   DesignForge `v0.13.2`.

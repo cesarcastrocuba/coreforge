@@ -57,8 +57,8 @@
         "sha": "9d8ca7679ff2edf2a5784c87643c46ed81dece78"
       },
       "designforge": {
-        "version": "v0.13.2",
-        "sha": "056085b95fc4f693b76e84fc997f12c44b0de826"
+        "version": "v0.14.0",
+        "sha": "84a4e6891bf33c2e8e2e9eb164c74d6b4eae6215"
       },
       "diagramforge": {
         "version": "v0.7.0",
@@ -69,8 +69,8 @@
         "sha": "fe32db4a3af230eb0cae2539ee2b6eb2e01b0406"
       },
       "handbookforge": {
-        "version": "v0.41.0",
-        "sha": "1dbde8b61de32b961f412a53f41cd7de19822ed8"
+        "version": "v0.42.0",
+        "sha": "0281219bf0e56a69596f2586af5b14b78f479ff4"
       },
       "mediaforge": {
         "version": "v0.2.0",
