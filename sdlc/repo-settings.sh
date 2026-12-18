@@ -186,7 +186,7 @@ for repo in "${REPOS[@]}"; do
   echo "== $OWNER/$repo"
   run -X PATCH "repos/$OWNER/$repo" \
     -F allow_squash_merge=true -F allow_merge_commit=false -F allow_rebase_merge=false \
-    -F delete_branch_on_merge=true \
+    -F delete_branch_on_merge=true -F allow_auto_merge=true \
     -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
   run -X PUT "repos/$OWNER/$repo/vulnerability-alerts"
   run -X PUT "repos/$OWNER/$repo/automated-security-fixes"
