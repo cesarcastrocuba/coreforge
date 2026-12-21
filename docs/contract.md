@@ -161,6 +161,32 @@ steps need Playwright (`coreforge[evidence]` and `playwright install chromium`);
 in that browser. `coreforge evidence capture|compare|pdf` runs them from a workflow; `compare`
 warns (`evidence-changed`) above `--threshold`, and a missing tool is `evidence-unavailable`.
 
+### The common template of the forge sites (`coreforge.quartosite`, `coreforge.projectsite`)
+
+Decision: `CF-DEC-017`. The forge sites move to one three-column Quarto template; DocForge's site
+was the pilot. CoreForge writes the structure, DesignForge the look (`designforge.quartosite`,
+DesignForge `DF-DEC-014`), and the site keeps its content.
+
+- `quartosite.Section` holds a menu's pages in groups (`Group`, `Link`). `menu(section)` gives the
+  top bar's menu (a heading per named group, a rule between groups) and `sidebar(section)` the
+  sidebar's section with the same pages in the same order (a named group as a sub-section; a
+  `Link` with `children` as a sidebar sub-section). `project_section()` is the Project section of
+  every site: Status (Status, Roadmap), Changes (Releases, Changelog, Decisions), Contribute
+  (Contributing, Onboarding, Architecture, Codebase guide) and Policies (Security, Licences).
+- `quarto_config(site, sections, html=..., after=...)` returns the whole `_quarto.yml` as a
+  dictionary: the sections' menus then `after` (the Forges menu, Source) in the bar, the same
+  sections in the sidebar, the footer, search, social cards, and `format.html` from DesignForge
+  with the template's page options. `to_yaml` writes it as JSON, which YAML reads.
+- `projectsite.Project(repo, title, root, package)` names the product. `fetch_project(project,
+  out)` gathers the network facts (releases, pull requests, runs on `main`, the platform's
+  `roadmap.json`, the registry, the decisions of the other registers that name the product) into
+  `project.json`; a source that fails is named under `missing`. `project_pages(project, out)`
+  writes Status, Roadmap, Releases, Changelog, Decisions, Security, Licences and Reference >
+  Dependencies and versions from the checkout and those facts; a page whose facts were not
+  gathered says so. Only `STATUS.md`'s "What's next" and the decisions are written by hand.
+
+Both modules need only the standard library.
+
 ### Documentation sites (`coreforge.docsite`)
 
 Each forge publishes its own documentation site from the Markdown already in the repository. A

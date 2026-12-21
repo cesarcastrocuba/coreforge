@@ -5,6 +5,19 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-21
+
+### Added
+
+- `coreforge.quartosite`, the structure of a site on the common template of the forge sites
+  (`CF-DEC-017`): `Section`, `Group` and `Link` give a menu (`menu`) and its sidebar section
+  (`sidebar`) with the same pages in the same order, `project_section` the Project section in four
+  groups, and `quarto_config` and `to_yaml` the whole `_quarto.yml`.
+- `coreforge.projectsite`: a site's Project pages (Status, Roadmap, Releases, Changelog,
+  Decisions, Security, Licences) and Reference > Dependencies and versions, generated from the
+  checkout and from the facts `fetch_project` gathers at build time (taken from DocForge's
+  `DOC-DEC-001`, now for any product).
+
 ### Fixed
 
 - `coreforge repin` (and so `stack-sync`) also moves a case repository's `docforge.lock` (`ref`,
