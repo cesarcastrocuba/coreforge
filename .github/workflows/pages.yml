@@ -1,12 +1,17 @@
 name: pages
 
-# Builds the CoreForge documentation site with its own docs-site generator and the DesignForge
-# site theme, and deploys it to https://cesarcastrocuba.github.io/coreforge/, through this
-# repository's own reusable-pages.yml (the copy under test). Pull requests build without deploying.
+# Builds the CoreForge documentation site on the common template of the forge sites (CF-DEC-018:
+# Quarto, coreforge.quartosite, coreforge.projectsite and coreforge.sitebuild from this checkout,
+# designforge.quartosite for the look) through this repository's own reusable-pages.yml (the copy
+# under test): build, deploy to https://cesarcastrocuba.github.io/coreforge/ from main, then
+# site-check. Pull requests only build. Every six hours the Project pages (releases, status,
+# roadmap, decisions, dependencies) and the callers page follow their sources.
 on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: "40 */6 * * *"
   workflow_dispatch:
 
 permissions: {}
@@ -23,14 +28,25 @@ jobs:
       id-token: write
     uses: ./.github/workflows/reusable-pages.yml
     with:
+      quarto-version: "1.11.9"
       # This checkout is the generator under test, so DesignForge must not pull its own CoreForge
-      # pin over it: DesignForge's other dependency is installed by hand.
+      # pin over it: DesignForge's other dependency is installed by hand. PyYAML reads the
+      # reusable workflows' inputs for their reference page. `fetch-project` gathers the Project
+      # pages' facts; a source that fails is named on its page. Quarto's post-render step adds the
+      # page chrome.
       build-command: |
         python -m pip install --upgrade pip
-        python -m pip install ".[site]" "jsonschema>=4.10,<5"
+        python -m pip install ".[site]" "jsonschema>=4.10,<5" "pyyaml>=6,<7"
         python -m pip install --no-deps -r requirements-site.txt
-        python -m designforge.sitetheme export _theme
-        coreforge-docsite site.toml --theme-dir _theme --out _site
+        python -m docsite fetch-project
+        python -m docsite build
+        python -m docsite check
+        quarto render _docsite
+      # The run's read-only token, so the GitHub API reads of fetch-project are not rate-limited.
+      expose-token: true
+      site-dir: _docsite/_site
       deploy: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
-      check-pages: sdlc.html contract.html
+      check-pages: >-
+        get-started/quickstart.html baseline/testing.html baseline/package/sites.html
+        reference/commands.html examples/callers.html project/status.html sdlc.html
       product: coreforge

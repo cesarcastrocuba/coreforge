@@ -5,6 +5,23 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- CoreForge's own site moves to the common template of the forge sites (`CF-DEC-018`, site
+  alignment plan F4): Quarto, built by `docsite/` with `coreforge.quartosite`,
+  `coreforge.projectsite`, `coreforge.sitebuild` and DesignForge's look, in 50 pages and seven
+  sections (Get started, Baseline, Guides, Examples, Reference, Project, Forges). `sdlc/README.md`
+  and `docs/contract.md` stay the sources: each of their sections becomes a page of the Baseline
+  section; the callers, commands, workflow inputs and registry pages are generated, and the
+  Project pages follow their sources every six hours. The old addresses (`sdlc.html`,
+  `contract.html` and its anchors, `decisions.html`, `status.html`, `changelog.html`,
+  `security.html`) redirect to their new page. `site.toml` is retired; `coreforge-docsite` stays
+  for callers that still use it.
+- New pages written for it: what CoreForge is, install, quickstart, FAQ, troubleshooting, adding a
+  repository, releasing, examples, the Python API, a glossary, onboarding, architecture and a
+  codebase guide.
+- Registry: CoreForge uses Quarto.
+
 ## [0.25.0] - 2026-12-22
 
 ### Added

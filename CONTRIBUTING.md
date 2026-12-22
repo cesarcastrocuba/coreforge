@@ -45,6 +45,7 @@ or this table drift.
 | --- | --- |
 | Python supported | 3.14 or later |
 | Python in CI | 3.14 |
+| Quarto | 1.11.9 |
 | uv | 0.13.14 |
 | Runner | ubuntu-24.04 |
 | DesignForge | v0.16.1 |
