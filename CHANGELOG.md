@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.25.2] - 2026-12-22
+
 ### Fixed
 
 - Registry: `forge-platform` uses Quarto, now that its site moves to the common template of the forge
