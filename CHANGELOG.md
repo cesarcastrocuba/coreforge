@@ -7,6 +7,8 @@ use semantic versioning.
 
 ### Fixed
 
+- Registry: `forge-platform` uses Quarto, now that its site moves to the common template of the forge
+  sites (Forge Platform `PLAT-DEC-013`); without it the platform's stack check fails `stack-undeclared`.
 - Site: DesignForge `v0.16.2`, so the feature cards on the home take the full width and a code block without a language reads in the dark scheme.
 - Registry: the stack names DesignForge `v0.16.2`.
 
