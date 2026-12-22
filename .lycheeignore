@@ -1,0 +1,3 @@
+# Pages the site builder generates (docsite/build.py): a hand-written page links them by their
+# site path, so they exist on the site, not in the repository.
+\.qmd(#.*)?$
