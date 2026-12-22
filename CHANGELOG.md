@@ -5,6 +5,11 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- Site: DesignForge `v0.16.2`, so the feature cards on the home take the full width and a code block without a language reads in the dark scheme.
+- Registry: the stack names DesignForge `v0.16.2`.
+
 ## [0.25.1] - 2026-12-22
 
 ### Changed

@@ -1,3 +1,3 @@
 # Builds the documentation site (.github/workflows/pages.yml): the look comes from DesignForge's
 # site theme. Pinned to a released DesignForge commit.
-designforge @ git+https://github.com/cesarcastrocuba/designforge@59cdaf239589c806fcc7f2677a96c1c5acbb4633 # v0.16.1
+designforge @ git+https://github.com/cesarcastrocuba/designforge@1e3f3e72dee64944f63ac38f64406910a6fcae26 # v0.16.2
