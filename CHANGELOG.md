@@ -20,7 +20,8 @@ use semantic versioning.
 - New pages written for it: what CoreForge is, install, quickstart, FAQ, troubleshooting, adding a
   repository, releasing, examples, the Python API, a glossary, onboarding, architecture and a
   codebase guide.
-- Registry: CoreForge uses Quarto.
+- Registry: CoreForge, DesignForge and MediaForge use Quarto (their sites move to the template in
+  phase F4; DesignForge and MediaForge declare it when they pin this release).
 
 ## [0.25.0] - 2026-12-22
 
