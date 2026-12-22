@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.25.1] - 2026-12-22
+
 ### Changed
 
 - CoreForge's own site moves to the common template of the forge sites (`CF-DEC-018`, site
