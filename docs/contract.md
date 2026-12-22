@@ -187,6 +187,23 @@ DesignForge `DF-DEC-014`), and the site keeps its content.
 
 Both modules need only the standard library.
 
+`coreforge.sitebuild` (`CF-DEC-018`) holds what every site builder on the template does the same
+way, moved from DiagramForge's builder (DiagramForge `DG-DEC-008`):
+
+- `split_sections`, `slug`, `page_description`, `first_sentence`, `demote`, `header` and
+  `html_block` read a Markdown page and write a Quarto front matter.
+- `Docs(root, repository, root_pages=, generated=, generated_pages=, internal=, special=)` says
+  which repository files are pages of the site: `published(path)` gives a file's site path,
+  `rewrite(text, source, here, target=)` turns the links of a page into site addresses (any other
+  file becomes its GitHub address; code is left alone), and `pages()` lists the pages.
+- `commands_page(parser, program, intro, instead=)` writes Reference > Commands from a program's
+  own argument parser.
+- `redirect_pages(site_url, table)` writes a page at each old address that sends the reader on and
+  keeps the section after `#`; `check_links(out)` lists every relative link that names no page or
+  file of the site.
+- `chrome_script(module)` is Quarto's post-render step, `not_found_page(title)` the 404 page and
+  `write_files(out, files)` writes the build.
+
 ### Documentation sites (`coreforge.docsite`)
 
 Each forge publishes its own documentation site from the Markdown already in the repository. A

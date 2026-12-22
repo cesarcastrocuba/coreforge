@@ -5,6 +5,16 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-12-22
+
+### Added
+
+- `coreforge.sitebuild` (`CF-DEC-018`): the parts every docs site on the common template builds
+  the same way, moved from DiagramForge's site builder: page reading, the map of repository files
+  to site pages and link rewriting (`Docs`), the Commands page from a program's argument parser,
+  redirect pages for old addresses, the link check, the post-render script and the 404 page.
+  CoreForge, DesignForge and MediaForge build their sites with it (site alignment plan, F4).
+
 ## [0.24.2] - 2026-12-22
 
 ### Added
