@@ -5,6 +5,15 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.24.2] - 2026-12-22
+
+### Added
+
+- `reusable-code.yml` input `audit-ignore`: reviewed advisories `pip-audit` leaves out, one
+  `ID=REASON` per line, each listed in the job summary. The default is empty, so callers see no
+  change. It lets a caller pass while an advisory has no fixed release (Pillow 13.0.0,
+  CVE-2026-137940, for DiagramForge).
+
 ## [0.24.1] - 2026-12-22
 
 ### Changed
