@@ -3,6 +3,7 @@ __pycache__/
 *.egg-info/
 _site/
 _theme/
+_docsite/
 build/
 .coverage
 .coverage.*

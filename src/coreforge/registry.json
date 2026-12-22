@@ -311,6 +311,7 @@
       "site_check": "pages / Build the site",
       "uses": [
         "python",
+        "quarto",
         "uv",
         "designforge"
       ],
@@ -392,6 +393,7 @@
       "site_check": "pages / Build the site",
       "uses": [
         "python",
+        "quarto",
         "coreforge"
       ],
       "coverage": {
@@ -434,6 +436,7 @@
       "site_check": "pages / Build the site",
       "uses": [
         "python",
+        "quarto",
         "coreforge",
         "designforge",
         "diagramforge"

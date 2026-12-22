@@ -239,8 +239,9 @@ sites (DesignForge `DF-DEC-003`):
   last commit that changed any of them.
 
 The generator needs Python-Markdown, so it ships as the optional `site` extra (`coreforge[site]`);
-the rest of the package stays stdlib-only. CoreForge's own site is `site.toml` at the repository
-root.
+the rest of the package stays stdlib-only. The forge sites themselves moved to the common Quarto
+template (`coreforge.quartosite`, `coreforge.sitebuild`); `coreforge-docsite` stays for callers that
+still use it. CoreForge's own site is built by `docsite/` at the repository root (`CF-DEC-018`).
 
 ## Repository registry (`coreforge.repos`)
 

@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -138,10 +139,18 @@ def test_icons_menus_and_footer_lead(tmp_path):
 
 
 def test_cli_builds_this_repository_site(tmp_path):
+    # CoreForge's own site moved to the common Quarto template (CF-DEC-018); its former site.toml
+    # still exercises the generator on the repository's real documents.
+    repo = tmp_path / "repo"
+    for part in ("sdlc", "docs", "assets"):
+        shutil.copytree(ROOT / part, repo / part)
+    for name in ("README.md", "LICENSE", "STATUS.md", "CHANGELOG.md", "CONTRIBUTING.md", "SECURITY.md"):
+        shutil.copy(ROOT / name, repo / name)
+    shutil.copy(ROOT / "tests" / "fixtures" / "coreforge-site.toml", repo / "site.toml")
     out = tmp_path / "site"
-    assert docsite.main([str(ROOT / "site.toml"), "--out", str(out), "--no-git-dates"]) == 0
+    assert docsite.main([str(repo / "site.toml"), "--out", str(out), "--no-git-dates"]) == 0
     assert (out / "index.html").is_file()
-    pages = docsite.load_site(ROOT / "site.toml").pages
+    pages = docsite.load_site(repo / "site.toml").pages
     for page in pages:
         html = (out / page.output).read_text(encoding="utf-8")
         for target in ("contract.md", "decisions.md", "README.md"):
