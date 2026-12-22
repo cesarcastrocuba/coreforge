@@ -63,6 +63,13 @@ on:
         description: Look for known vulnerabilities in the installed packages (pip-audit).
         type: boolean
         default: true
+      audit-ignore:
+        description: >-
+          Reviewed advisories pip-audit leaves out, one ID=REASON per line (for example an advisory
+          with no fixed release yet whose code path the package never calls). Each one is listed in
+          the job summary; remove it once a fixed release exists.
+        type: string
+        default: ""
       licenses:
         description: Check the licenses of the installed packages (coreforge licenses).
         type: boolean
@@ -210,9 +217,19 @@ jobs:
           if [ "$status" -ne 0 ] && [ "$ENFORCE" = "true" ]; then exit "$status"; fi
       - name: pip-audit (known vulnerabilities in the installed packages)
         if: inputs.audit
+        env:
+          IGNORED: ${{ inputs.audit-ignore }}
         run: |
           status=0
-          pip-audit --progress-spinner off --skip-editable --desc --path "$PROJECT_SITE" > audit.out 2>&1 || status=$?
+          ignore=()
+          while IFS= read -r line; do
+            id="${line%%=*}"
+            id="$(echo "$id" | tr -d '[:space:]')"
+            [ -n "$id" ] || continue
+            ignore+=(--ignore-vuln "$id")
+            echo "- pip-audit: ignored ${line}" >> "$GITHUB_STEP_SUMMARY"
+          done <<< "$IGNORED"
+          pip-audit --progress-spinner off --skip-editable --desc --path "$PROJECT_SITE" "${ignore[@]}" > audit.out 2>&1 || status=$?
           cat audit.out
           if [ "$status" -ne 0 ]; then
             echo "::warning::pip-audit found known vulnerabilities; see the log of this step."

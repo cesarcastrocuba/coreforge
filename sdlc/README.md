@@ -176,6 +176,10 @@ argument list, the safe form; S602, S604 and S605 still catch a shell), S110 and
 (`try`-`except`-`pass` and `continue`) and S314 (`xml.etree`, which never resolves external
 entities). A finding that is a false positive gets `# noqa: S<number> (reason)` on its line.
 
+`audit-ignore` takes reviewed advisories that `pip-audit` leaves out, one `ID=REASON` per line.
+It is for an advisory with no fixed release yet whose code path the package never calls; each one
+is listed in the job summary, and it is removed once a fixed release exists.
+
 A release's attestations are checked with `gh attestation verify FILE --repo OWNER/REPO`; the
 caller's release job needs `id-token: write` and `attestations: write`
 ([`sdlc/templates/release.yml`](templates/release.yml)).
