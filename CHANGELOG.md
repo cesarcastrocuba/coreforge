@@ -5,6 +5,15 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.24.1] - 2026-12-22
+
+### Changed
+
+- Registry: the stack moves to CoreForge `v0.24.0` and DesignForge `v0.16.1`, and DiagramForge's
+  entry declares `quarto` in `uses`, since its site moves to the common Quarto template
+  (DiagramForge `DG-DEC-008`). A caller's `stack-check` reads the registry of the CoreForge release
+  it pins, so DiagramForge needs this release.
+
 ## [0.24.0] - 2026-12-21
 
 ### Added
