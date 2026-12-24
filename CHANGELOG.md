@@ -5,6 +5,12 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Registry: the three AI books (`handbook-enterprise-ai-governance`, `handbook-ai-systems-architecture`,
+  `handbook-ai-software-engineering`), released as `v1.0.0` on 2026-12-24, and their case
+  repositories as `pending` until their sites are released.
+
 ## [0.25.2] - 2026-12-22
 
 ### Fixed

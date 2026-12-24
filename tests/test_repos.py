@@ -50,8 +50,19 @@ NEW = {
     "docforge-security-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
     "docforge-secure-software-delivery": ["documents", SITE, *HYGIENE, *CONTENT],
     "docforge-detection-response": ["documents", SITE, *HYGIENE, *CONTENT],
+    # The AI trilogy, released as 1.0.0 on 2026-12-24.
+    "handbook-enterprise-ai-governance": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-ai-systems-architecture": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-ai-software-engineering": ["Fast checks", *HYGIENE, *CONTENT],
 }
-PENDING = ["handbook-secure-software-delivery", "handbook-detection-response"]
+PENDING = [
+    "handbook-secure-software-delivery",
+    "handbook-detection-response",
+    # The AI case sites wait for their first release.
+    "docforge-enterprise-ai-governance",
+    "docforge-ai-systems-architecture",
+    "docforge-ai-software-engineering",
+]
 
 
 def _data() -> dict:
