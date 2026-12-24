@@ -10,6 +10,8 @@ use semantic versioning.
 - Registry: the three AI books (`handbook-enterprise-ai-governance`, `handbook-ai-systems-architecture`,
   `handbook-ai-software-engineering`), released as `v1.0.0` on 2026-12-24, and their case
   repositories as `pending` until their sites are released.
+- Registry: `docforge-enterprise-ai-governance` is active: its site was released as `v1.0.0` on
+  2026-12-24.
 
 ## [0.25.2] - 2026-12-22
 

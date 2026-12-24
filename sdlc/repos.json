@@ -808,11 +808,18 @@
       "kind": "cases",
       "layer": "library",
       "title": "Enterprise AI governance cases",
-      "status": "pending",
-      "site": null,
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-enterprise-ai-governance/",
       "checks": [
         "documents",
         "Site build"
+      ],
+      "site_check": "Site build",
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
       ],
       "pack": "ai",
       "companion_of": "handbook-enterprise-ai-governance"
