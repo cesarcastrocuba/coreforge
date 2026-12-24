@@ -618,6 +618,63 @@
       ]
     },
     {
+      "name": "handbook-enterprise-ai-governance",
+      "kind": "book",
+      "layer": "library",
+      "title": "Enterprise AI Governance Handbook",
+      "status": "active",
+      "catalog": "enterprise-ai-governance-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-enterprise-ai-governance/",
+      "checks": [
+        "Fast checks"
+      ],
+      "site_check": "content / Preview build",
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbook-ai-systems-architecture",
+      "kind": "book",
+      "layer": "library",
+      "title": "AI Systems Architecture Handbook",
+      "status": "active",
+      "catalog": "ai-systems-architecture-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-ai-systems-architecture/",
+      "checks": [
+        "Fast checks"
+      ],
+      "site_check": "content / Preview build",
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbook-ai-software-engineering",
+      "kind": "book",
+      "layer": "library",
+      "title": "AI Software Engineering Handbook",
+      "status": "active",
+      "catalog": "ai-software-engineering-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-ai-software-engineering/",
+      "checks": [
+        "Fast checks"
+      ],
+      "site_check": "content / Preview build",
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
       "name": "docforge-solutions-architecture",
       "kind": "cases",
       "layer": "library",
@@ -745,6 +802,48 @@
       ],
       "pack": "security",
       "companion_of": "handbook-detection-response"
+    },
+    {
+      "name": "docforge-enterprise-ai-governance",
+      "kind": "cases",
+      "layer": "library",
+      "title": "Enterprise AI governance cases",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "documents",
+        "Site build"
+      ],
+      "pack": "ai",
+      "companion_of": "handbook-enterprise-ai-governance"
+    },
+    {
+      "name": "docforge-ai-systems-architecture",
+      "kind": "cases",
+      "layer": "library",
+      "title": "AI systems architecture cases",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "documents",
+        "Site build"
+      ],
+      "pack": "ai",
+      "companion_of": "handbook-ai-systems-architecture"
+    },
+    {
+      "name": "docforge-ai-software-engineering",
+      "kind": "cases",
+      "layer": "library",
+      "title": "AI software engineering cases",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "documents",
+        "Site build"
+      ],
+      "pack": "ai",
+      "companion_of": "handbook-ai-software-engineering"
     }
   ]
 }
