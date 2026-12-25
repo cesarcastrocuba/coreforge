@@ -15,6 +15,20 @@ use semantic versioning.
 - Registry: `docforge-ai-systems-architecture` and `docforge-ai-software-engineering` are active:
   their sites were released as `v1.0.0` on 2026-12-25.
 
+### Fixed
+
+- `stack-sync --bump-registry`: the registry pull request also writes the packaged copy
+  (`src/coreforge/registry.json`) and moves CoreForge's own pins with `write_registry`. It wrote
+  `sdlc/repos.json` alone, so CoreForge's own checks failed and the pull request never merged
+  (open since 2026-12-20); the stack and documentation audits stayed red behind it.
+- `stack-sync`: a repository whose pins match but whose generated blocks are stale gets a pull
+  request with the refreshed blocks (the documentation audit reported eight such repositories).
+- `stack-sync`: a failed repository is reported with git's error output, the token masked; it said
+  only "returned non-zero exit status".
+- Registry: the stack follows the latest forge releases (CoreForge `v0.25.2`, DesignForge `v0.20.0`,
+  DiagramForge `v0.9.0`, DocForge `v0.13.0`, HandbookForge `v0.50.0`), and CoreForge's site uses
+  DesignForge `v0.20.0`.
+
 ## [0.25.2] - 2026-12-22
 
 ### Fixed
