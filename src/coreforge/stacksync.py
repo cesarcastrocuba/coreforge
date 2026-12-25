@@ -3,10 +3,14 @@
 Two steps, both run by the ``stack-sync`` workflow:
 
 1. :func:`bump_registry` moves ``stack.forges`` in ``sdlc/repos.json`` to each forge's newest
-   release tag, so a release is never left out of the registry.
+   release tag, so a release is never left out of the registry. :func:`write_registry` writes it
+   to CoreForge's checkout with the packaged copy (``src/coreforge/registry.json``) and CoreForge's
+   own pins aligned, so the registry pull request passes CoreForge's own checks.
 2. :func:`sync_checkout` rewrites one repository's pins to the registry (:func:`repin_stack`) and
-   refreshes its generated blocks and ``uv.lock``; the workflow pushes that to one branch per
-   repository (:data:`BRANCH`) and opens or updates one pull request (:func:`open_pull_request`).
+   refreshes its generated blocks and ``uv.lock``; a repository whose pins already match but whose
+   generated blocks are stale gets the refreshed blocks alone. The workflow pushes that to one
+   branch per repository (:data:`BRANCH`) and opens or updates one pull request
+   (:func:`open_pull_request`).
 
 The pull requests run each repository's own checks, so a forge release that breaks a product is
 seen in that product's pull request before anything merges.
@@ -14,6 +18,7 @@ seen in that product's pull request before anything merges.
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -28,6 +33,8 @@ BRANCH = "build/stack-sync"
 REGISTRY_BRANCH = "build/stack-registry"
 """The branch of CoreForge's registry pull request."""
 TITLE = "build: align pins with the CoreForge registry"
+BLOCKS = "generated blocks"
+"""The ``name`` of the change :func:`sync_checkout` reports for a refreshed Markdown file."""
 REGISTRY_TITLE = "build(registry): the stack follows the latest forge releases"
 
 Http = Callable[[str, str, Any], Any]
@@ -75,24 +82,58 @@ def bump_registry(registry: MutableMapping[str, Any], latest: Mapping[str, Mappi
 
 
 def sync_checkout(root: Path, registry: Mapping[str, Any], repo: str, *, lock: bool = True) -> list[dict[str, Any]]:
-    """Align one checkout with the registry: pins, the stack and versions blocks and ``uv.lock``."""
+    """Align one checkout with the registry: pins, the stack and versions blocks and ``uv.lock``.
+
+    The generated blocks are refreshed even when no pin moves: a repository whose pins moved by
+    other means (a Dependabot or a hand-made pull request) keeps a stale versions block otherwise,
+    and the documentation audit stays red. Each refreshed file is one change named :data:`BLOCKS`.
+    """
 
     from .docs import check_blocks, load_settings
     from .stack import DOCS_BEGIN, write_stack_docs
 
     changes = repin_stack(root, registry, repo=repo)
-    if not changes:
-        return []
     contributing = root / "CONTRIBUTING.md"
-    if contributing.is_file() and DOCS_BEGIN in contributing.read_text(encoding="utf-8"):
+    if changes and contributing.is_file() and DOCS_BEGIN in contributing.read_text(encoding="utf-8"):
         write_stack_docs(root, registry, repo=repo)
     settings = load_settings(root)
-    check_blocks(root, registry, repo, write=True, exclude=settings.get("history", []))
-    moved = sorted({str(change["name"]) for change in changes if "/" not in str(change["name"])})
+    written = check_blocks(root, registry, repo, write=True, exclude=settings.get("history", [])).data["written"]
+    if not changes:
+        changes = [{"name": BLOCKS, "old": "stale", "new": "refreshed", "file": path, "line": 1} for path in written]
+        return changes
+    moved = sorted({str(c["name"]) for c in changes if "/" not in str(c["name"]) and c["name"] != BLOCKS})
     if lock and moved and (root / "uv.lock").is_file() and shutil.which("uv"):
         upgrade = [arg for name in moved for arg in ("--upgrade-package", name)]
         subprocess.run(["uv", "lock", *upgrade], cwd=root, check=True, capture_output=True)
     return changes
+
+
+def write_registry(root: Path, registry: Mapping[str, Any], repo: str = "coreforge") -> list[dict[str, Any]]:
+    """Write a bumped registry to CoreForge's checkout ``root`` so its own checks pass.
+
+    Writes ``sdlc/repos.json`` and the packaged copy ``src/coreforge/registry.json`` (they must be
+    identical), then aligns CoreForge's own pins (for example its site's DesignForge) with
+    :func:`sync_checkout`. Returns the pin changes.
+    """
+
+    text = json.dumps(registry, indent=2, ensure_ascii=False) + "\n"
+    (root / "sdlc" / "repos.json").write_text(text, encoding="utf-8")
+    packaged = root / "src" / "coreforge" / "registry.json"
+    if packaged.is_file():
+        packaged.write_text(text, encoding="utf-8")
+    return sync_checkout(root, registry, repo)
+
+
+def describe_failure(exc: BaseException, secret: str = "") -> str:
+    """One line for a failed step: a git or uv error carries its stderr, with ``secret`` masked."""
+
+    text = str(exc)
+    stderr = getattr(exc, "stderr", None)
+    if isinstance(stderr, bytes):
+        stderr = stderr.decode("utf-8", "replace")
+    if stderr and stderr.strip():
+        text += ": " + " ".join(stderr.split())[-600:]
+    return text.replace(secret, "***") if secret else text
 
 
 def pull_request_body(repo: str, changes: list[dict[str, Any]], run_url: str = "") -> str:

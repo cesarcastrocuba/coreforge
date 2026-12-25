@@ -260,11 +260,15 @@ versions are the versions in use.
 
 **Moving a version** (automatic, `CF-DEC-016`). `stack-sync.yml` runs every six hours and on
 each registry change. `coreforge stack-sync --bump-registry` opens one pull request here
-(`build/stack-registry`) that moves `forges` to the newest release tags; once it merges, the same
-workflow opens or refreshes one alignment pull request per drifting repository (`build/stack-sync`,
-"build: align pins with the CoreForge registry"): `coreforge repin` moves its pins forward to the
-registry (never back), refreshes the stack and versions blocks and `uv.lock`, and the repository's
-own checks decide whether the new versions work there. With the repository variable
+(`build/stack-registry`) that moves `forges` to the newest release tags, with the packaged copy
+`src/coreforge/registry.json` and CoreForge's own pins (its site's DesignForge) moved in the same
+commit so the pull request passes CoreForge's checks; once it merges, the same workflow opens or
+refreshes one alignment pull request per drifting repository (`build/stack-sync`, "build: align
+pins with the CoreForge registry"): `coreforge repin` moves its pins forward to the registry (never
+back), refreshes the stack and versions blocks and `uv.lock`, and the repository's own checks decide
+whether the new versions work there. A repository whose pins already match but whose generated
+blocks are stale (its pins moved by another pull request) gets a pull request with the refreshed
+blocks alone. A repository the token cannot push to is reported with git's own error. With the repository variable
 `STACK_SYNC_AUTOMERGE=true` a green alignment pull request merges itself. The workflow needs the
 secret `STACK_SYNC_TOKEN` (a pull request opened with the workflow's own token would not start the
 checks); without it it only reports what it would change. `coreforge repin --repo NAME` does the

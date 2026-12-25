@@ -519,3 +519,49 @@ def test_repin_moves_a_book_toolkit_with_its_handbookforge_pin(tmp_path):
     (tmp_path / "book.yaml").write_text('title: Sample\ntoolkit: "0.36.0"\nprofile: standard\n')
     assert [c["new"] for c in repin_stack(tmp_path, registry)] == ["v0.41.0"]
     assert (tmp_path / "book.yaml").read_text() == 'title: Sample\ntoolkit: "0.41.0"\nprofile: standard\n'
+
+
+def test_write_registry_keeps_the_packaged_copy_and_coreforge_pins(tmp_path):
+    from coreforge.stacksync import write_registry
+
+    old, new = "b" * 40, "c" * 40
+    (tmp_path / "sdlc").mkdir()
+    (tmp_path / "src" / "coreforge").mkdir(parents=True)
+    (tmp_path / "sdlc" / "repos.json").write_text("{}\n")
+    (tmp_path / "src" / "coreforge" / "registry.json").write_text("{}\n")
+    (tmp_path / "requirements-site.txt").write_text(
+        f"designforge @ git+https://github.com/acme/designforge@{old} # v0.16.2\n"
+    )
+    registry = {"owner": "acme", "repos": [], "stack": {"forges": {"designforge": {"version": "v0.20.0", "sha": new}}}}
+    changes = write_registry(tmp_path, registry)
+    assert [(c["name"], c["old"], c["new"]) for c in changes] == [("designforge", "v0.16.2", "v0.20.0")]
+    shipped = (tmp_path / "sdlc" / "repos.json").read_bytes()
+    assert json.loads(shipped) == registry
+    assert (tmp_path / "src" / "coreforge" / "registry.json").read_bytes() == shipped
+    assert f"@{new} # v0.20.0" in (tmp_path / "requirements-site.txt").read_text()
+
+
+def test_sync_checkout_refreshes_stale_blocks_without_a_pin_move(tmp_path):
+    from coreforge.stacksync import BLOCKS, sync_checkout
+
+    sha = "d" * 40
+    registry = {"owner": "acme", "repos": [], "stack": {"forges": {"coreforge": {"version": "v0.22.0", "sha": sha}}}}
+    (tmp_path / "requirements.txt").write_text(f"coreforge @ git+https://github.com/acme/coreforge@{sha} # v0.22.0\n")
+    stale = "<!-- coreforge:versions:begin -->\nold\n<!-- coreforge:versions:end -->\n"
+    (tmp_path / "README.md").write_text("# Readme\n\n" + stale)
+    changes = sync_checkout(tmp_path, registry, "book", lock=False)
+    assert [(c["name"], c["file"]) for c in changes] == [(BLOCKS, "README.md")]
+    assert "| CoreForge | v0.22.0 |" in (tmp_path / "README.md").read_text()
+    assert sync_checkout(tmp_path, registry, "book", lock=False) == []
+
+
+def test_describe_failure_shows_stderr_and_masks_the_token():
+    import subprocess
+
+    from coreforge.stacksync import describe_failure
+
+    exc = subprocess.CalledProcessError(
+        128, ["git", "push"], stderr=b"remote: Permission to acme/book.git denied.\nhttps://x:s3cret@github.com\n"
+    )
+    text = describe_failure(exc, "s3cret")
+    assert "Permission to acme/book.git denied." in text and "s3cret" not in text and "***" in text

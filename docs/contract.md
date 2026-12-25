@@ -286,7 +286,9 @@ table. CLI: `coreforge stack-check --repo NAME [--registry sdlc/repos.json] [--r
 registry forward to it (commit and `# vX.Y.Z`, also on a comment line right above a pin) and
 returns the changes; a pin newer than the registry stays, and a `docforge.lock` gets its `ref`,
 `version` and tag comment. `coreforge.stacksync` (`CF-DEC-016`):
-`latest_forges`, `bump_registry`, `sync_checkout` (pins, blocks, `uv lock --upgrade-package`),
+`latest_forges`, `bump_registry`, `write_registry` (both registry files and CoreForge's own pins),
+`sync_checkout` (pins, blocks, `uv lock --upgrade-package`; stale blocks alone are a change named
+`generated blocks`), `describe_failure` (an error with git's stderr, the token masked),
 `open_pull_request` and `enable_auto_merge`. CLI: `coreforge repin --repo NAME [--root .]` and
 `coreforge stack-sync [--repo NAME ...] [--bump-registry] [--push] [--automerge] [--summary FILE]
 [--json]` (token from `STACK_SYNC_TOKEN` or `GITHUB_TOKEN`).

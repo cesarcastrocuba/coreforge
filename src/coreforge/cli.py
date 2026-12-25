@@ -392,10 +392,11 @@ def _stack_sync(args: argparse.Namespace) -> int:
             if bumps and args.push:
                 checkout = Path(tmp) / "_registry"
                 clone(args.self_repo, checkout)
-                (checkout / "sdlc" / "repos.json").write_text(
-                    json.dumps(bumped, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-                )
+                own = stacksync.write_registry(checkout, bumped, args.self_repo)
                 body = "The newest forge releases, from their tags:\n\n" + "".join(f"- {c}\n" for c in bumps)
+                if own:
+                    body += "\nCoreForge's own pins and generated blocks follow them:\n\n"
+                    body += "".join(f"- `{c['file']}`: {c['name']} {c['old']} -> {c['new']}\n" for c in own)
                 body += "\nWritten by `coreforge stack-sync --bump-registry` (`CF-DEC-016`)."
                 body += f"\n\nRun: {run_url}\n" if run_url else "\n"
                 outcome = publish(args.self_repo, checkout, stacksync.REGISTRY_BRANCH, stacksync.REGISTRY_TITLE, body)
@@ -422,7 +423,7 @@ def _stack_sync(args: argparse.Namespace) -> int:
                 else:
                     rows.append((name, moved, "drift (dry run)"))
             except (subprocess.CalledProcessError, OSError, ValueError) as exc:
-                result.add("stack-sync-failed", f"{name}: {exc}")
+                result.add("stack-sync-failed", f"{name}: {stacksync.describe_failure(exc, token)}")
                 rows.append((name, "-", "failed"))
     result.data["rows"] = [{"repo": r, "changes": c, "outcome": o} for r, c, o in rows]
     if args.summary:
