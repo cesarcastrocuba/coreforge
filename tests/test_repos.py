@@ -55,13 +55,12 @@ NEW = {
     "handbook-ai-systems-architecture": ["Fast checks", *HYGIENE, *CONTENT],
     "handbook-ai-software-engineering": ["Fast checks", *HYGIENE, *CONTENT],
     "docforge-enterprise-ai-governance": ["documents", SITE, *HYGIENE, *CONTENT],
+    "docforge-ai-systems-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
+    "docforge-ai-software-engineering": ["documents", SITE, *HYGIENE, *CONTENT],
 }
 PENDING = [
     "handbook-secure-software-delivery",
     "handbook-detection-response",
-    # The other AI case sites wait for their first release.
-    "docforge-ai-systems-architecture",
-    "docforge-ai-software-engineering",
 ]
 
 

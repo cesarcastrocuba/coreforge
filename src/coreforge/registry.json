@@ -829,11 +829,18 @@
       "kind": "cases",
       "layer": "library",
       "title": "AI systems architecture cases",
-      "status": "pending",
-      "site": null,
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-ai-systems-architecture/",
       "checks": [
         "documents",
         "Site build"
+      ],
+      "site_check": "Site build",
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
       ],
       "pack": "ai",
       "companion_of": "handbook-ai-systems-architecture"
@@ -843,11 +850,18 @@
       "kind": "cases",
       "layer": "library",
       "title": "AI software engineering cases",
-      "status": "pending",
-      "site": null,
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-ai-software-engineering/",
       "checks": [
         "documents",
         "Site build"
+      ],
+      "site_check": "Site build",
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
       ],
       "pack": "ai",
       "companion_of": "handbook-ai-software-engineering"

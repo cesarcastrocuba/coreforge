@@ -12,6 +12,8 @@ use semantic versioning.
   repositories as `pending` until their sites are released.
 - Registry: `docforge-enterprise-ai-governance` is active: its site was released as `v1.0.0` on
   2026-12-24.
+- Registry: `docforge-ai-systems-architecture` and `docforge-ai-software-engineering` are active:
+  their sites were released as `v1.0.0` on 2026-12-25.
 
 ## [0.25.2] - 2026-12-22
 
