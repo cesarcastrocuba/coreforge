@@ -59,6 +59,8 @@ NEW = {
     "docforge-ai-software-engineering": ["documents", SITE, *HYGIENE, *CONTENT],
 }
 PENDING = [
+    # The common AI engine: active once its CI is green with a release that has this entry.
+    "assistforge",
     "handbook-secure-software-delivery",
     "handbook-detection-response",
 ]

@@ -67,6 +67,7 @@ def test_shipped_registry_places_every_forge_in_a_layer():
     assert check_registry(json.loads((ROOT / "sdlc" / "repos.json").read_text())).ok
     assert {name: REGISTRY.get(name).layer for name in REGISTRY.forges()} == {
         "coreforge": "base",
+        "assistforge": "base",
         "designforge": "look",
         "diagramforge": "look",
         "handbookforge": "products",
