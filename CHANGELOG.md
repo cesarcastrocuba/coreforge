@@ -5,6 +5,8 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.25.3] - 2026-12-26
+
 ### Added
 
 - Registry: the three AI books (`handbook-enterprise-ai-governance`, `handbook-ai-systems-architecture`,
