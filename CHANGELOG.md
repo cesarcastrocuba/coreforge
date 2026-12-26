@@ -14,6 +14,8 @@ use semantic versioning.
   2026-12-24.
 - Registry: `docforge-ai-systems-architecture` and `docforge-ai-software-engineering` are active:
   their sites were released as `v1.0.0` on 2026-12-25.
+- Registry: `assistforge`, the common AI engine of the forges, in the base layer and `pending`
+  until its CI is green with a release that carries this entry.
 
 ### Fixed
 

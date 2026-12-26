@@ -446,6 +446,24 @@
       }
     },
     {
+      "name": "assistforge",
+      "kind": "forge",
+      "layer": "base",
+      "title": "AssistForge",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "checks"
+      ],
+      "uses": [
+        "python",
+        "coreforge"
+      ],
+      "coverage": {
+        "floor": 85
+      }
+    },
+    {
       "name": "forge-platform",
       "kind": "platform",
       "title": "Forge Platform",

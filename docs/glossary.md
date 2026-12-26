@@ -13,6 +13,6 @@
 | Stack | The versions every repository shares: Python, Quarto, uv, actions and forge releases |
 | Stack-sync | The workflow that opens a pull request in each repository whose pins lag the registry |
 | Layer | The platform level of a forge: base, look, products, library; a forge imports only lower layers |
-| Forge | A product repository of the platform: CoreForge, DesignForge, DiagramForge, DocForge, MediaForge, HandbookForge |
+| Forge | A product repository of the platform: CoreForge, AssistForge, DesignForge, DiagramForge, DocForge, MediaForge, HandbookForge |
 | Result | The `coreforge.result/v1` document a command prints with `--json` |
 | Site check | The check that opens a deployed site's pages after each deploy |
