@@ -883,6 +883,126 @@
       ],
       "pack": "ai",
       "companion_of": "handbook-ai-software-engineering"
+    },
+    {
+      "name": "handbook-data-governance",
+      "kind": "book",
+      "layer": "library",
+      "title": "Data Governance Handbook",
+      "status": "active",
+      "catalog": "data-governance-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-data-governance/",
+      "checks": [
+        "Fast checks"
+      ],
+      "site_check": "content / Preview build",
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbook-data-architecture",
+      "kind": "book",
+      "layer": "library",
+      "title": "Data Architecture Handbook",
+      "status": "active",
+      "catalog": "data-architecture-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-data-architecture/",
+      "checks": [
+        "Fast checks"
+      ],
+      "site_check": "content / Preview build",
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "handbook-data-engineering",
+      "kind": "book",
+      "layer": "library",
+      "title": "Data Engineering Handbook",
+      "status": "active",
+      "catalog": "data-engineering-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-data-engineering/",
+      "checks": [
+        "Fast checks"
+      ],
+      "site_check": "content / Preview build",
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "docforge-data-governance",
+      "kind": "cases",
+      "layer": "library",
+      "title": "Data governance cases",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-data-governance/",
+      "checks": [
+        "documents",
+        "Site build"
+      ],
+      "site_check": "Site build",
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
+      ],
+      "pack": "architecture",
+      "companion_of": "handbook-data-governance"
+    },
+    {
+      "name": "docforge-data-architecture",
+      "kind": "cases",
+      "layer": "library",
+      "title": "Data architecture cases",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-data-architecture/",
+      "checks": [
+        "documents",
+        "Site build"
+      ],
+      "site_check": "Site build",
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
+      ],
+      "pack": "architecture",
+      "companion_of": "handbook-data-architecture"
+    },
+    {
+      "name": "docforge-data-engineering",
+      "kind": "cases",
+      "layer": "library",
+      "title": "Data engineering cases",
+      "status": "active",
+      "site": "https://cesarcastrocuba.github.io/docforge-data-engineering/",
+      "checks": [
+        "documents",
+        "Site build"
+      ],
+      "site_check": "Site build",
+      "uses": [
+        "quarto",
+        "uv",
+        "coreforge",
+        "docforge"
+      ],
+      "pack": "architecture",
+      "companion_of": "handbook-data-engineering"
     }
   ]
 }

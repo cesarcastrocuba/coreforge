@@ -5,6 +5,12 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Registry: the three data books (`handbook-data-governance`, `handbook-data-architecture`,
+  `handbook-data-engineering`) and their case repositories (`docforge-data-governance`,
+  `docforge-data-architecture`, `docforge-data-engineering`), released as `v1.0.0` on 2026-12-27.
+
 ## [0.25.3] - 2026-12-26
 
 ### Added
