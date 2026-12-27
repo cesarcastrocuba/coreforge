@@ -57,6 +57,13 @@ NEW = {
     "docforge-enterprise-ai-governance": ["documents", SITE, *HYGIENE, *CONTENT],
     "docforge-ai-systems-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
     "docforge-ai-software-engineering": ["documents", SITE, *HYGIENE, *CONTENT],
+    # The data trilogy, released as 1.0.0 on 2026-12-27.
+    "handbook-data-governance": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-data-architecture": ["Fast checks", *HYGIENE, *CONTENT],
+    "handbook-data-engineering": ["Fast checks", *HYGIENE, *CONTENT],
+    "docforge-data-governance": ["documents", SITE, *HYGIENE, *CONTENT],
+    "docforge-data-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
+    "docforge-data-engineering": ["documents", SITE, *HYGIENE, *CONTENT],
 }
 PENDING = [
     # The common AI engine: active once its CI is green with a release that has this entry.
