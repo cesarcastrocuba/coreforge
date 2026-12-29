@@ -1075,10 +1075,18 @@
       "kind": "book",
       "layer": "library",
       "title": "Infrastructure Engineering Handbook",
-      "status": "pending",
-      "site": null,
+      "status": "active",
+      "catalog": "infrastructure-engineering-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-infrastructure-engineering/",
       "checks": [
         "Fast checks"
+      ],
+      "site_check": "content / Preview build",
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
       ]
     },
     {
