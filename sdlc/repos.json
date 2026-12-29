@@ -1003,6 +1003,89 @@
       ],
       "pack": "architecture",
       "companion_of": "handbook-data-engineering"
+    },
+    {
+      "name": "handbook-enterprise-cloud-strategy",
+      "kind": "book",
+      "layer": "library",
+      "title": "Enterprise Cloud Strategy Handbook",
+      "status": "active",
+      "catalog": "enterprise-cloud-strategy-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-enterprise-cloud-strategy/",
+      "checks": [
+        "Fast checks"
+      ],
+      "site_check": "content / Preview build",
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
+      ]
+    },
+    {
+      "name": "docforge-enterprise-cloud-strategy",
+      "kind": "cases",
+      "layer": "library",
+      "title": "Enterprise cloud strategy cases",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "documents",
+        "Site build"
+      ],
+      "pack": "architecture",
+      "companion_of": "handbook-enterprise-cloud-strategy"
+    },
+    {
+      "name": "handbook-cloud-network-architecture",
+      "kind": "book",
+      "layer": "library",
+      "title": "Cloud and Network Architecture Handbook",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "Fast checks"
+      ]
+    },
+    {
+      "name": "docforge-cloud-network-architecture",
+      "kind": "cases",
+      "layer": "library",
+      "title": "Cloud and network architecture cases",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "documents",
+        "Site build"
+      ],
+      "pack": "architecture",
+      "companion_of": "handbook-cloud-network-architecture"
+    },
+    {
+      "name": "handbook-infrastructure-engineering",
+      "kind": "book",
+      "layer": "library",
+      "title": "Infrastructure Engineering Handbook",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "Fast checks"
+      ]
+    },
+    {
+      "name": "docforge-infrastructure-engineering",
+      "kind": "cases",
+      "layer": "library",
+      "title": "Infrastructure engineering cases",
+      "status": "pending",
+      "site": null,
+      "checks": [
+        "documents",
+        "Site build"
+      ],
+      "pack": "architecture",
+      "companion_of": "handbook-infrastructure-engineering"
     }
   ]
 }
