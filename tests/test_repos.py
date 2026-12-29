@@ -64,12 +64,20 @@ NEW = {
     "docforge-data-governance": ["documents", SITE, *HYGIENE, *CONTENT],
     "docforge-data-architecture": ["documents", SITE, *HYGIENE, *CONTENT],
     "docforge-data-engineering": ["documents", SITE, *HYGIENE, *CONTENT],
+    # The cloud and infrastructure series: book 1 released as 1.0.0 on 2026-12-29.
+    "handbook-enterprise-cloud-strategy": ["Fast checks", *HYGIENE, *CONTENT],
 }
 PENDING = [
     # The common AI engine: active once its CI is green with a release that has this entry.
     "assistforge",
     "handbook-secure-software-delivery",
     "handbook-detection-response",
+    # The cloud and infrastructure series: active once each repository is released.
+    "docforge-enterprise-cloud-strategy",
+    "handbook-cloud-network-architecture",
+    "docforge-cloud-network-architecture",
+    "handbook-infrastructure-engineering",
+    "docforge-infrastructure-engineering",
 ]
 
 
