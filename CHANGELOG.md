@@ -11,6 +11,7 @@ use semantic versioning.
   (released as `v1.0.0`); its case repository and the books and case repositories of
   `cloud-network-architecture` and `infrastructure-engineering` are pending.
 - Registry: `handbook-cloud-network-architecture` is active (released as `v1.0.0`).
+- Registry: `handbook-infrastructure-engineering` is active (released as `v1.0.0`).
 - Registry: the three data books (`handbook-data-governance`, `handbook-data-architecture`,
   `handbook-data-engineering`) and their case repositories (`docforge-data-governance`,
   `docforge-data-architecture`, `docforge-data-engineering`), released as `v1.0.0` on 2026-12-27.
