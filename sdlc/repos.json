@@ -1042,10 +1042,18 @@
       "kind": "book",
       "layer": "library",
       "title": "Cloud and Network Architecture Handbook",
-      "status": "pending",
-      "site": null,
+      "status": "active",
+      "catalog": "cloud-network-architecture-handbook",
+      "site": "https://cesarcastrocuba.github.io/handbook-cloud-network-architecture/",
       "checks": [
         "Fast checks"
+      ],
+      "site_check": "content / Preview build",
+      "uses": [
+        "python",
+        "quarto",
+        "coreforge",
+        "handbookforge"
       ]
     },
     {
