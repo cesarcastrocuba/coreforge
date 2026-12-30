@@ -61,12 +61,12 @@
         "sha": "09aa957e6fbb7197fb54ceb9e0413ebf7c4419ab"
       },
       "diagramforge": {
-        "version": "v0.11.0",
-        "sha": "cb2a61d3fbbd93637c427eb544754b893b7fbb03"
+        "version": "v0.12.1",
+        "sha": "675bd5d338f3bab1becbf6f0a1b8730e11b19e46"
       },
       "docforge": {
-        "version": "v0.15.2",
-        "sha": "2aa986b10c7462144b6392eef004dc27ec10d2c9"
+        "version": "v0.16.0",
+        "sha": "3c0ff59221f9c765e011994ff6dced8f5d015f85"
       },
       "handbookforge": {
         "version": "v0.53.0",
