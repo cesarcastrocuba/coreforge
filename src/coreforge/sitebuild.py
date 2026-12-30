@@ -130,6 +130,24 @@ def html_block(block: str) -> str:
     return "\n```{=html}\n" + block + "\n```\n"
 
 
+def faq_cards(markdown: str) -> str:
+    """A FAQ page's questions as folding cards (DesignForge ``site-qa``), as on the platform's FAQ:
+    each ``### question`` under a ``## group``, or each ``## question`` of a page without groups,
+    with its answer inside. Code spans in a question stay code; the answers stay Markdown."""
+    level = "###" if re.search(r"^### ", markdown, re.M) else "##"
+    question = re.compile(rf"^{level} ([^\n]+)\n+(.*?)(?=^#{{2,3}} |\Z)", re.S | re.M)
+
+    def card(match: re.Match[str]) -> str:
+        title = re.sub(r"`([^`]+)`", r"<code>\1</code>", escape(match.group(1).strip(), quote=False))
+        anchor = slug(match.group(1))
+        return (
+            f'<details class="site-card site-qa" id="{anchor}">\n<summary>{title}</summary>\n\n'
+            f"{match.group(2).strip()}\n\n</details>\n\n"
+        )
+
+    return question.sub(card, markdown)
+
+
 # --------------------------------------------------------------------------- pages and links
 
 

@@ -184,6 +184,11 @@ DesignForge `DF-DEC-014`), and the site keeps its content.
   writes Status, Roadmap, Releases, Changelog, Decisions, Security, Licences and Reference >
   Dependencies and versions from the checkout and those facts; a page whose facts were not
   gathered says so. Only `STATUS.md`'s "What's next" and the decisions are written by hand.
+  Since `0.26.0` (`CF-DEC-019`) the pages take the platform's look: a *Description* heading first,
+  the register as rows that open with status chips (`decision_rows`), the roadmap's open work as
+  cards and what is done as a table (`roadmap_board`), one *What changed* line per release
+  (`release_summary`) and the workflows as health lights. The HTML uses DesignForge's Project parts
+  (`DF-DEC-017`, DesignForge `0.21.0` or later).
 
 Both modules need only the standard library.
 
@@ -191,7 +196,8 @@ Both modules need only the standard library.
 way, moved from DiagramForge's builder (DiagramForge `DG-DEC-008`):
 
 - `split_sections`, `slug`, `page_description`, `first_sentence`, `demote`, `header` and
-  `html_block` read a Markdown page and write a Quarto front matter.
+  `html_block` read a Markdown page and write a Quarto front matter. `faq_cards` folds a FAQ's
+  questions into cards under their groups, as on the platform's FAQ (`CF-DEC-019`).
 - `Docs(root, repository, root_pages=, generated=, generated_pages=, internal=, special=)` says
   which repository files are pages of the site: `published(path)` gives a file's site path,
   `rewrite(text, source, here, target=)` turns the links of a page into site addresses (any other

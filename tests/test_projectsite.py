@@ -86,6 +86,8 @@ def test_pages_come_from_the_checkout_and_say_what_was_not_checked(project, tmp_
         "reference/dependencies.qmd",
     ]
     status = pages[tmp_path / "site" / "project/status.qmd"]
+    for page in pages.values():
+        assert "## Description {#description}" in page
     assert "| Version in `main` | 1.2.3 |" in status and "Ship the template." in status
     assert "Not checked in this build" in status
     assert "### Added" in pages[tmp_path / "site" / "project/changelog.qmd"]
@@ -114,8 +116,55 @@ def test_roadmap_rows_name_the_product_and_link_the_platform(project):
         },
     }
     page = ps.roadmap_page(project, facts)
-    assert "## Planned" in page and "## Done" not in page
-    assert "(https://cesarcastrocuba.github.io/forge-platform/testing.html)" in page
+    assert page.count("## Description") == 1
+    assert '<section class="site-col site-col-planned">' in page and "## Done" not in page
+    assert 'href="https://cesarcastrocuba.github.io/forge-platform/testing.html"' in page
+
+
+def test_done_rows_are_a_table_newest_first_with_the_rest_folded(project):
+    rows = [
+        {"column": "Done", "work": f"Work {n}", "repositories": "Forge", "state": "ok", "day": f"2026-12-{n:02d}"}
+        for n in range(1, 11)
+    ]
+    page = ps.roadmap_page(project, {"gathered": "now", "roadmap": {"rows": rows}})
+    assert "## Done" in page and "Open work" not in page
+    assert page.index("Work 10") < page.index("Work 9") and "Show the other 2 done rows" in page
+
+
+def test_decisions_are_rows_that_open_with_status_filters(project):
+    register = (
+        "Lead.\n\n| ID | Status | Decision | Rationale |\n| --- | --- | --- | --- |\n"
+        "| FG-DEC-001 | Approved | Owner decision 2026-12-01 (card): use `it`. More. | Simple. |\n"
+        "| FG-DEC-002 | Proposed | Owner request 2026-12-02: try [this](a.md). | Faster. |\n"
+    )
+    html = ps.decision_rows(register)
+    assert html.index("FG-DEC-002") < html.index("FG-DEC-001")
+    assert 'data-site-filter="Approved"' in html and "All · 2" in html
+    assert "<code>it</code>" in html and "<strong>Why:</strong> Simple." in html
+    assert '<span class="site-dec-text">Use <code>it</code>.</span>' in html and "\n" not in html.strip("`{=html}\n")
+
+
+def test_links_inside_the_decision_rows_point_to_github(project):
+    (project.root / "docs" / "decisions.md").write_text(
+        "# Decisions\n\n| Id | Status | Decision |\n|---|---|---|\n"
+        "| FG-DEC-001 | Approved | Use the contract ([`contract.md`](contract.md)). |\n",
+        encoding="utf-8",
+    )
+    page = ps.decisions_page(project, {"gathered": "now", "decisions": {}})
+    assert 'href="https://github.com/cesarcastrocuba/forge/blob/main/docs/contract.md"' in page
+    assert 'href="contract.md"' not in page
+
+
+def test_a_decision_preamble_with_quotes_and_colons_is_left_out():
+    text = 'Owner approvals 2026-12-30 (sketch: "do it: all", card "A"): the catalogue grows. More.'
+    assert ps._decision_first(text) == "The catalogue grows."
+    assert ps._decision_first("Use it. More.") == "Use it."
+
+
+def test_release_summary_is_the_first_item_without_headings():
+    notes = "### Fixed\n\n- units: the key stands beside the columns,\n  one entry per line.\n- Other."
+    assert ps.release_summary(notes) == "The key stands beside the columns, one entry per line."
+    assert ps.release_summary("feat: a thing by @me in https://x/pull/3") == "A thing"
 
 
 def test_giscus_waits_for_discussions_and_the_app(project):
@@ -204,11 +253,19 @@ def test_every_page_shows_the_gathered_facts(project, tmp_path):
     ]
     text = {p.relative_to(tmp_path).as_posix(): page for p, page in ps.project_pages(project, tmp_path, facts).items()}
     roadmap = text["project/roadmap.qmd"]
-    assert "| Pages ([Testing](https://cesarcastrocuba.github.io/forge-platform/testing.html))" in roadmap
+    assert 'Pages (<a href="https://cesarcastrocuba.github.io/forge-platform/testing.html">Testing</a>)' in roadmap
     assert "Books" not in roadmap
-    assert "[v1.2.3](https://github.com/x/forge/releases/tag/v1.2.3) | 2026-12-18 |" in text["project/releases.qmd"]
+    assert (
+        "[v1.2.3](https://github.com/x/forge/releases/tag/v1.2.3) | 2026\u201112\u201118 | A page. |"
+        in text["project/releases.qmd"]
+    )
     status = text["project/status.qmd"]
-    assert "| Commits on `main` since v1.2.3 | 3 |" in status and "[#7]" in status and "(r1)" in status
+    assert (
+        "| Commits on `main` since v1.2.3 | 3 |" in status
+        and "[#7]" in status
+        and 'href="r1"' in status
+        and "site-dot-ok" in status
+    )
     changelog = text["project/changelog.qmd"]
     assert "### Notes" in changelog and "A thing." in changelog
     decisions = text["project/decisions.qmd"]

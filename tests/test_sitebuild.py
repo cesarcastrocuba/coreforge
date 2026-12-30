@@ -175,3 +175,15 @@ def test_chrome_script_not_found_and_write_files(tmp_path):
     assert "This page is not on the CoreForge site." in page and "index.qmd" in page
     assert sb.write_files(tmp_path, {"a/b.md": "x", "c.txt": "y"}) == 2
     assert (tmp_path / "a" / "b.md").read_text(encoding="utf-8") == "x"
+
+
+def test_faq_questions_fold_into_cards_under_their_groups():
+    from coreforge.sitebuild import faq_cards
+
+    text = "Lead.\n\n## Using it\n\n### Can I use `x`?\n\nYes, see [x](x.md).\n\n### Why?\n\nBecause.\n"
+    out = faq_cards(text)
+    assert "## Using it" in out and "###" not in out
+    assert '<details class="site-card site-qa" id="can-i-use-x">\n<summary>Can I use <code>x</code>?</summary>' in out
+    assert "Yes, see [x](x.md).\n\n</details>" in out
+    flat = faq_cards("## One?\n\nA.\n\n## Two?\n\nB.\n")
+    assert flat.count("<details") == 2 and "## " not in flat
