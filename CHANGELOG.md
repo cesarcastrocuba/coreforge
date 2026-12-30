@@ -5,6 +5,17 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.27.0] - 2026-12-30
+
+### Added
+
+- The Forge Platform site draws its Decisions and Roadmap with CoreForge's functions instead of its
+  own copy (`CF-DEC-019`): `projectsite.decision_rows(register, groups=..., label=...)` groups the
+  rows by the platform's topics, and `projectsite.roadmap_board(..., headings=False,
+  state_label=...)` returns raw blocks for a page with its own heading. A card whose row counts its
+  conditions (`met` of `total`, in the platform's `roadmap.json`) shows a progress bar, on every
+  forge's Roadmap page too (DesignForge `0.22.0`).
+
 ## [0.26.0] - 2026-12-30
 
 ### Changed

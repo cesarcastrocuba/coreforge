@@ -457,9 +457,11 @@ def _decision_first(text: str) -> str:
     return first_sentence(first[:1].upper() + first[1:] + ".", 220)
 
 
-def decision_rows(register: str) -> str:
+def decision_rows(register: str, groups: Mapping[str, str] | None = None, label: str = "Status") -> str:
     """A register's table as rows that open (id, date, status, first sentence; the whole decision
-    and its rationale inside), newest first, with status chips that filter them."""
+    and its rationale inside), newest first, with status chips that filter them. ``groups`` maps a
+    decision id to its own group instead (the platform's topics, ``Other`` when a row has none);
+    ``label`` names that column."""
     rows: list[str] = []
     counts: dict[str, int] = {}
     for cells in table_rows(register):
@@ -467,7 +469,11 @@ def decision_rows(register: str) -> str:
             continue
         ident, status, text = cells[0], cells[1], cells[2]
         rationale = cells[3] if len(cells) > 3 else ""
-        kind = re.split(r"[ (]", status, maxsplit=1)[0] or "Other"
+        kind = (
+            str(groups.get(ident, "Other"))
+            if groups is not None
+            else re.split(r"[ (]", status, maxsplit=1)[0] or "Other"
+        )
         counts[kind] = counts.get(kind, 0) + 1
         day = re.search(r"\d{4}-\d{2}-\d{2}", text)
         why = f"<p><strong>Why:</strong> {inline(rationale)}</p>" if rationale else ""
@@ -488,7 +494,10 @@ def decision_rows(register: str) -> str:
         f"{escape(name)} · {count}</button>"
         for name, count in sorted(counts.items())
     )
-    head = '<div class="site-dec-head" aria-hidden="true"><span>Id</span><span>Date</span><span>Status</span><span>Decision</span></div>'
+    head = (
+        '<div class="site-dec-head" aria-hidden="true"><span>Id</span><span>Date</span>'
+        f"<span>{escape(label)}</span><span>Decision</span></div>"
+    )
     return html_block(
         f'<div data-site-filter-scope><div class="site-filter">{chips}</div>'
         f'<div class="site-dec-table">{head}{"".join(rows)}</div></div>'
@@ -573,9 +582,19 @@ def roadmap_page(project: Project, facts: Facts) -> str:
     return page
 
 
-def roadmap_board(rows: list[Mapping[str, Any]], platform: str, shown: int = 8) -> str:
+def roadmap_board(
+    rows: list[Mapping[str, Any]],
+    platform: str,
+    shown: int = 8,
+    *,
+    headings: bool = True,
+    state_label: str = "State",
+) -> str:
     """The platform's roadmap look: the work in progress, blocked or planned as cards, each with its
-    state inside, then what is done as a table, newest first."""
+    state inside (and a progress bar when a row says how many of its conditions are ``met`` of its
+    ``total``), then what is done as a table, newest first. With ``headings`` the two parts are
+    sections *Open work* and *Done*; without, raw blocks for a page that has its own heading (the
+    platform's Roadmap), the done table under a *Done* eyebrow."""
     columns = ""
     for column in ("In progress", "Blocked", "Planned"):
         mine = [r for r in rows if r.get("column") == column]
@@ -584,7 +603,8 @@ def roadmap_board(rows: list[Mapping[str, Any]], platform: str, shown: int = 8) 
         cards = "".join(
             f'<article class="site-card site-task"><h3>{inline(site_links(str(r["work"]), platform))}</h3>'
             f'<p class="site-note">{inline(r.get("repositories", ""))}</p>'
-            f"<details><summary>State</summary><p>{inline(r.get('state', ''))}</p></details></article>"
+            f"{_progress(r)}"
+            f"<details><summary>{escape(state_label)}</summary><p>{inline(r.get('state', ''))}</p></details></article>"
             for r in mine
         )
         key = column.lower().replace(" ", "-")
@@ -592,7 +612,8 @@ def roadmap_board(rows: list[Mapping[str, Any]], platform: str, shown: int = 8) 
             f'<section class="site-col site-col-{key}"><header><b>{escape(column)}</b><span>{len(mine)}</span></header>'
             f"{cards}</section>"
         )
-    page = f"\n## Open work {{#open}}\n{html_block(f'<div class="site-board">{columns}</div>')}" if columns else ""
+    board = f'<div class="site-board">{columns}</div>' if columns else ""
+    page = (f"\n## Open work {{#open}}\n{html_block(board)}" if headings else html_block(board)) if board else ""
     done = sorted((r for r in rows if r.get("column") == "Done"), key=lambda r: str(r.get("day") or ""), reverse=True)
     if done:
 
@@ -614,8 +635,25 @@ def roadmap_board(rows: list[Mapping[str, Any]], platform: str, shown: int = 8) 
                 f'<details class="site-more"><summary>Show the other {len(done) - shown} done rows</summary>'
                 f"{table(done[shown:])}</details>"
             )
-        page += f"\n## Done {{#done}}\n{html_block(block)}"
+        if headings:
+            page += f"\n## Done {{#done}}\n{html_block(block)}"
+        else:
+            page += html_block(
+                f'<div class="site-board-wrap"><p class="site-eyebrow">Done · {len(done)}</p>{block}</div>'
+            )
     return page
+
+
+def _progress(row: Mapping[str, Any]) -> str:
+    """A card's progress bar, when its row counts its conditions (``met`` of ``total``)."""
+    met, total = row.get("met"), row.get("total")
+    if not isinstance(met, int) or not isinstance(total, int) or total <= 0:
+        return ""
+    share = round(100 * met / total)
+    return (
+        f'<div class="site-bar" role="img" aria-label="{met} of {total} conditions met"><span style="width:{share}%"></span></div>'
+        f'<p class="site-bar-text">{met} of {total} done</p>'
+    )
 
 
 def releases_page(project: Project, facts: Facts) -> str:
