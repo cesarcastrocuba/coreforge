@@ -784,6 +784,8 @@ def decisions_page(project: Project, facts: Facts) -> str:
     path = project.root / "docs" / "decisions.md"
     if path.is_file():
         text = re.sub(r"\A#\s+.+?\n+", "", path.read_text(encoding="utf-8")).strip()
+        # The rows are raw HTML, which the site's link rewriting never reads: links go to GitHub first.
+        text = absolute_links(project, text, project.repo)
         own = decision_rows(text)
         if own:
             # The register's own prose stays (a lead, how to record a decision); its table becomes the rows.
@@ -792,7 +794,7 @@ def decisions_page(project: Project, facts: Facts) -> str:
             before = "\n".join(lines[: table[0]]).strip()
             after = "\n".join(lines[table[-1] + 1 :]).strip()
             page += f"\n## {name}'s register\n\n" + (before + "\n" if before else "") + own
-            page += ("\n" + demote(absolute_links(project, after, project.repo), 3) + "\n") if after else ""
+            page += ("\n" + demote(after, 3) + "\n") if after else ""
         else:
             page += f"\n## {name}'s register\n\n" + demote(text, 3) + "\n"
     page += f"\n## Decisions elsewhere that name {name}\n\n"

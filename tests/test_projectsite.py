@@ -144,6 +144,17 @@ def test_decisions_are_rows_that_open_with_status_filters(project):
     assert '<span class="site-dec-text">Use <code>it</code>.</span>' in html and "\n" not in html.strip("`{=html}\n")
 
 
+def test_links_inside_the_decision_rows_point_to_github(project):
+    (project.root / "docs" / "decisions.md").write_text(
+        "# Decisions\n\n| Id | Status | Decision |\n|---|---|---|\n"
+        "| FG-DEC-001 | Approved | Use the contract ([`contract.md`](contract.md)). |\n",
+        encoding="utf-8",
+    )
+    page = ps.decisions_page(project, {"gathered": "now", "decisions": {}})
+    assert 'href="https://github.com/cesarcastrocuba/forge/blob/main/docs/contract.md"' in page
+    assert 'href="contract.md"' not in page
+
+
 def test_a_decision_preamble_with_quotes_and_colons_is_left_out():
     text = 'Owner approvals 2026-12-30 (sketch: "do it: all", card "A"): the catalogue grows. More.'
     assert ps._decision_first(text) == "The catalogue grows."
