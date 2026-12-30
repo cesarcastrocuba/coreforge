@@ -144,6 +144,12 @@ def test_decisions_are_rows_that_open_with_status_filters(project):
     assert '<span class="site-dec-text">Use <code>it</code>.</span>' in html and "\n" not in html.strip("`{=html}\n")
 
 
+def test_a_decision_preamble_with_quotes_and_colons_is_left_out():
+    text = 'Owner approvals 2026-12-30 (sketch: "do it: all", card "A"): the catalogue grows. More.'
+    assert ps._decision_first(text) == "The catalogue grows."
+    assert ps._decision_first("Use it. More.") == "Use it."
+
+
 def test_release_summary_is_the_first_item_without_headings():
     notes = "### Fixed\n\n- units: the key stands beside the columns,\n  one entry per line.\n- Other."
     assert ps.release_summary(notes) == "The key stands beside the columns, one entry per line."

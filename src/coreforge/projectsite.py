@@ -428,11 +428,30 @@ def release_summary(body: str, limit: int = 160) -> str:
     return text
 
 
+def _preamble_end(text: str) -> int:
+    """Where a decision's preamble ("Owner approval <date> (card "…: …"), …: ") ends: the first
+    colon outside parentheses and quotes, or 0 when the text has no such preamble."""
+    if not re.match(r"(Owner|Rule of)\b", text):
+        return 0
+    depth, quoted = 0, False
+    for index, char in enumerate(text[:900]):
+        if char in '"“”':
+            quoted = not quoted if char == '"' else char == "“"
+        elif quoted:
+            continue
+        elif char == "(":
+            depth += 1
+        elif char == ")":
+            depth = max(0, depth - 1)
+        elif char == ":" and depth == 0 and text[index + 1 : index + 2] == " ":
+            return index + 2
+    return 0
+
+
 def _decision_first(text: str) -> str:
     """A decision's first sentence without its "Owner decision <date> (...)" preamble."""
-    body = re.sub(
-        r"^(Owner (?:decision|approval|request|review|choice|question)[^:]*|Rule of [^:]+): ", "", text.strip()
-    )
+    text = text.strip()
+    body = text[_preamble_end(text) :]
     body = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", body).replace("**", "")
     first = body.partition(". ")[0].rstrip(".")
     return first_sentence(first[:1].upper() + first[1:] + ".", 220)
