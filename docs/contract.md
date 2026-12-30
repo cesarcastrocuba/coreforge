@@ -188,7 +188,10 @@ DesignForge `DF-DEC-014`), and the site keeps its content.
   the register as rows that open with status chips (`decision_rows`), the roadmap's open work as
   cards and what is done as a table (`roadmap_board`), one *What changed* line per release
   (`release_summary`) and the workflows as health lights. The HTML uses DesignForge's Project parts
-  (`DF-DEC-017`, DesignForge `0.21.0` or later).
+  (`DF-DEC-017`, DesignForge `0.21.0` or later). Since `0.27.0` the Forge Platform site draws its
+  own Decisions and Roadmap with the same functions: `decision_rows(register, groups=..., label=...)`
+  groups rows by topic, and `roadmap_board(..., headings=False)` gives raw blocks with a progress bar
+  on each card whose row counts its conditions (`met`, `total`; DesignForge `0.22.0` or later).
 
 Both modules need only the standard library.
 

@@ -283,3 +283,26 @@ def test_dependencies_read_the_installed_packages():
     deps = ps.dependencies("pytest")
     assert deps and deps[0]["direct"] and all(d["version"] for d in deps)
     assert ps.dependencies("") == [] and ps.dependencies("no-such-distribution-x") == []
+
+
+def test_decision_rows_can_group_by_topic():
+    register = (
+        "| ID | Status | Decision | Rationale |\n| --- | --- | --- | --- |\n"
+        "| FG-DEC-001 | Approved | Owner decision 2026-12-01: one. | A. |\n"
+        "| FG-DEC-002 | Approved | Owner decision 2026-12-02: two. | B. |\n"
+    )
+    html = ps.decision_rows(register, groups={"FG-DEC-001": "Sites"}, label="Topic")
+    assert "<span>Topic</span>" in html and 'data-site-filter="Sites"' in html
+    assert 'data-site-filter="Other"' in html and 'data-site-filter="Approved"' not in html
+
+
+def test_roadmap_board_draws_progress_and_can_leave_out_headings():
+    rows = [
+        {"column": "In progress", "work": "Ship", "repositories": "A", "state": "half", "met": 1, "total": 2},
+        {"column": "Done", "work": "Old", "repositories": "B", "state": "ok", "day": "2026-12-01"},
+    ]
+    page = ps.roadmap_board(rows, "", headings=False, state_label="Conditions")
+    assert '<span style="width:50%"></span>' in page and "1 of 2 done" in page
+    assert "<summary>Conditions</summary>" in page and "## " not in page
+    assert '<p class="site-eyebrow">Done · 1</p>' in page
+    assert "## Open work" in ps.roadmap_board(rows, "") and "width:" not in ps.roadmap_board(rows[1:], "")
