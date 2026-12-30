@@ -53,12 +53,12 @@
     },
     "forges": {
       "coreforge": {
-        "version": "v0.26.0",
-        "sha": "4611fff47cab4dd7b6344f7c7bde6b3472fa56cd"
+        "version": "v0.27.0",
+        "sha": "1bdb39e9c0501011e3117ad0e34add2dd257ca49"
       },
       "designforge": {
-        "version": "v0.21.0",
-        "sha": "c7f0eb71f7de4528a7019f4c1791b174964dc042"
+        "version": "v0.22.0",
+        "sha": "075193835cd86a1839facf19c65e6bc2646c8ec7"
       },
       "diagramforge": {
         "version": "v0.12.1",
