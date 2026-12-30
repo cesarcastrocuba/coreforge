@@ -631,7 +631,8 @@ def releases_page(project: Project, facts: Facts) -> str:
         page += "\n## Releases {#releases}\n\n| Version | Date | What changed |\n|---|---|---|\n"
         for release in releases:
             summary = release_summary(release["notes"]) if release["notes"] else ""
-            page += f"| [{cell(release['tag'])}]({release['url']}) | {release['date']} | {cell(summary)} |\n"
+            day = release["date"].replace("-", "\u2011")  # non-breaking hyphens: the date stays on one line
+            page += f"| [{cell(release['tag'])}]({release['url']}) | {day} | {cell(summary)} |\n"
         page += (
             f"\nThe whole notes of each release are on the [Changelog](changelog.qmd) and "
             f"[on GitHub]({project.repository}/releases).\n"

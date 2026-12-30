@@ -245,7 +245,7 @@ def test_every_page_shows_the_gathered_facts(project, tmp_path):
     assert 'Pages (<a href="https://cesarcastrocuba.github.io/forge-platform/testing.html">Testing</a>)' in roadmap
     assert "Books" not in roadmap
     assert (
-        "[v1.2.3](https://github.com/x/forge/releases/tag/v1.2.3) | 2026-12-18 | A page. |"
+        "[v1.2.3](https://github.com/x/forge/releases/tag/v1.2.3) | 2026\u201112\u201118 | A page. |"
         in text["project/releases.qmd"]
     )
     status = text["project/status.qmd"]
