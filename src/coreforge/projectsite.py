@@ -382,6 +382,100 @@ def cell(text: Any) -> str:
     return str(text).replace("|", "\\|").replace("\n", " ")
 
 
+def described(lead: str) -> str:
+    """A Project page opens with a Description heading over its lead sentence, as the platform's
+    pages do (forge-platform site review, 2026-12-29)."""
+    return f"## Description {{#description}}\n\n{lead}\n"
+
+
+def inline(text: str) -> str:
+    """A Markdown cell as HTML: code spans, bold and links; everything else escaped. A newline would
+    end Pandoc's raw block, so there is none."""
+    out = escape(" ".join(str(text).split()), quote=False)
+    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+    out = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
+    out = re.sub(r"&lt;(https://[^&\s]+)&gt;", r'<a href="\1">\1</a>', out)
+    return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', out)
+
+
+def html_block(block: str) -> str:
+    """Raw HTML for a Quarto page."""
+    return "\n```{=html}\n" + block + "\n```\n"
+
+
+def release_summary(body: str, limit: int = 160) -> str:
+    """The first paragraph or bullet of release notes, without headings, as one plain line (the
+    platform's *What changed*, forge-platform ``build_pages.release_summary``)."""
+    item: list[str] = []
+    for line in body.splitlines():
+        text = line.strip()
+        if item and (not text or text.startswith(("#", "- ", "* ", "|"))):
+            break
+        if not text or text.startswith(("#", "<!--", "|", "---")):
+            continue
+        item.append(re.sub(r"^[-*] ", "", text))
+    text = " ".join(item)
+    text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text).replace("**", "")
+    # GitHub's generated notes: "fix: what changed by @someone in https://…/pull/3".
+    text = re.sub(r"\s+by @\S+ in https?://\S+", "", text)
+    text = re.sub(r"^[a-z]+(?:\([^)]*\))?!?:\s+", "", text)
+    text = text[:1].upper() + text[1:]
+    if len(text) > limit:
+        cut = text[: limit - 1].rsplit(" ", 1)[0].rstrip(",;:( ")
+        if cut.count("`") % 2:
+            cut = cut[: cut.rfind("`")].rstrip(",;:( ")
+        text = cut + "…"
+    return text
+
+
+def _decision_first(text: str) -> str:
+    """A decision's first sentence without its "Owner decision <date> (...)" preamble."""
+    body = re.sub(
+        r"^(Owner (?:decision|approval|request|review|choice|question)[^:]*|Rule of [^:]+): ", "", text.strip()
+    )
+    body = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", body).replace("**", "")
+    first = body.partition(". ")[0].rstrip(".")
+    return first_sentence(first[:1].upper() + first[1:] + ".", 220)
+
+
+def decision_rows(register: str) -> str:
+    """A register's table as rows that open (id, date, status, first sentence; the whole decision
+    and its rationale inside), newest first, with status chips that filter them."""
+    rows: list[str] = []
+    counts: dict[str, int] = {}
+    for cells in table_rows(register):
+        if len(cells) < 3 or not re.fullmatch(r"[A-Z]+-DEC-\d+", cells[0]):
+            continue
+        ident, status, text = cells[0], cells[1], cells[2]
+        rationale = cells[3] if len(cells) > 3 else ""
+        kind = re.split(r"[ (]", status, maxsplit=1)[0] or "Other"
+        counts[kind] = counts.get(kind, 0) + 1
+        day = re.search(r"\d{4}-\d{2}-\d{2}", text)
+        why = f"<p><strong>Why:</strong> {inline(rationale)}</p>" if rationale else ""
+        rows.append(
+            f'<details class="site-dec-row" id="{ident.lower()}" data-filter-value="{escape(kind)}"><summary>'
+            f'<span class="site-dec-id">{escape(ident)}</span><span class="site-dec-day">{day.group(0) if day else "—"}</span>'
+            f'<span class="site-dec-status">{escape(kind)}</span><span class="site-dec-text">{inline(_decision_first(text))}</span>'
+            f'</summary><div class="site-dec-body"><p><strong>{inline(status)}.</strong> {inline(text)}</p>{why}</div></details>'
+        )
+    if not rows:
+        return ""
+    rows.reverse()
+    chips = (
+        f'<button type="button" class="site-chip" data-site-filter="" aria-pressed="true">All · {len(rows)}</button>'
+    )
+    chips += "".join(
+        f'<button type="button" class="site-chip" data-site-filter="{escape(name)}" aria-pressed="false">'
+        f"{escape(name)} · {count}</button>"
+        for name, count in sorted(counts.items())
+    )
+    head = '<div class="site-dec-head" aria-hidden="true"><span>Id</span><span>Date</span><span>Status</span><span>Decision</span></div>'
+    return html_block(
+        f'<div data-site-filter-scope><div class="site-filter">{chips}</div>'
+        f'<div class="site-dec-table">{head}{"".join(rows)}</div></div>'
+    )
+
+
 def gathered(facts: Facts, key: str, source: str) -> str:
     """The line under a page's facts: when they were gathered, or that they were not."""
     if key in facts:
@@ -443,22 +537,14 @@ def roadmap_page(project: Project, facts: Facts) -> str:
         f"The work planned for {name}: its rows of the platform's roadmap, with the state "
         "computed from releases and pull requests, and what comes next.",
     )
-    page += (
+    page += described(
         f"{name}'s work is planned on the [platform's roadmap]({platform}roadmap.html), which "
         "spans every repository. Each row's state is computed from releases, pull requests and pins "
-        f"at every build (forge-platform `PLAT-DEC-011`); the rows that touch {name} are below.\n"
+        f"at every build (forge-platform `PLAT-DEC-011`); the rows that touch {name} are below."
     )
     rows = [r for r in (facts.get("roadmap") or {}).get("rows", []) if _belongs(project, r)]
     if rows:
-        for column in ("In progress", "Blocked", "Planned", "Done"):
-            mine = [r for r in rows if r.get("column") == column]
-            if not mine:
-                continue
-            page += f"\n## {column}\n\n| Work | Repositories | State |\n|---|---|---|\n"
-            page += "".join(
-                f"| {cell(site_links(r['work'], platform))} | {cell(r['repositories'])} | {cell(r['state'])} |\n"
-                for r in mine
-            )
+        page += roadmap_board(rows, platform)
     elif "roadmap" in facts:
         page += f"\nNo row of the platform's roadmap names {name} today.\n"
     page += gathered(facts, "roadmap", "the platform's roadmap.json")
@@ -468,20 +554,69 @@ def roadmap_page(project: Project, facts: Facts) -> str:
     return page
 
 
+def roadmap_board(rows: list[Mapping[str, Any]], platform: str, shown: int = 8) -> str:
+    """The platform's roadmap look: the work in progress, blocked or planned as cards, each with its
+    state inside, then what is done as a table, newest first."""
+    columns = ""
+    for column in ("In progress", "Blocked", "Planned"):
+        mine = [r for r in rows if r.get("column") == column]
+        if not mine:
+            continue
+        cards = "".join(
+            f'<article class="site-card site-task"><h3>{inline(site_links(str(r["work"]), platform))}</h3>'
+            f'<p class="site-note">{inline(r.get("repositories", ""))}</p>'
+            f"<details><summary>State</summary><p>{inline(r.get('state', ''))}</p></details></article>"
+            for r in mine
+        )
+        key = column.lower().replace(" ", "-")
+        columns += (
+            f'<section class="site-col site-col-{key}"><header><b>{escape(column)}</b><span>{len(mine)}</span></header>'
+            f"{cards}</section>"
+        )
+    page = f"\n## Open work {{#open}}\n{html_block(f'<div class="site-board">{columns}</div>')}" if columns else ""
+    done = sorted((r for r in rows if r.get("column") == "Done"), key=lambda r: str(r.get("day") or ""), reverse=True)
+    if done:
+
+        def table(entries: list[Mapping[str, Any]]) -> str:
+            body = "".join(
+                f"<tr><td>{escape(str(r.get('day') or '—'))}</td><td><details><summary>"
+                f"{inline(site_links(str(r['work']), platform))}</summary><p>{inline(r.get('state', ''))}</p></details></td>"
+                f"<td>{inline(r.get('repositories', ''))}</td></tr>"
+                for r in entries
+            )
+            return (
+                '<table class="site-done"><thead><tr><th>Done</th><th>Work</th><th>Repositories</th></tr></thead>'
+                f"<tbody>{body}</tbody></table>"
+            )
+
+        block = table(done[:shown])
+        if len(done) > shown:
+            block += (
+                f'<details class="site-more"><summary>Show the other {len(done) - shown} done rows</summary>'
+                f"{table(done[shown:])}</details>"
+            )
+        page += f"\n## Done {{#done}}\n{html_block(block)}"
+    return page
+
+
 def releases_page(project: Project, facts: Facts) -> str:
     page = header(
         "Releases", f"Every {project.title} release: version, date and notes, read from GitHub at each build."
     )
-    page += (
-        f"Each release is a Git tag with its notes on GitHub; callers pin {project.title} by the tag's commit. "
-        f"[All releases on GitHub]({project.repository}/releases).\n"
+    page += described(
+        f"Every {project.title} release: version, date and what changed, read from GitHub at each build. "
+        f"Each release is a Git tag with its notes; callers pin {project.title} by the tag's commit."
     )
     releases = facts.get("releases") or []
     if releases:
-        page += "\n| Version | Date | Notes |\n|---|---|---|\n"
+        page += "\n## Releases {#releases}\n\n| Version | Date | What changed |\n|---|---|---|\n"
         for release in releases:
-            first = first_sentence(" ".join(release["notes"].split()), 160) if release["notes"] else ""
-            page += f"| [{cell(release['tag'])}]({release['url']}) | {release['date']} | {cell(first)} |\n"
+            summary = release_summary(release["notes"]) if release["notes"] else ""
+            page += f"| [{cell(release['tag'])}]({release['url']}) | {release['date']} | {cell(summary)} |\n"
+        page += (
+            f"\nThe whole notes of each release are on the [Changelog](changelog.qmd) and "
+            f"[on GitHub]({project.repository}/releases).\n"
+        )
     page += gathered(facts, "releases", "GitHub's releases")
     return page
 
@@ -497,6 +632,10 @@ def _conclusion(text: str) -> str:
     return names.get(text, text or "unknown")
 
 
+def _light(conclusion: str) -> str:
+    return {"success": "ok", "failure": "fail", "timed_out": "fail"}.get(conclusion, "other")
+
+
 def status_page(project: Project, facts: Facts, deps: list[dict[str, Any]] | None = None) -> str:
     page = header(
         "Status",
@@ -505,7 +644,11 @@ def status_page(project: Project, facts: Facts, deps: list[dict[str, Any]] | Non
     )
     releases = facts.get("releases") or []
     since = facts.get("since_release")
-    page += "## At a glance\n\n| Fact | Value |\n|---|---|\n"
+    page += described(
+        f"Where {project.title} stands now: version, latest release, the health of its workflows on "
+        "`main`, open pull requests and the forges it pins, gathered at each build."
+    )
+    page += "\n## At a glance\n\n| Fact | Value |\n|---|---|\n"
     page += f"| Version in `main` | {version(project)} |\n"
     if releases:
         latest = releases[0]
@@ -515,13 +658,16 @@ def status_page(project: Project, facts: Facts, deps: list[dict[str, Any]] | Non
     if "pulls" in facts:
         page += f"| Open pull requests | {len(facts['pulls'])} |\n"
     page += gathered(facts, "releases", "GitHub")
-    page += "\n## Checks on main\n\n"
+    page += "\n## Health {#health}\n\n"
     if facts.get("runs"):
-        page += "The latest finished run of each workflow on `main`.\n\n| Workflow | Result | Date |\n|------|--|--|\n"
-        page += "".join(
-            f"| {cell(r['workflow'])} | [{_conclusion(r['conclusion'])}]({r['url']}) | {r['date']} |\n"
+        page += "The latest finished run of each workflow on `main`.\n"
+        lights = "".join(
+            f'<li><span class="site-dot site-dot-{_light(r["conclusion"])}" aria-hidden="true"></span>'
+            f'<a href="{escape(str(r["url"]))}">{escape(str(r["workflow"]))}</a> {_conclusion(r["conclusion"])}'
+            f"<span>{escape(str(r['date']))}</span></li>"
             for r in facts["runs"]
         )
+        page += html_block(f'<ul class="site-health">{lights}</ul>')
     page += gathered(facts, "runs", "GitHub Actions")
     page += "\n## Open pull requests\n\n"
     if facts.get("pulls"):
@@ -583,6 +729,13 @@ def changelog_page(project: Project, facts: Facts) -> str:
     page = header(
         "Changelog", f"What changed in {project.title}: the changes not released yet, then the notes of each release."
     )
+    page += (
+        described(
+            f"What changed in {project.title}: the changes not released yet, then the notes of each release, "
+            "newest first. The short list of releases is on [Releases](releases.qmd)."
+        )
+        + "\n"
+    )
     path = project.root / "CHANGELOG.md"
     if path.is_file():
         text = path.read_text(encoding="utf-8")
@@ -604,10 +757,24 @@ def decisions_page(project: Project, facts: Facts) -> str:
         f"The decisions that shape {name}: its own register, then the decisions of the "
         f"other forges and the platform that name {name}.",
     )
+    page += described(
+        f"The decisions that shape {name}: its own register, newest first (open a row for the whole "
+        f"decision and why), then the decisions of the other forges and the platform that name {name}."
+    )
     path = project.root / "docs" / "decisions.md"
     if path.is_file():
-        text = re.sub(r"\A#\s+.+?\n+", "", path.read_text(encoding="utf-8"))
-        page += f"## {name}'s register\n\n" + demote(text.strip(), 3) + "\n"
+        text = re.sub(r"\A#\s+.+?\n+", "", path.read_text(encoding="utf-8")).strip()
+        own = decision_rows(text)
+        if own:
+            # The register's own prose stays (a lead, how to record a decision); its table becomes the rows.
+            lines = text.splitlines()
+            table = [i for i, line in enumerate(lines) if line.startswith("|")]
+            before = "\n".join(lines[: table[0]]).strip()
+            after = "\n".join(lines[table[-1] + 1 :]).strip()
+            page += f"\n## {name}'s register\n\n" + (before + "\n" if before else "") + own
+            page += ("\n" + demote(absolute_links(project, after, project.repo), 3) + "\n") if after else ""
+        else:
+            page += f"\n## {name}'s register\n\n" + demote(text, 3) + "\n"
     page += f"\n## Decisions elsewhere that name {name}\n\n"
     page += (
         "A decision that spans repositories lives in the register of the repository that owns it "
@@ -637,7 +804,8 @@ def decisions_page(project: Project, facts: Facts) -> str:
 def security_page(project: Project) -> str:
     path = project.root / "SECURITY.md"
     text = re.sub(r"\A#\s+.+?\n+", "", path.read_text(encoding="utf-8")) if path.is_file() else ""
-    page = header("Security", f"How to report a vulnerability in {project.title} and which versions get fixes.")
+    lead = f"How to report a vulnerability in {project.title} and which versions get fixes."
+    page = header("Security", lead) + described(lead) + "\n"
     tab = f"[this repository's **Security** tab]({project.repository}/security)"
     return page + demote(text.strip(), 2).replace("this repository's **Security** tab", tab) + "\n"
 
@@ -645,7 +813,8 @@ def security_page(project: Project) -> str:
 def licences_page(project: Project, deps: list[dict[str, Any]] | None = None) -> str:
     deps = dependencies(project.package) if deps is None else deps
     name = project.title
-    page = header("Licences", f"{name}'s licence, the licences of what it bundles and of every package it installs.")
+    lead = f"{name}'s licence, the licences of what it bundles and of every package it installs."
+    page = header("Licences", lead) + described(lead) + "\n"
     readme = project.root / "README.md"
     text = readme.read_text(encoding="utf-8") if readme.is_file() else ""
     match = re.search(r"^## Licen[cs]e\s*\n(.*?)(?=^## |\Z)", text, re.S | re.M)
@@ -674,10 +843,10 @@ def dependencies_page(project: Project, facts: Facts, deps: list[dict[str, Any]]
         f"What {name} is built on and who builds on it: the forges it pins, "
         "the packages it installs and the repositories that use it, read at each build.",
     )
-    page += (
+    page += described(
         "Everything on this page is read when the site is built: the pins from the installed packages, "
         "the latest releases and the users from CoreForge's registry. The tools and services around "
-        f"{name} are described in [Tech stack]({project.stack_page}).\n"
+        f"{name} are described in [Tech stack]({project.stack_page})."
     )
     page += "\n## Forges\n\n" + forges_table(project, facts, deps)
     direct = [d for d in deps if d["direct"] and normal(d["name"]) not in project.forges]

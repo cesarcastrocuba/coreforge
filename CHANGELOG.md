@@ -5,8 +5,23 @@ use semantic versioning.
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-12-30
+
+### Changed
+
+- The generated Project pages look like the platform's (`CF-DEC-019`): each opens with a
+  *Description* heading over its lead; Decisions shows the product's register as rows that open
+  (id, date, status, first sentence; the whole decision and why inside), newest first, with status
+  chips that filter them; Roadmap shows the open work as cards and what is done as a table, newest
+  first; Releases has a *What changed* column with the first item of the notes, never their raw
+  headings; Status shows the workflows on `main` as health lights. The HTML uses DesignForge
+  `0.21.0`'s Project parts (`DF-DEC-017`).
+
 ### Added
 
+- `sitebuild.faq_cards`: a FAQ's questions as folding cards, grouped under their `##` headings, as on
+  the platform's FAQ.
+- `projectsite.release_summary`, `decision_rows`, `roadmap_board`, `inline` and `described`.
 - Registry: the cloud and infrastructure series. `handbook-enterprise-cloud-strategy` is active
   (released as `v1.0.0`); its case repository and the books and case repositories of
   `cloud-network-architecture` and `infrastructure-engineering` are pending.
