@@ -594,9 +594,36 @@ def repin_stack(root: Path, registry: Mapping[str, Any], *, repo: str | None = N
                 {"name": name, "file": file, "line": number, "old": version or commit[:12], "new": want["version"]}
             )
     for file, lines in edits.items():
+        _grant_attestations(lines)
         (root / file).write_text("\n".join(lines), encoding="utf-8")
     _repin_book_toolkit(root, changes)
     return changes
+
+
+_CASES_RELEASE = "/reusable-cases-release.yml@"
+_ATTESTATIONS = "attestations: write # store the origin seal of every download"
+
+
+def _grant_attestations(lines: list[str]) -> None:
+    """A case site's release job that calls DocForge's ``reusable-cases-release.yml`` must grant
+    ``attestations: write``: from DocForge 0.17.0 the reusable workflow seals every download
+    (``DOC-DEC-004``), and a caller that withholds the permission fails before the job starts. The
+    line goes after the job's ``id-token: write``, as ``docforge lock pin`` writes it."""
+
+    if not any(_CASES_RELEASE in line for line in lines):
+        return
+    if any(line.strip().startswith("attestations:") for line in lines):
+        return
+    for index, line in enumerate(lines):
+        if _CASES_RELEASE not in line:
+            continue
+        for at in range(index - 1, -1, -1):
+            if lines[at].strip().startswith("id-token:"):
+                indent = lines[at][: len(lines[at]) - len(lines[at].lstrip())]
+                lines.insert(at + 1, indent + _ATTESTATIONS)
+                return
+            if lines[at].strip().startswith(("uses:", "steps:")) or not lines[at].startswith(" "):
+                return
 
 
 _BOOK_TOOLKIT = re.compile(r"""^(toolkit:\s*["']?)v?(\d+(?:\.\d+)+)(["']?\s*(?:#.*)?)$""", re.M)

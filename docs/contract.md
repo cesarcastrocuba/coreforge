@@ -294,7 +294,9 @@ table. CLI: `coreforge stack-check --repo NAME [--registry sdlc/repos.json] [--r
 `repin_stack(root, registry, repo=)` moves every action and forge pin that differs from the
 registry forward to it (commit and `# vX.Y.Z`, also on a comment line right above a pin) and
 returns the changes; a pin newer than the registry stays, and a `docforge.lock` gets its `ref`,
-`version` and tag comment. `coreforge.stacksync` (`CF-DEC-016`):
+`version` and tag comment. A job that calls DocForge's `reusable-cases-release.yml` also gets
+`attestations: write` after its `id-token: write` when it lacks it (DocForge 0.17.0 seals every
+case-site download). `coreforge.stacksync` (`CF-DEC-016`):
 `latest_forges`, `bump_registry`, `write_registry` (both registry files and CoreForge's own pins),
 `sync_checkout` (pins, blocks, `uv lock --upgrade-package`; stale blocks alone are a change named
 `generated blocks`), `describe_failure` (an error with git's stderr, the token masked),
