@@ -5,6 +5,12 @@ use semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- `coreforge repin` (and so stack-sync) adds `attestations: write` to a case site's release job
+  that calls DocForge's `reusable-cases-release.yml`: from DocForge `0.17.0` that workflow seals
+  every download, and a repin without the permission made the next case-site release fail.
+
 ## [0.27.0] - 2026-12-30
 
 ### Added

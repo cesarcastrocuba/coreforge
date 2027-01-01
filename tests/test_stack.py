@@ -565,3 +565,26 @@ def test_describe_failure_shows_stderr_and_masks_the_token():
     )
     text = describe_failure(exc, "s3cret")
     assert "Permission to acme/book.git denied." in text and "s3cret" not in text and "***" in text
+
+
+def test_repin_grants_attestations_to_a_case_site_release(tmp_path):
+    """DocForge 0.17.0 seals case-site downloads: the caller's job needs `attestations: write`."""
+
+    from coreforge.stack import repin_stack
+
+    old, new = "7" * 40, "8" * 40
+    registry = {"owner": "acme", "stack": {"forges": {"docforge": {"version": "v0.17.0", "sha": new}}}}
+    workflows = tmp_path / ".github" / "workflows"
+    workflows.mkdir(parents=True)
+    (workflows / "release.yml").write_text(
+        "jobs:\n  release:\n    permissions:\n      contents: write\n      id-token: write\n"
+        f"    uses: acme/docforge/.github/workflows/reusable-cases-release.yml@{old} # v0.16.0\n"
+    )
+    changes = repin_stack(tmp_path, registry)
+    assert [(c["name"], c["old"], c["new"]) for c in changes] == [("docforge", "v0.16.0", "v0.17.0")]
+    assert (workflows / "release.yml").read_text() == (
+        "jobs:\n  release:\n    permissions:\n      contents: write\n      id-token: write\n"
+        "      attestations: write # store the origin seal of every download\n"
+        f"    uses: acme/docforge/.github/workflows/reusable-cases-release.yml@{new} # v0.17.0\n"
+    )
+    assert repin_stack(tmp_path, registry) == []
