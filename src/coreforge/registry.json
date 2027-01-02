@@ -65,12 +65,12 @@
         "sha": "cac4dd175681497be8269baa41eaf892a190d9e7"
       },
       "docforge": {
-        "version": "v0.16.0",
-        "sha": "3c0ff59221f9c765e011994ff6dced8f5d015f85"
+        "version": "v0.17.0",
+        "sha": "11276e99aa6e6b8f1e8b292f0843fef88774398b"
       },
       "handbookforge": {
-        "version": "v0.54.0",
-        "sha": "8bd59c8fa9f142b5e65f47d57cf70af4b1315d7c"
+        "version": "v0.54.2",
+        "sha": "4522f678f192112294180cc25aa4643cc7552a6a"
       },
       "mediaforge": {
         "version": "v0.2.0",
